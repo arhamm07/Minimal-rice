@@ -108,7 +108,7 @@ ColumnLayout {
             enabled: !!controls.adapter
             onClicked: controls.adapter.enabled = !controls.adapter.enabled
         }
-        FlatButton { text: "Devices..."; onClicked: controls.launch(["blueman-manager"]) }
+        FlatButton { text: "Devices..."; onClicked: controls.services.openPopup("bluetooth", controls.services.popupScreen) }
     }
     Caption {
         text: {

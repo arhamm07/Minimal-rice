@@ -1,0 +1,14 @@
+{
+  "passed": [
+    "saved devices match real BlueZ data",
+    "no automatic discovery on opening",
+    "explicit scan starts",
+    "close unloads and stops owned discovery",
+    "five open-close cycles"
+  ],
+  "not_tested": [
+    "pair/connect/disconnect actual headset to avoid changing user audio",
+    "PIN/passkey agent workflow"
+  ],
+  "device_count": 1
+}
