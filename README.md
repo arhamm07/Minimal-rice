@@ -35,9 +35,11 @@ The Git repository contains each completed chunk. The static chunk-1 foundation 
 
 ## Testing
 ```sh
-qmllint -I /usr/lib/qt6/qml shell.qml Bar.qml
+/usr/lib/qt6/bin/qmllint -I /usr/lib/qt6/qml shell.qml Bar.qml
 python3 tests/check_live.py
 ```
+Use the explicit Qt 6 linter path: `/usr/bin/qmllint` on this machine is older and cannot parse these Qt 6 files. The Qt 6 linter still reports incomplete Quickshell type-metadata warnings (Hyprland reexports, opaque models, and platform-selected PanelWindow). Actual runtime loading and integration tests are the acceptance checks, not a claim of warning-free static lint.
+
 The live test temporarily mutes/adjusts audio and restores its original state. It is tailored to this laptop's current Wi-Fi connection. It checks the native action functions shared by the mouse controls, not automated pointer input. It samples for 65 seconds to span a clock update. Do not edit QML or run other shell benchmarks during that sample.
 
 `measurements/` contains historical foundation readings and current widget readings. CPU is percent of one logical core. RSS includes shared mappings; PSS apportions them. Some GPU memory is not represented. Short live samples cannot establish long-term idle usage or leak freedom.
@@ -50,3 +52,6 @@ Quickshell 0.3.2 reports it was built against Qt 6.12.0 while installed Qt is 6.
 ## Next chunks, not implemented
 3. Lazy-loaded quick controls, calendar, safe power menu.
 4. Broader performance/stability checks and permanent startup integration.
+
+## Recorded chunk-2 sample
+Two displays, 65 seconds with one minute-clock update: 0.277% of one logical core, 139.9 MiB PSS, 248.3 MiB RSS. Native action/state checks passed. This is a live short-duration sample, not a maximum or long-term idle guarantee.

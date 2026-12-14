@@ -1,0 +1,67 @@
+{
+  "sample_seconds": 65.0,
+  "cpu_percent_one_core": 0.2769,
+  "memory_kib": {
+    "Rss": 254216,
+    "Pss": 143288,
+    "Pss_Dirty": 74629,
+    "Pss_Anon": 74628,
+    "Pss_File": 68658,
+    "Pss_Shmem": 1,
+    "Shared_Clean": 152544,
+    "Shared_Dirty": 12,
+    "Private_Clean": 27032,
+    "Private_Dirty": 74628,
+    "Referenced": 254216,
+    "Anonymous": 74628,
+    "KSM": 0,
+    "LazyFree": 0,
+    "AnonHugePages": 51200,
+    "ShmemPmdMapped": 0,
+    "FilePmdMapped": 135168,
+    "Shared_Hugetlb": 0,
+    "Private_Hugetlb": 0,
+    "Swap": 0,
+    "SwapPss": 0,
+    "Locked": 0
+  },
+  "screens": 2,
+  "status": {
+    "clock": "Mon 16:25",
+    "clockPrecision": 2,
+    "battery": "BAT 79% AC",
+    "batteryPresent": true,
+    "volume": "VOL 33%",
+    "network": "Wi-Fi",
+    "networkConnectivity": "Full internet connectivity",
+    "wifiScanning": [
+      false
+    ],
+    "workspaces": [
+      {
+        "id": 1,
+        "name": "1",
+        "active": true,
+        "focused": true
+      },
+      {
+        "id": 6,
+        "name": "6",
+        "active": true,
+        "focused": false
+      }
+    ],
+    "screens": 2
+  },
+  "passed": [
+    "native mute and volume actions, audio restored",
+    "native current-workspace activation",
+    "invalid workspace rejected",
+    "battery matches UPower",
+    "network matches current Wi-Fi connection, scanning disabled",
+    "minute clock advanced",
+    "one process",
+    "no Hyprland config errors"
+  ],
+  "limitations": "No pointer automation, disconnect, battery removal, suspend, or service-restart testing. Live sample, not controlled idle. RSS/PSS exclude some GPU allocations."
+}

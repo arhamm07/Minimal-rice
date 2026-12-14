@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
@@ -29,6 +31,7 @@ PanelWindow {
                 .filter(w => w.id > 0 && w.monitor === bar.monitor)
                 .sort((a, b) => a.id - b.id)
             delegate: Rectangle {
+                id: workspaceButton
                 required property var modelData
                 width: Math.min(96, Math.max(26, workspaceLabel.implicitWidth + 12))
                 height: 22
@@ -38,13 +41,13 @@ PanelWindow {
                     anchors.centerIn: parent
                     width: Math.min(implicitWidth, parent.width - 12)
                     elide: Text.ElideRight
-                    text: modelData.name
-                    color: modelData.urgent ? "#e6ac78" : "#c7ccd1"
+                    text: workspaceButton.modelData.name
+                    color: workspaceButton.modelData.urgent ? "#e6ac78" : "#c7ccd1"
                 }
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: bar.services.activateWorkspace(modelData.id)
+                    onClicked: bar.services.activateWorkspace(workspaceButton.modelData.id)
                 }
             }
         }
