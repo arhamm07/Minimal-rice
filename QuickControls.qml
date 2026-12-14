@@ -98,9 +98,9 @@ ColumnLayout {
             enabled: Networking.wifiHardwareEnabled
             onClicked: Networking.wifiEnabled = !Networking.wifiEnabled
         }
-        FlatButton { text: "Networks..."; onClicked: controls.launch(["kitty", "-e", "nmtui", "connect"]) }
+        FlatButton { text: "Networks..."; onClicked: controls.services.openPopup("wifi", controls.services.popupScreen) }
     }
-    Caption { text: "Connection: " + controls.services.networkText + ". Saved/new networks open in nmtui." }
+    Caption { text: "Connection: " + controls.services.networkText + " · manage networks above"; color:Theme.muted }
 
     RowLayout {
         FlatButton {

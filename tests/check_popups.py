@@ -54,7 +54,7 @@ def layers():
 close()
 assert ipc('openPopup', 'invalid') == 'false'
 assert not state()['loaded']
-for mode in ['controls', 'calendar', 'power']:
+for mode in ['controls', 'wifi', 'bluetooth', 'calendar', 'power', 'wallpaper']:
     open_popup(mode)
     wait(lambda: len([l for l in layers() if l['h'] > 32]) == 1)
     details = state()['details']
@@ -70,7 +70,7 @@ for mode in ['controls', 'calendar', 'power']:
         assert state()['details']['month'] != initial_month
         ipc('changeMonth', -1)
         assert state()['details']['month'] == initial_month
-    else:
+    elif mode == 'power':
         assert details['pendingAction'] == ''
         assert ipc('requestPower', 'invalid') == 'false'
         for action in ['Logout', 'Reboot', 'Shutdown']:
@@ -83,7 +83,7 @@ for mode in ['controls', 'calendar', 'power']:
 
 warm_memory = memory()
 for _ in range(10):
-    for mode in ['calendar', 'controls', 'power']:
+    for mode in ['controls', 'wifi', 'bluetooth', 'calendar', 'power', 'wallpaper']:
         open_popup(mode)
         close()
 
@@ -104,13 +104,13 @@ result = {
     'cpu_percent_one_core': round((ticks() - before_ticks) / os.sysconf('SC_CLK_TCK') / duration * 100, 4),
     'memory_kib': memory(),
     'warm_memory_kib': warm_memory,
-    'after_30_cycles_memory_kib': after_cycles,
+    'after_60_cycles_memory_kib': after_cycles,
     'popup_state': state(),
-    'passed': ['all three popup types load with exactly one extra compositor surface',
+    'passed': ['all six popup types load with exactly one extra compositor surface',
                'close destroys loader content and removes popup surface',
                'brightness read matches brightnessctl', 'output device list populated',
                'calendar month navigation', 'power selection and cancellation, no execution',
-               '30 extra open/close cycles', 'no Wi-Fi scanning enabled'],
+               '60 extra open/close cycles', 'no Wi-Fi scanning enabled'],
     'not_tested': ['real reboot/logout/shutdown/lock', 'wireless state changes',
                    'output switching', 'brightness/profile writes', 'pointer and keyboard input'],
     'notes': 'Short live sample, not leak proof or long-term idle guarantee. Qt and GPU caches may retain memory after UI destruction.'

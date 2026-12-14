@@ -57,7 +57,7 @@ assert json.loads(STATE.read_text())==original
 assert run('systemctl','--user','is-active','minimal-wallpaper.service')=='active'
 assert run('systemctl','--user','is-enabled','minimal-wallpaper.service')=='enabled'
 
-for mode in ['controls','calendar','power','wallpaper']:
+for mode in ['controls','wifi','bluetooth','calendar','power','wallpaper']:
     close()
     ipc('openPopup',mode)
     wait_for(lambda:status()['contentLoaded'])
@@ -95,7 +95,7 @@ result={'sample_seconds':round(elapsed,3),'screens':json.loads(ipc('status'))['s
         'shell':{'cpu_percent_one_core':round((ticks(shell_pid)-before[shell_pid])/os.sysconf('SC_CLK_TCK')/elapsed*100,4),'memory_kib':memory(shell_pid)},
         'wallpaper':{'cpu_percent_one_core':round((ticks(wall_pid)-before[wall_pid])/os.sysconf('SC_CLK_TCK')/elapsed*100,4),'memory_kib':memory(wall_pid)},
         'wallpaper_count':len(inventory['images']),'popup_state':status(),
-        'passed':['Qt-matching local runtime active, no mismatch warning','search filtering and invalid selection handling','single preview ready','reapply existing choice through QML/helper/systemd/swaybg','saved path and fit mode preserved','wallpaper service enabled and active, no resident Python','real Escape dismissal for all four popups','ten additional wallpaper open/close cycles','no Hyprland config errors'],
+        'passed':['Qt-matching local runtime active, no mismatch warning','search filtering and invalid selection handling','single preview ready','reapply existing choice through QML/helper/systemd/swaybg','saved path and fit mode preserved','wallpaper service enabled and active, no resident Python','real Escape dismissal for all six popups','ten additional wallpaper open/close cycles','no Hyprland config errors'],
         'limits':'Short live sample after caches warm, not controlled idle or leak proof. PSS apportions shared pages and excludes some GPU memory. Login startup not exercised.'}
 (PROJECT/'measurements/polished.json').write_text(json.dumps(result,indent=2)+'\n')
 print(json.dumps(result,indent=2))
