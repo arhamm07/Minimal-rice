@@ -1,0 +1,120 @@
+{
+  "passed": [
+    "installed source equality",
+    "native Fuzzel config validator",
+    "Lua syntax and live Hyprland config error check",
+    "effective sage/slate borders",
+    "blur and shadows disabled",
+    "effective 100-150ms animation tree including inherited leaves",
+    "borderangle disabled",
+    "real Yazi private-PTY startup and clean quit",
+    "real Yazi truecolor sage text and slate background"
+  ],
+  "animations": {
+    "windows": {
+      "name": "windows",
+      "overridden": true,
+      "bezier": "minimalEase",
+      "enabled": true,
+      "speed": 1.5,
+      "style": "popin 98%"
+    },
+    "windowsIn": {
+      "name": "windowsIn",
+      "overridden": true,
+      "bezier": "minimalEase",
+      "enabled": true,
+      "speed": 1.5,
+      "style": "popin 98%",
+      "inherited_from": "windows"
+    },
+    "windowsOut": {
+      "name": "windowsOut",
+      "overridden": true,
+      "bezier": "minimalEase",
+      "enabled": true,
+      "speed": 1.0,
+      "style": "popin 98%"
+    },
+    "windowsMove": {
+      "name": "windowsMove",
+      "overridden": true,
+      "bezier": "minimalEase",
+      "enabled": true,
+      "speed": 1.2,
+      "style": ""
+    },
+    "fade": {
+      "name": "fade",
+      "overridden": true,
+      "bezier": "minimalEase",
+      "enabled": true,
+      "speed": 1.2,
+      "style": ""
+    },
+    "layers": {
+      "name": "layers",
+      "overridden": true,
+      "bezier": "minimalEase",
+      "enabled": true,
+      "speed": 1.2,
+      "style": "fade"
+    },
+    "layersIn": {
+      "name": "layersIn",
+      "overridden": true,
+      "bezier": "minimalEase",
+      "enabled": true,
+      "speed": 1.2,
+      "style": "fade",
+      "inherited_from": "layers"
+    },
+    "layersOut": {
+      "name": "layersOut",
+      "overridden": true,
+      "bezier": "minimalEase",
+      "enabled": true,
+      "speed": 1.0,
+      "style": "fade"
+    },
+    "workspaces": {
+      "name": "workspaces",
+      "overridden": true,
+      "bezier": "minimalEase",
+      "enabled": true,
+      "speed": 1.2,
+      "style": "fade"
+    },
+    "workspacesIn": {
+      "name": "workspacesIn",
+      "overridden": true,
+      "bezier": "minimalEase",
+      "enabled": true,
+      "speed": 1.2,
+      "style": "fade",
+      "inherited_from": "workspaces"
+    },
+    "workspacesOut": {
+      "name": "workspacesOut",
+      "overridden": true,
+      "bezier": "minimalEase",
+      "enabled": true,
+      "speed": 1.2,
+      "style": "fade",
+      "inherited_from": "workspaces"
+    },
+    "border": {
+      "name": "border",
+      "overridden": true,
+      "bezier": "minimalEase",
+      "enabled": true,
+      "speed": 1.0,
+      "style": ""
+    }
+  },
+  "limitations": [
+    "Yazi text colors checked in PTY, not every picker/previewer interaction",
+    "No claim of a new idle CPU/RAM benchmark",
+    "Terminal and MIME previewer-specific syntax/icon colors retain defaults"
+  ]
+}

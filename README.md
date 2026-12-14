@@ -41,6 +41,8 @@ Calendar is Monday-first with previous/next month and Today, with no extra timer
 ## Unified dark appearance
 GTK3/GTK4 use Breeze-Dark and prefer-dark, with Papirus-Dark icons. Existing Qt5ct/Qt6ct settings have Fusion/dark palette fallbacks; the current Qt platform theme is GTK3. The modern cursor is Bibata-Modern-Ice at size 24, applied through desktop preferences, cursor defaults, user-manager/UWSM environment and Hyprland. Already-running applications may need restarting; applications with independent appearance controls can still require their own Dark setting. No new packages were installed.
 
+Fuzzel (**Super+R**) and Yazi (**Super+E**) now share the slate/sage palette. Hyprland uses matching solid focus borders, no blur/shadows, and brief 100–150ms event-driven transitions with no bounce or looping effects. Reapply using `python3 integration/apply-app-themes.py`, then `hyprctl reload config-only`. Existing monitor layout and bindings are preserved. See `integration/APPEARANCE.md` for details and rollback.
+
 Hyprlock has a static slate/sage clock, user and password layout without blur or animation. Fastfetch uses a compact text-only layout with sage keys and no ASCII logo. SDDM now uses our original **Minimal Slate** Qt6 theme: static colors, clock, username/password, session selector and confirmed power controls. The theme and selection override were installed with real administrator authorization. SDDM was **not** restarted, and PAM, login sessions and autologin were not modified. The new greeter appears at the next normal login.
 
 Details, limitations, reapplication and backup/rollback: [`integration/APPEARANCE.md`](integration/APPEARANCE.md).
@@ -82,6 +84,7 @@ python3 tests/check_popups.py
 python3 tests/check_wallpaper_live.py
 python3 tests/check_final.py
 python3 tests/check_unified_theme.py
+python3 tests/check_app_themes.py
 /usr/lib/qt6/bin/qmllint -I "$HOME/.local/opt/quickshell-0.3.2-qt6.12.1/lib/qt6/qml" *.qml
 ```
 The Qt 6 linter exits successfully with incomplete plugin-metadata/dynamic-object warnings. `/usr/bin/qmllint` is an older tool on this machine; use the explicit Qt 6 path. Actual runtime loading and native integration tests are the acceptance checks, not a claim of warning-free lint.
