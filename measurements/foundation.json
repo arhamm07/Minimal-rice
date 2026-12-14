@@ -1,0 +1,31 @@
+{
+  "pid": 8243,
+  "sample_seconds": 20.0,
+  "cpu_percent_one_core": 0.0,
+  "memory_kib": {
+    "Rss": 241776,
+    "Pss": 134019,
+    "Pss_Dirty": 69905,
+    "Pss_Anon": 69904,
+    "Pss_File": 64113,
+    "Pss_Shmem": 1,
+    "Shared_Clean": 148436,
+    "Shared_Dirty": 12,
+    "Private_Clean": 23424,
+    "Private_Dirty": 69904,
+    "Referenced": 241776,
+    "Anonymous": 69904,
+    "KSM": 0,
+    "LazyFree": 0,
+    "AnonHugePages": 45056,
+    "ShmemPmdMapped": 0,
+    "FilePmdMapped": 133120,
+    "Shared_Hugetlb": 0,
+    "Private_Hugetlb": 0,
+    "Swap": 0,
+    "SwapPss": 0,
+    "Locked": 0
+  },
+  "screens": 2,
+  "note": "Live desktop sample after startup, not controlled idle. PSS apportions shared mappings. GPU allocations not fully represented."
+}
