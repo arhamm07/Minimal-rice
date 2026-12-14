@@ -83,6 +83,17 @@ PanelWindow {
                 onClicked: bar.services.activateWorkspace(modelData.id)
             }
         }
+        Rectangle { width: 1; height: 12; anchors.verticalCenter: parent.verticalCenter; color: Theme.border }
+        BarButton {
+            icon: "\uf2db"
+            text: bar.services.systemStats.cpuText
+            textColor: Theme.muted
+        }
+        BarButton {
+            icon: "\uefc5"
+            text: bar.services.systemStats.memoryText
+            textColor: Theme.muted
+        }
     }
     BarButton {
         anchors.centerIn: parent
@@ -117,12 +128,6 @@ PanelWindow {
             onClicked: bar.services.openPopup("controls", bar.screen)
         }
         Rectangle { width: 1; height: 12; anchors.verticalCenter: parent.verticalCenter; color: Theme.border }
-        BarButton {
-            icon: "\uf03e"
-            text: "Wall"
-            selected: bar.services.popupMode === "wallpaper" && bar.services.popupScreen === bar.screen
-            onClicked: bar.services.openPopup("wallpaper", bar.screen)
-        }
         BarButton {
             icon: "\uf011"
             selected: bar.services.popupMode === "power" && bar.services.popupScreen === bar.screen

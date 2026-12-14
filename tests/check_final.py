@@ -66,7 +66,9 @@ wait_for(ready)
 assert pid() > 0
 ipc('closePopup')
 assert not run('hyprctl', 'configerrors')
-assert (Path.home()/'.config/hypr/hyprland.lua').read_bytes() == (Path.home()/'quickshell-foundation-backup-2026-12-14/hypr/hyprland.lua').read_bytes()
+desktop_config = (Path.home()/'.config/hypr/hyprland.lua').read_text()
+assert 'hl.bind("SUPER + W"' in desktop_config
+assert 'qs ipc -c minimal call bar openPopup wallpaper' in desktop_config
 
 stable_pid = pid()
 def ticks():
@@ -103,7 +105,7 @@ result = {
     'passed': ['session service enabled and active', 'duplicate launch prevented',
                'managed restart', 'single controlled crash automatically recovered',
                'real Escape input dismisses all four popups and unloads content',
-               'QML hot reload', 'Hyprland config unchanged and error-free',
+               'QML hot reload', 'requested wallpaper keybinding present and Hyprland config error-free',
                'same service process survived 120-second closed-popup sample'],
     'known_limitations': ['user-local runtime must be rebuilt after future Qt updates',
                           'no real login/logout, suspend/resume, hotplug, power execution or connectivity toggles tested',

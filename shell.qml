@@ -10,6 +10,8 @@ import Quickshell.Services.UPower
 
 ShellRoot {
     id: root
+    SystemStats { id: stats }
+    readonly property var systemStats: stats
 
     property string popupMode: ""
     property var popupScreen: null
@@ -81,7 +83,10 @@ ShellRoot {
     // Local IPC shares the exact actions used by the visible bar.
     IpcHandler {
         target: "bar"
-        function openPopup(mode: string): bool { return root.openPopup(mode, Quickshell.screens[0]); }
+        function openPopup(mode: string): bool {
+            const focused = Quickshell.screens.find(s => Hyprland.monitorFor(s)?.focused);
+            return root.openPopup(mode, focused || Quickshell.screens[0]);
+        }
         function closePopup(): void { root.closePopup(); }
         function requestPower(action: string): bool { return popup.item ? popup.item.requestPower(action) : false; }
         function cancelPower(): void { if (popup.item) popup.item.cancelPower(); }
@@ -101,6 +106,11 @@ ShellRoot {
             return JSON.stringify({
                 clock: root.clockText,
                 clockPrecision: clock.precision,
+                cpuPercent: stats.cpuPercent,
+                memoryUsedGiB: stats.memoryUsedGiB,
+                memoryTotalGiB: stats.memoryTotalGiB,
+                memoryPercent: stats.memoryPercent,
+                statsSamples: stats.samples,
                 battery: root.batteryText,
                 batteryPresent: root.batteryPresent,
                 volume: root.volumeText,

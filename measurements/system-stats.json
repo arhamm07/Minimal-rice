@@ -1,0 +1,43 @@
+{
+  "sample_seconds": 30.0,
+  "shell_cpu_percent_one_core": 0.5,
+  "stats": {
+    "clock": "Mon 17:20",
+    "clockPrecision": 2,
+    "cpuPercent": 2.626925991411977,
+    "memoryUsedGiB": 2.3768157958984375,
+    "memoryTotalGiB": 15.471290588378906,
+    "memoryPercent": 15.362750653030568,
+    "statsSamples": 15,
+    "battery": "BAT 79% AC",
+    "batteryPresent": true,
+    "volume": "VOL 33%",
+    "network": "Wi-Fi",
+    "networkConnectivity": "Full internet connectivity",
+    "wifiScanning": [
+      false
+    ],
+    "workspaces": [
+      {
+        "id": 1,
+        "name": "1",
+        "active": true,
+        "focused": false
+      },
+      {
+        "id": 2,
+        "name": "2",
+        "active": true,
+        "focused": true
+      }
+    ],
+    "screens": 2
+  },
+  "passed": [
+    "CPU range and recurring native proc updates",
+    "RAM compared with MemTotal minus MemAvailable",
+    "Super+W registered with modifier 64",
+    "picker command opens on focused display and toggles closed"
+  ],
+  "limits": "Real physical keypress not automated; inspected registered bind and tested exact IPC action. Short live sample."
+}

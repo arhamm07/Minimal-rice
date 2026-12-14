@@ -13,7 +13,7 @@ The distribution package in `/usr/bin/` remains unchanged as a fallback. Explici
 - Small clock, network, volume/mute, level-sensitive battery, wallpaper and power glyphs come from the existing JetBrainsMono Nerd Font. All 13 selected glyphs were verified present. No icon theme, images, new font package or icon subprocess was added.
 - Shared static slate/sage palette in `Theme.js`, existing Noto Sans Mono font, consistent focus/hover states, compact workspace pills, thin dividers, flat controls, no shadows or blur.
 - No continuous animation, visualizer, theme generator, weather requests, background wallpaper scanning, or shell-command polling loops.
-- Shared native Hyprland IPC, PipeWire, UPower, Networking services, and one minute-precision clock.
+- Shared native Hyprland IPC, PipeWire, UPower, Networking services, and one minute-precision clock. CPU/RAM use one shared five-second timer with native asynchronous reads of `/proc/stat` and `/proc/meminfo`, not subprocess polling. CPU is aggregate busy time since the previous sample (iowait treated as idle); RAM is `(MemTotal - MemAvailable)` in GiB, so reclaimable cache is not mislabeled as used. The first CPU percentage appears after five seconds.
 - One root-owned LazyLoader creates only the active popup. Closing destroys the contents and compositor surface. Qt libraries, allocator and GPU caches can retain memory afterward, so this is not a guarantee that RSS returns to cold-start levels.
 - A chosen wallpaper uses one static `swaybg` process. The short-lived Python helper execs swaybg, leaving no resident Python wrapper. Both shell and wallpaper overhead must be counted.
 
@@ -25,10 +25,11 @@ The distribution package in `/usr/bin/` remains unchanged as a fallback. Explici
 | Network status | Toggle quick controls. Label shows Wi-Fi/LAN/offline, not a connectivity guarantee. |
 | Volume | Left-click mute, scroll for 5% volume steps capped at 100%, right-click quick controls. |
 | Battery | Percentage/AC, highlighted at 15% or below. Click quick controls. Hidden when absent. |
-| Picture icon / Wall | Open wallpaper picker. |
+| CPU / RAM | Shared five-second CPU percentage and used RAM in GiB, with existing-font glyphs. |
+| Super+W | Toggle wallpaper picker on the focused display. No wallpaper button on the bar. |
 | Power icon | Open lock/logout/reboot/shutdown menu. |
 
-Escape, Close, and outside-click focus handling dismiss popups. Real Escape delivery has been tested on all four popup types. Tab navigation is available in Qt controls; full manual pointer/keyboard traversal remains an acceptance item. No new Hyprland keyboard bindings were added. Existing Super+Q/R/E are unchanged.
+Escape, Close, and outside-click focus handling dismiss popups. Real Escape delivery has been tested on all four popup types. Tab navigation is available in Qt controls; full manual pointer/keyboard traversal remains an acceptance item. Existing Super+Q/R/E are unchanged. Super+W was added in `~/.config/hypr/hyprland.lua`; its snippet and the pre-change config backup are in `integration/`.
 
 ## Quick controls and calendar
 Audio volume/mute/output, laptop brightness, Wi-Fi/Bluetooth toggles and available power profiles. Brightness reads once on opening and after writes, not continuously. Reopen after external brightness-key changes to refresh the displayed value. Networks uses existing `kitty -e nmtui connect`; Devices uses existing Blueman for pairing. The bar does not enable Wi-Fi scanning.
@@ -36,7 +37,7 @@ Audio volume/mute/output, laptop brightness, Wi-Fi/Bluetooth toggles and availab
 Calendar is Monday-first with previous/next month and Today, with no extra timer. Power operations require a second confirmation and default focus to Cancel. The lock button uses the installed stock Hyprlock configuration. Actual logout/reboot/shutdown/lock actions were deliberately not executed during testing. Their commands are not exposed as executable power operations through IPC.
 
 ## Wallpaper picker
-1. Click the **picture icon / Wall** button.
+1. Press **Super+W**.
 2. Search or scroll images, then click a filename for its preview. Arrow keys navigate the focused list.
 3. Choose Fill/Fit/Center/Stretch, then **Apply**. Double-clicking a row also applies it.
 
@@ -57,7 +58,7 @@ qs ipc -c minimal call bar popupStatus
 qs ipc -c minimal call bar openPopup wallpaper
 qs ipc -c minimal call bar closePopup
 ```
-Both services are scoped to `graphical-session.target`. Bar recovery is limited to three starts per 60 seconds with a 3-second retry delay. Hyprland's Lua config remains untouched. The service files in `integration/` are linked under `~/.config/systemd/user/`.
+Both services are scoped to `graphical-session.target`. Bar recovery is limited to three starts per 60 seconds with a 3-second retry delay. Hyprland's only requested configuration addition is the Super+W wallpaper binding. The service files in `integration/` are linked under `~/.config/systemd/user/`.
 
 For manual launching, first stop the managed service, then `qs -c minimal --no-duplicate --daemonize`. Stop that manual instance before starting the service again. QML edits auto-reload, but adding a new component can require a service restart. The service does not adopt a separately launched instance.
 
@@ -92,7 +93,7 @@ systemctl --user disable --now minimal-shell.service minimal-wallpaper.service
 # Re-enable after choosing to use it again.
 systemctl --user enable --now minimal-shell.service minimal-wallpaper.service
 ```
-No images or personal files are removed. Original Hyprland config remains unchanged and backed up at `~/quickshell-foundation-backup-2026-12-14/hypr/`. Runtime rollback is documented separately in `integration/RUNTIME.md`.
+No images or personal files are removed. Original Hyprland config is backed up at `~/quickshell-foundation-backup-2026-12-14/hypr/`. Remove the single Super+W binding to undo the shortcut, or compare with `integration/hyprland-before-super-w.lua` before restoring it. Runtime rollback is documented separately in `integration/RUNTIME.md`.
 
 Git milestones: `50e74b2` static foundation, `7ad37d5` essential widgets, `e6adca3` initial popups, `73caddd` managed startup, `1204456` Qt-matching runtime.
 
