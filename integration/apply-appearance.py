@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Reapply the minimal dark appearance to this user's desktop. No root needed.
+Existing files are backed up first. Apps with their own themes may need restart.
+"""
+import configparser
+from datetime import datetime
+from pathlib import Path
+import shutil
+import subprocess
+
+HOME=Path.home()
+PROJECT=HOME/'.config/quickshell/minimal'
+backup=HOME/('minimal-appearance-backup-'+datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
+backup.mkdir(mode=0o700)
+
+def preserve(path):
+    if path.exists() or path.is_symlink():
+        destination=backup/path.relative_to(HOME)
+        destination.parent.mkdir(parents=True,exist_ok=True)
+        if path.is_dir():shutil.copytree(path,destination,symlinks=True)
+        else:shutil.copy2(path,destination)
+
+def ini(path,section,values):
+    preserve(path)
+    parser=configparser.ConfigParser(interpolation=None,strict=False)
+    parser.optionxform=str
+    parser.read(path)
+    if not parser.has_section(section):parser.add_section(section)
+    parser[section].update(values)
+    path.parent.mkdir(parents=True,exist_ok=True)
+    with path.open('w') as stream:parser.write(stream,space_around_delimiters=False)
+
+(backup/'gnome-interface.dconf').write_text(subprocess.check_output(['dconf','dump','/org/gnome/desktop/interface/'],text=True))
+for version in ['gtk-3.0','gtk-4.0']:
+    ini(HOME/'.config'/version/'settings.ini','Settings',{
+        'gtk-theme-name':'Breeze-Dark','gtk-application-prefer-dark-theme':'1','gtk-icon-theme-name':'Papirus-Dark',
+        'gtk-font-name':'Noto Sans 10','gtk-cursor-theme-name':'Bibata-Modern-Ice','gtk-cursor-theme-size':'24'})
+for version in ['qt5ct','qt6ct']:
+    ini(HOME/'.config'/version/(version+'.conf'),'Appearance',{
+        'style':'Fusion','custom_palette':'true','color_scheme_path':f'/usr/share/{version}/colors/darker.conf','icon_theme':'Papirus-Dark'})
+for relative in ['.local/share/icons/default/index.theme','.icons/default/index.theme']:
+    path=HOME/relative;preserve(path);path.parent.mkdir(parents=True,exist_ok=True)
+    path.write_text('[Icon Theme]\nInherits=Bibata-Modern-Ice\n')
+for source,destination in [('integration/hyprlock.conf','.config/hypr/hyprlock.conf'),('integration/fastfetch.jsonc','.config/fastfetch/config.jsonc')]:
+    target=HOME/destination;preserve(target);target.parent.mkdir(parents=True,exist_ok=True)
+    shutil.copy2(PROJECT/source,target)
+settings={'XCURSOR_THEME':'Bibata-Modern-Ice','XCURSOR_SIZE':'24','GTK_THEME':'Breeze-Dark','QT_QPA_PLATFORMTHEME':'gtk3'}
+for relative,prefix in [('.config/environment.d/60-minimal-appearance.conf',''),('.config/uwsm/env','export ')]:
+    path=HOME/relative;preserve(path);path.parent.mkdir(parents=True,exist_ok=True)
+    # Keep existing uwsm exports outside our managed block.
+    existing=path.read_text() if path.exists() else ''
+    start='# BEGIN MINIMAL APPEARANCE\n';end='# END MINIMAL APPEARANCE\n'
+    if start in existing and end in existing:
+        first,rest=existing.split(start,1);existing=first+rest.split(end,1)[1]
+    block=start+''.join(prefix+key+'='+value+'\n' for key,value in settings.items())+end
+    path.write_text(existing.rstrip()+'\n'+block)
+for key,value in [('color-scheme','prefer-dark'),('gtk-theme','Breeze-Dark'),('icon-theme','Papirus-Dark'),('cursor-theme','Bibata-Modern-Ice'),('cursor-size','24')]:
+    subprocess.run(['gsettings','set','org.gnome.desktop.interface',key,value],check=True)
+subprocess.run(['systemctl','--user','set-environment',*[key+'='+value for key,value in settings.items()]],check=True)
+subprocess.run(['hyprctl','setcursor','Bibata-Modern-Ice','24'],check=True)
+print('Applied. Backup:',backup)
+print('Persistent compositor environment is also recorded in integration/appearance-env.lua.')

@@ -1,6 +1,6 @@
 # Minimal Quickshell
 
-A small floating Hyprland bar with on-demand controls, calendar, wallpaper picker, and a confirmation-based session menu. Config and integration are tracked in this Git repository. No extra system packages were installed for the current runtime fix, polish, or wallpaper picker.
+A small floating Hyprland bar with on-demand controls, calendar, native Wi-Fi/Bluetooth, wallpaper picker, and a confirmation-based session menu. Config and integration are tracked in this Git repository. No extra system packages were installed for the current runtime fix, polish, or wallpaper picker.
 
 ## Runtime compatibility: resolved
 The active service runs upstream Quickshell 0.3.2 rebuilt against the installed Qt 6.12.1. Fresh runtime logs have no Qt-version mismatch warning. Runtime location: `~/.local/opt/quickshell-0.3.2-qt6.12.1/bin/quickshell`; user commands `~/.local/bin/qs` and `~/.local/bin/quickshell` point there.
@@ -29,14 +29,21 @@ The distribution package in `/usr/bin/` remains unchanged as a fallback. Explici
 | Super+W | Toggle wallpaper picker on the focused display. No wallpaper button on the bar. |
 | Power icon | Open lock/logout/reboot/shutdown menu. |
 
-Escape, Close, and outside-click focus handling dismiss popups. Real Escape delivery has been tested on all four popup types. Tab navigation is available in Qt controls; full manual pointer/keyboard traversal remains an acceptance item. Existing Super+Q/R/E are unchanged. Super+W was added in `~/.config/hypr/hyprland.lua`; its snippet and the pre-change config backup are in `integration/`.
+Escape, Close, and outside-click focus handling dismiss popups. Real Escape delivery has been tested on all six popup types. Tab navigation is available in Qt controls; full manual pointer/keyboard traversal remains an acceptance item. Existing Super+Q/R/E are unchanged. Super+W was added in `~/.config/hypr/hyprland.lua`; its snippet and the pre-change config backup are in `integration/`.
 
 ## Quick controls and calendar
-Audio volume/mute/output, laptop brightness, Wi-Fi/Bluetooth toggles and available power profiles. Brightness reads once on opening and after writes, not continuously. Reopen after external brightness-key changes to refresh the displayed value. Networks uses existing `kitty -e nmtui connect`. **Devices... now opens a native Bluetooth device popup**, not Blueman Manager. It lists saved/nearby devices with connection state and battery when reported. Use Connect/Disconnect for saved devices, Pair for new devices, and Scan nearby for a bounded 20-second discovery session. Opening alone never scans. Closing stops only discovery started by this widget; no Bluetooth commands run continuously. Native state updates use BlueZ via Quickshell.
+Audio volume/mute/output, laptop brightness, Wi-Fi/Bluetooth toggles and available power profiles. Brightness reads once on opening and after writes, not continuously. Reopen after external brightness-key changes to refresh the displayed value. **Networks... opens the native Wi-Fi popup**, not a terminal or external network manager. Saved networks appear first, with connection state, signal and security. Opening never scans. Refresh explicitly enables a bounded 15-second scan, stopped on close only if this widget started it. Saved/open networks connect directly; new WPA-PSK networks use a masked password field. Passwords are cleared from the UI after submission or close, and never logged or persisted by this shell. NetworkManager owns saved profiles and secrets. Disconnect requires a separate confirmation. Enterprise/unsupported security is left to the existing `nm-connection-editor` through Advanced setup. Native signals update the list without command polling. **Devices... now opens a native Bluetooth device popup**, not Blueman Manager. It lists saved/nearby devices with connection state and battery when reported. Use Connect/Disconnect for saved devices, Pair for new devices, and Scan nearby for a bounded 20-second discovery session. Opening alone never scans. Closing stops only discovery started by this widget; no Bluetooth commands run continuously. Native state updates use BlueZ via Quickshell.
 
 PIN/passkey requests still use the existing Blueman authentication agent, which must remain running. Its prompt can dismiss the popup through focus handling without canceling BlueZ pairing. After approving a prompt, reopen Devices and click Connect if needed. New-device pairing and actual headset connection remain manual acceptance items. Requests have a 30-second UI timeout, with cancellation for pairing; this is not an automatic disconnection of already-connected devices. No forgetting/unpairing or auto-trust is performed. The bar does not enable Wi-Fi scanning.
 
-Calendar is Monday-first with previous/next month and Today, with no extra timer. Power operations require a second confirmation and default focus to Cancel. The lock button uses the installed stock Hyprlock configuration. Actual logout/reboot/shutdown/lock actions were deliberately not executed during testing. Their commands are not exposed as executable power operations through IPC.
+Calendar is Monday-first with previous/next month and Today, with no extra timer. Power operations require a second confirmation and default focus to Cancel. The lock button explicitly uses the matching `~/.config/hypr/hyprlock.conf`. Actual logout/reboot/shutdown/lock actions were deliberately not executed during testing. Their commands are not exposed as executable power operations through IPC.
+
+## Unified dark appearance
+GTK3/GTK4 use Breeze-Dark and prefer-dark, with Papirus-Dark icons. Existing Qt5ct/Qt6ct settings have Fusion/dark palette fallbacks; the current Qt platform theme is GTK3. The modern cursor is Bibata-Modern-Ice at size 24, applied through desktop preferences, cursor defaults, user-manager/UWSM environment and Hyprland. Already-running applications may need restarting; applications with independent appearance controls can still require their own Dark setting. No new packages were installed.
+
+Hyprlock has a static slate/sage clock, user and password layout without blur or animation. Fastfetch uses a compact text-only layout with sage keys and no ASCII logo. SDDM now uses our original **Minimal Slate** Qt6 theme: static colors, clock, username/password, session selector and confirmed power controls. The theme and selection override were installed with real administrator authorization. SDDM was **not** restarted, and PAM, login sessions and autologin were not modified. The new greeter appears at the next normal login.
+
+Details, limitations, reapplication and backup/rollback: [`integration/APPEARANCE.md`](integration/APPEARANCE.md).
 
 ## Wallpaper picker
 1. Press **Super+W**.
@@ -60,7 +67,7 @@ qs ipc -c minimal call bar popupStatus
 qs ipc -c minimal call bar openPopup wallpaper
 qs ipc -c minimal call bar closePopup
 ```
-Both services are scoped to `graphical-session.target`. Bar recovery is limited to three starts per 60 seconds with a 3-second retry delay. Hyprland's only requested configuration addition is the Super+W wallpaper binding. The service files in `integration/` are linked under `~/.config/systemd/user/`.
+Both services are scoped to `graphical-session.target`. Bar recovery is limited to three starts per 60 seconds with a 3-second retry delay. Hyprland integration includes the Super+W wallpaper binding, the requested monitor/workspace mapping, and persistent appearance environment variables. The service files in `integration/` are linked under `~/.config/systemd/user/`.
 
 For manual launching, first stop the managed service, then `qs -c minimal --no-duplicate --daemonize`. Stop that manual instance before starting the service again. QML edits auto-reload, but adding a new component can require a service restart. The service does not adopt a separately launched instance.
 
@@ -69,18 +76,20 @@ After a display/session environment changes, verify `systemctl --user show-envir
 ## Tests and measured evidence
 ```sh
 python3 tests/test_wallpaper.py
+python3 tests/test_appearance.py
 python3 tests/check_live.py
 python3 tests/check_popups.py
 python3 tests/check_wallpaper_live.py
 python3 tests/check_final.py
+python3 tests/check_unified_theme.py
 /usr/lib/qt6/bin/qmllint -I "$HOME/.local/opt/quickshell-0.3.2-qt6.12.1/lib/qt6/qml" *.qml
 ```
 The Qt 6 linter exits successfully with incomplete plugin-metadata/dynamic-object warnings. `/usr/bin/qmllint` is an older tool on this machine; use the explicit Qt 6 path. Actual runtime loading and native integration tests are the acceptance checks, not a claim of warning-free lint.
 
 - Isolated helper tests cover inventory, filenames, external/non-image rejection, state writes, failure restoration and exec of the background backend.
 - Bar tests temporarily adjust/mute audio and restore it, verify current-workspace activation, compare battery/network state and span a clock update.
-- Popup tests verify extra surface creation/removal, true loader destruction, brightness reads, output population, calendar navigation, and selection/cancel of each power action, plus 30 open/close cycles.
-- Wallpaper live test checks search, preview readiness, actual same-image application through QML/helper/service/swaybg, preserved image/fit selection, persistence settings, real Escape on all four popups and repeated picker destruction. It reapplies only the already saved image.
+- Popup tests verify extra surface creation/removal, true loader destruction, brightness reads, output population, calendar navigation, and selection/cancel of each power action, plus 60 open/close cycles across all six modes.
+- Wallpaper live test checks search, preview readiness, actual same-image application through QML/helper/service/swaybg, preserved image/fit selection, persistence settings, real Escape on all six popups and repeated picker destruction. It reapplies only the already saved image.
 - Final service tests restart/crash only this bar to check automatic recovery. They do not restart the desktop or other apps.
 
 `measurements/` preserves results from each milestone. CPU is percent of one logical core. RSS includes shared mappings; PSS apportions them. Some GPU allocations are excluded. Short live samples are not controlled benchmarks, maximums, or proof of long-term efficiency/leak freedom. New samples are not directly comparable with old ones if other applications/sharing changed.
@@ -99,5 +108,7 @@ No images or personal files are removed. Original Hyprland config is backed up a
 
 Git milestones: `50e74b2` static foundation, `7ad37d5` essential widgets, `e6adca3` initial popups, `73caddd` managed startup, `1204456` Qt-matching runtime.
 
-## Current measured sample
-After wallpaper-preview and popup tests, with popups closed, 65 seconds on 2 displays: shell 0.246% of one core, 155.6 MiB PSS / 286.6 MiB RSS. Static background: 0.000% of one core, 4.2 MiB PSS / 15.3 MiB RSS. Combined: 159.8 MiB PSS / 301.9 MiB RSS. These are short live observations, not guarantees. Full results: `measurements/polished.json`.
+## Measured samples
+The latest six-popup stress regression (60 open/close cycles, then 30 seconds with popups closed) observed shell CPU at 0.300% of one core, 215.9 MiB PSS / 335.7 MiB RSS. Result: `measurements/popups.json`. This includes retained Qt/preview/GPU-side caches after stress, not a cold-start footprint, and does not prove a memory plateau.
+
+At the earlier wallpaper milestone, after popup tests and 65 seconds on 2 displays: shell 0.246% of one core, 155.6 MiB PSS / 286.6 MiB RSS. Static background: 0.000% of one core, 4.2 MiB PSS / 15.3 MiB RSS. Combined at that earlier milestone: 159.8 MiB PSS / 301.9 MiB RSS. These are short live observations, not guarantees or directly controlled before/after comparisons. Earlier results: `measurements/polished.json`.

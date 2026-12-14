@@ -1,0 +1,12 @@
+[SddmGreeterTheme]
+Name=Minimal Slate
+Description=A quiet slate and sage login screen
+Author=Local desktop configuration
+License=MIT
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=minimal-slate
+Theme-API=2.0
+QtVersion=6

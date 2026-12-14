@@ -1,0 +1,18 @@
+{
+  "logo": { "type": "none" },
+  "display": {
+    "separator": "  ",
+    "color": { "keys": "38;2;173;215;199", "title": "38;2;211;220;226" },
+    "key": { "width": 9 }
+  },
+  "modules": [
+    { "type": "title", "format": "{user-name}@{host-name}", "color": "38;2;173;215;199" },
+    { "type": "custom", "format": "────────────────────────────", "outputColor": "38;2;52;67;77" },
+    { "type": "os", "key": "os", "format": "{pretty-name}" },
+    { "type": "kernel", "key": "kernel", "format": "{release}" },
+    { "type": "wm", "key": "desktop", "format": "{pretty-name}" },
+    { "type": "shell", "key": "shell", "format": "{pretty-name}" },
+    { "type": "uptime", "key": "uptime" },
+    { "type": "memory", "key": "memory", "format": "{used} / {total}" }
+  ]
+}

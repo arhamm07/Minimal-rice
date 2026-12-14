@@ -1,0 +1,21 @@
+{
+  "passed": [
+    "native Wi-Fi real network inventory",
+    "explicit scan and close cleanup",
+    "current Wi-Fi connection untouched",
+    "all six popup types load and dismiss with real Escape",
+    "safe power request/cancel states",
+    "GTK3/4 and desktop dark preference",
+    "Bibata Modern Ice preference",
+    "Fastfetch default config renders",
+    "installed Hyprlock parser accepted themed config before nonexistent-display abort",
+    "Hyprland error-free"
+  ],
+  "limitations": [
+    "No real Wi-Fi connect/password or disconnect to preserve active connection",
+    "Hyprlock not actually locked/unlocked",
+    "SDDM test-mode rendering does not prove real login authentication",
+    "Some apps need restart or their own dark setting"
+  ],
+  "sddm_installed": true
+}

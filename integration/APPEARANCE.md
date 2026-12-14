@@ -1,0 +1,45 @@
+# Minimal slate/sage desktop integration
+
+## Active files
+- `WifiView.qml`: on-demand NetworkManager list and bounded explicit scan. Normal connections stay native. Advanced enterprise/security configuration uses existing `nm-connection-editor`.
+- `PopupPanel.qml` and `PowerMenu.qml`: rounded slate frame, user identity, four icon tiles, separate destructive-action confirmation, Cancel focus. Actual power execution is not exposed through IPC.
+- GTK: `~/.config/gtk-{3,4}.0/settings.ini`, Breeze-Dark, Papirus-Dark, dark preference.
+- Qt: existing Qt5ct/Qt6ct config updated with dark palette/Fusion fallback; `QT_QPA_PLATFORMTHEME=gtk3` is active.
+- Cursor: Bibata-Modern-Ice 24, desktop preferences plus `~/.icons/default/index.theme`, `~/.local/share/icons/default/index.theme`, environment.d/UWSM and Hyprland environment.
+- `hyprlock.conf` is copied to `~/.config/hypr/hyprlock.conf` and explicitly selected by the shell lock action.
+- `fastfetch.jsonc` is copied to `~/.config/fastfetch/config.jsonc`.
+- SDDM: root-owned theme `/usr/share/sddm/themes/minimal-slate`, override `/etc/sddm.conf.d/90-minimal-slate.conf`. Theme source is `sddm-minimal-slate/`.
+
+Some applications need restarting to inherit environment/theme settings. Independent in-app light/dark preferences can override desktop settings. Native themes are requests, not a guarantee that every application supports them.
+
+## Reapplication
+Run as the normal desktop user:
+```sh
+python3 ~/.config/quickshell/minimal/integration/apply-appearance.py
+```
+This preserves existing files before updating narrow settings. It does not install packages or restart applications. The compositor's currently applied variables are recorded in `appearance-env.lua`; keep only one assignment per variable if incorporating this snippet into a different config.
+
+SDDM installation needs actual administrator authentication in a normal terminal:
+```sh
+pkexec /usr/bin/python3 ~/.config/quickshell/minimal/integration/install-sddm.py
+```
+The installer uses the reviewed local source at this machine's `/home/arhamm/.config/quickshell/minimal/integration`. The graphical polkit agent did not authenticate the agent-tool caller; a visible user-controlled terminal successfully authenticated installation. The installer only copies theme files and the theme/cursor selection override. It does not restart SDDM, log out the session, or alter PAM, accounts, autologin or session definitions.
+
+Preview without changing login state:
+```sh
+sddm-greeter-qt6 --test-mode --theme ~/.config/quickshell/minimal/integration/sddm-minimal-slate
+```
+Close its preview windows when finished. Test mode is not a real authentication test.
+
+## Evidence and limitations
+- The real Qt6 SDDM greeter rendered the complete theme successfully on both displays with no QML errors; installed source compared byte-for-byte with the previewed source and root ownership/permissions were checked.
+- Integrated safe tests exercised all six popup types through actual load/unload and Escape delivery, bounded Wi-Fi scanning and cleanup, power request/cancel, appearance preferences, Fastfetch rendering and clean Hyprland/runtime logs.
+- Qt6 qmllint exits successfully; dynamic plugin-metadata warnings remain as documented in the main README.
+- The installed Hyprlock v0.9.8 parser accepted the theme before an intentional nonexistent-display abort. No real lock/unlock was performed.
+- No actual logout, reboot, shutdown, login authentication, Wi-Fi password connection or disconnect was performed, to protect the active session and network. New Bluetooth pairing remains a manual acceptance item.
+- No continuous scanning, blur, shadows, animations or extra resident theme processes were introduced.
+
+## Backup and rollback
+The original user appearance was backed up to `~/minimal-theme-backup-20261214-1635/` before changes. It includes the previously existing GTK, Qt, Hyprland and cursor default files, plus the GNOME interface dconf dump. Newly created Fastfetch, environment/UWSM and lock files had no previous copy to restore. Each later run of `apply-appearance.py` makes a separate `~/minimal-appearance-backup-<timestamp>/` tree. Restore individual corresponding files, or compare before restoring the whole compositor config so unrelated later edits are not overwritten. Restore GNOME interface settings from the saved dump with `dconf load /org/gnome/desktop/interface/ < <saved-dump>` only when intentionally reverting that entire settings subtree.
+
+Root installation backups are in `/var/lib/minimal-slate-backups/<timestamp>/`. The first installation had no previous minimal-slate theme or override. To undo this new SDDM selection, remove only `/etc/sddm.conf.d/90-minimal-slate.conf` with administrator approval; this returns to the previously selected theme at the next normal greeter start. If replacing an older override, restore its backed-up copy instead. The unused theme directory can remain harmlessly installed. Do not restart SDDM while work is open. Existing unrelated SDDM config takes precedence if later changed.
