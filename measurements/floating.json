@@ -1,0 +1,10 @@
+{
+  "sample_seconds": 30.0,
+  "cpu_percent_one_core": 0.2,
+  "passed": [
+    "floating bar geometry on both displays",
+    "13 icon glyphs exist in installed font",
+    "all four popups appear below bar and real Escape unloads content"
+  ],
+  "notes": "Short live sample, not guaranteed idle usage. Rounded corners require transparent surface cutouts, no blur/shadows/animations added."
+}

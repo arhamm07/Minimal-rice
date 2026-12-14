@@ -1,6 +1,6 @@
 # Minimal Quickshell
 
-A small opaque Hyprland bar with on-demand controls, calendar, wallpaper picker, and a confirmation-based session menu. Config and integration are tracked in this Git repository. No extra system packages were installed for the current runtime fix, polish, or wallpaper picker.
+A small floating Hyprland bar with on-demand controls, calendar, wallpaper picker, and a confirmation-based session menu. Config and integration are tracked in this Git repository. No extra system packages were installed for the current runtime fix, polish, or wallpaper picker.
 
 ## Runtime compatibility: resolved
 The active service runs upstream Quickshell 0.3.2 rebuilt against the installed Qt 6.12.1. Fresh runtime logs have no Qt-version mismatch warning. Runtime location: `~/.local/opt/quickshell-0.3.2-qt6.12.1/bin/quickshell`; user commands `~/.local/bin/qs` and `~/.local/bin/quickshell` point there.
@@ -8,7 +8,9 @@ The active service runs upstream Quickshell 0.3.2 rebuilt against the installed 
 The distribution package in `/usr/bin/` remains unchanged as a fallback. Explicitly running that old binary can still show its original warning. **Rebuild the local runtime after future Qt updates.** This is user-local software, not an automatically updated pacman replacement. Build provenance, flags, isolated tooling and rollback are in `integration/RUNTIME.md`.
 
 ## Design and overhead
-- One process, one 28 logical-pixel bar per screen. Tested at laptop scale 1.5 and external-display scale 1.
+- One process, one 32 logical-pixel floating bar per screen, inset 8 pixels from the top and sides with rounded corners. Window space reserves 48 pixels so tiled windows do not touch it. Tested at laptop scale 1.5 and external-display scale 1.
+- The body is opaque; only rounded corner cutouts use a transparent window surface. No blur or shadows. This trades full-surface opacity for the requested rounded shape, so it is not a claim of identical compositor cost to the previous rectangular bar.
+- Small clock, network, volume/mute, level-sensitive battery, wallpaper and power glyphs come from the existing JetBrainsMono Nerd Font. All 13 selected glyphs were verified present. No icon theme, images, new font package or icon subprocess was added.
 - Shared static slate/sage palette in `Theme.js`, existing Noto Sans Mono font, consistent focus/hover states, compact workspace pills, thin dividers, flat controls, no shadows or blur.
 - No continuous animation, visualizer, theme generator, weather requests, background wallpaper scanning, or shell-command polling loops.
 - Shared native Hyprland IPC, PipeWire, UPower, Networking services, and one minute-precision clock.
@@ -23,8 +25,8 @@ The distribution package in `/usr/bin/` remains unchanged as a fallback. Explici
 | Network status | Toggle quick controls. Label shows Wi-Fi/LAN/offline, not a connectivity guarantee. |
 | Volume | Left-click mute, scroll for 5% volume steps capped at 100%, right-click quick controls. |
 | Battery | Percentage/AC, highlighted at 15% or below. Click quick controls. Hidden when absent. |
-| WALL | Open wallpaper picker. |
-| PWR | Open lock/logout/reboot/shutdown menu. |
+| Picture icon / Wall | Open wallpaper picker. |
+| Power icon | Open lock/logout/reboot/shutdown menu. |
 
 Escape, Close, and outside-click focus handling dismiss popups. Real Escape delivery has been tested on all four popup types. Tab navigation is available in Qt controls; full manual pointer/keyboard traversal remains an acceptance item. No new Hyprland keyboard bindings were added. Existing Super+Q/R/E are unchanged.
 
@@ -34,7 +36,7 @@ Audio volume/mute/output, laptop brightness, Wi-Fi/Bluetooth toggles and availab
 Calendar is Monday-first with previous/next month and Today, with no extra timer. Power operations require a second confirmation and default focus to Cancel. The lock button uses the installed stock Hyprlock configuration. Actual logout/reboot/shutdown/lock actions were deliberately not executed during testing. Their commands are not exposed as executable power operations through IPC.
 
 ## Wallpaper picker
-1. Click **WALL**.
+1. Click the **picture icon / Wall** button.
 2. Search or scroll images, then click a filename for its preview. Arrow keys navigate the focused list.
 3. Choose Fill/Fit/Center/Stretch, then **Apply**. Double-clicking a row also applies it.
 

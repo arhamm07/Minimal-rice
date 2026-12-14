@@ -23,9 +23,9 @@ PanelWindow {
     function searchWallpapers(value: string): void { if (mode === "wallpaper" && content.item) content.item.setSearch(value); }
     function applyWallpaper(): bool { return mode === "wallpaper" && content.item ? content.item.applySelection() : false; }
     anchors { top: true; right: true }
-    margins { top: 34; right: 8 }
+    margins { top: Theme.barGap + Theme.barHeight + 6; right: Theme.barGap }
     implicitWidth: Math.min(mode === "wallpaper" ? 560 : 380, screen ? screen.width - 16 : 380)
-    implicitHeight: Math.min(body.implicitHeight + 32, screen ? screen.height - 50 : 650)
+    implicitHeight: Math.min(body.implicitHeight + 32, screen ? screen.height - 58 : 650)
     exclusionMode: ExclusionMode.Ignore
     focusable: true
     color: Theme.background

@@ -12,3 +12,6 @@ var accent = "#add7c7"
 var warning = "#e2b48d"
 var font = "Noto Sans Mono"
 var fontSize = 12
+var iconFont = "JetBrainsMono Nerd Font"
+var barHeight = 32
+var barGap = 8

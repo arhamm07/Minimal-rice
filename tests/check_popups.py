@@ -56,7 +56,7 @@ assert ipc('openPopup', 'invalid') == 'false'
 assert not state()['loaded']
 for mode in ['controls', 'calendar', 'power']:
     open_popup(mode)
-    wait(lambda: len([l for l in layers() if l['h'] > 28]) == 1)
+    wait(lambda: len([l for l in layers() if l['h'] > 32]) == 1)
     details = state()['details']
     if mode == 'controls':
         wait(lambda: not state()['details']['pendingBrightness'])

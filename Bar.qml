@@ -9,27 +9,52 @@ PanelWindow {
     required property var services
     readonly property var monitor: Hyprland.monitorFor(screen)
     anchors { top: true; left: true; right: true }
-    implicitHeight: 28
-    exclusiveZone: 28
-    color: Theme.background
+    margins { top: Theme.barGap; left: Theme.barGap; right: Theme.barGap }
+    implicitHeight: Theme.barHeight
+    exclusiveZone: Theme.barHeight + Theme.barGap
+    // Only the rounded corner cutouts are transparent. The bar itself is opaque.
+    color: "transparent"
+
+    Rectangle {
+        anchors.fill: parent
+        radius: 8
+        color: Theme.background
+        border.width: 1
+        border.color: Theme.border
+    }
 
     component BarButton: Rectangle {
         id: button
         property alias text: label.text
+        property alias icon: glyph.text
         property color textColor: Theme.text
         property bool selected: false
         signal clicked(int button)
         signal scrolled(int direction)
-        width: Math.max(28, label.implicitWidth + 14)
-        height: 22
+        width: Math.max(28, content.implicitWidth + 14)
+        height: 24
         radius: 4
         color: selected ? Theme.selected : hit.containsMouse ? Theme.hover : "transparent"
-        Text {
-            id: label
+        Row {
+            id: content
             anchors.centerIn: parent
-            color: button.selected ? Theme.accent : button.textColor
-            font { family: Theme.font; pixelSize: Theme.fontSize }
-            renderType: Text.NativeRendering
+            spacing: glyph.visible && label.visible ? 6 : 0
+            Text {
+                id: glyph
+                visible: text !== ""
+                anchors.verticalCenter: parent.verticalCenter
+                color: button.selected ? Theme.accent : button.textColor
+                font { family: Theme.iconFont; pixelSize: 14 }
+                renderType: Text.NativeRendering
+            }
+            Text {
+                id: label
+                visible: text !== ""
+                anchors.verticalCenter: parent.verticalCenter
+                color: button.selected ? Theme.accent : button.textColor
+                font { family: Theme.font; pixelSize: Theme.fontSize }
+                renderType: Text.NativeRendering
+            }
         }
         MouseArea {
             id: hit
@@ -44,7 +69,6 @@ PanelWindow {
             }
         }
     }
-    Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Theme.border }
 
     Row {
         anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
@@ -62,6 +86,7 @@ PanelWindow {
     }
     BarButton {
         anchors.centerIn: parent
+        icon: "\uf017"
         text: bar.services.clockText
         selected: bar.services.popupMode === "calendar" && bar.services.popupScreen === bar.screen
         onClicked: bar.services.openPopup("calendar", bar.screen)
@@ -70,29 +95,36 @@ PanelWindow {
         anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
         spacing: 4
         BarButton {
+            icon: bar.services.networkText === "Wi-Fi" ? "\uf1eb" : bar.services.networkText === "LAN" ? "\uf0e8" : "\uf127"
             text: bar.services.networkText
             selected: bar.services.popupMode === "controls" && bar.services.popupScreen === bar.screen
             onClicked: bar.services.openPopup("controls", bar.screen)
         }
         BarButton {
-            text: bar.services.volumeText
+            icon: bar.services.audio && bar.services.audio.muted ? "\uf026" : "\uf028"
+            text: bar.services.volumeText.replace("VOL ", "")
             onClicked: button => { if (button === Qt.RightButton) bar.services.openPopup("controls", bar.screen); else bar.services.toggleMute(); }
             onScrolled: direction => bar.services.adjustVolume(direction * 0.05)
         }
         BarButton {
             visible: bar.services.batteryPresent
-            text: bar.services.batteryText
+            icon: bar.services.battery ? (bar.services.battery.percentage <= 0.15 ? "\uf244"
+                : bar.services.battery.percentage <= 0.35 ? "\uf243"
+                : bar.services.battery.percentage <= 0.65 ? "\uf242"
+                : bar.services.battery.percentage <= 0.85 ? "\uf241" : "\uf240") : "\uf244"
+            text: bar.services.batteryText.replace("BAT ", "")
             textColor: bar.services.battery && bar.services.battery.percentage <= 0.15 ? Theme.warning : Theme.muted
             onClicked: bar.services.openPopup("controls", bar.screen)
         }
         Rectangle { width: 1; height: 12; anchors.verticalCenter: parent.verticalCenter; color: Theme.border }
         BarButton {
-            text: "WALL"
+            icon: "\uf03e"
+            text: "Wall"
             selected: bar.services.popupMode === "wallpaper" && bar.services.popupScreen === bar.screen
             onClicked: bar.services.openPopup("wallpaper", bar.screen)
         }
         BarButton {
-            text: "PWR"
+            icon: "\uf011"
             selected: bar.services.popupMode === "power" && bar.services.popupScreen === bar.screen
             onClicked: bar.services.openPopup("power", bar.screen)
         }
