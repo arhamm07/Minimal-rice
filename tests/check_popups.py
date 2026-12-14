@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Safe live popup checks. Never confirms power actions or toggles connectivity."""
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import time
+
+PROJECT = Path(__file__).resolve().parents[1]
+
+def run(*args):
+    return subprocess.check_output(args, text=True).strip()
+
+def ipc(method, *args):
+    return run('qs', 'ipc', '-c', 'minimal', 'call', 'bar', method, *map(str, args))
+
+def state():
+    return json.loads(ipc('popupStatus'))
+
+def wait(predicate):
+    deadline = time.monotonic() + 4
+    while time.monotonic() < deadline:
+        if predicate():
+            return
+        time.sleep(0.05)
+    raise AssertionError('Popup did not reach expected state: ' + str(state()))
+
+def close():
+    ipc('closePopup')
+    wait(lambda: not state()['loaded'] and not state()['contentLoaded'])
+
+def open_popup(mode):
+    close()
+    assert ipc('openPopup', mode) == 'true'
+    wait(lambda: state()['mode'] == mode and state()['contentLoaded'])
+
+pid = int(re.search(r'Process ID: (\d+)', run('qs', 'list', '--all')).group(1))
+
+def memory():
+    result = {}
+    for line in Path(f'/proc/{pid}/smaps_rollup').read_text().splitlines():
+        if ':' in line:
+            key, val = line.split(':', 1)
+            if val.strip().endswith('kB'):
+                result[key] = int(val.split()[0])
+    return result
+
+def layers():
+    outputs = json.loads(run('hyprctl', '-j', 'layers'))
+    return [layer for output in outputs.values() for level in output['levels'].values()
+            for layer in level if layer['pid'] == pid]
+
+close()
+assert ipc('openPopup', 'invalid') == 'false'
+assert not state()['loaded']
+for mode in ['controls', 'calendar', 'power']:
+    open_popup(mode)
+    wait(lambda: len([l for l in layers() if l['h'] > 28]) == 1)
+    details = state()['details']
+    if mode == 'controls':
+        wait(lambda: not state()['details']['pendingBrightness'])
+        expected = int(run('brightnessctl', '-m').split(',')[3].rstrip('%'))
+        assert state()['details']['brightness'] == expected
+        assert details['outputs'] >= 1
+    elif mode == 'calendar':
+        initial_month = details['month']
+        ipc('changeMonth', 1)
+        assert state()['details']['monthOffset'] == 1
+        assert state()['details']['month'] != initial_month
+        ipc('changeMonth', -1)
+        assert state()['details']['month'] == initial_month
+    else:
+        assert details['pendingAction'] == ''
+        assert ipc('requestPower', 'invalid') == 'false'
+        for action in ['Logout', 'Reboot', 'Shutdown']:
+            assert ipc('requestPower', action) == 'true'
+            assert state()['details']['pendingAction'] == action
+            ipc('cancelPower')
+            assert state()['details']['pendingAction'] == ''
+    close()
+    wait(lambda: len(layers()) == 2)
+
+warm_memory = memory()
+for _ in range(10):
+    for mode in ['calendar', 'controls', 'power']:
+        open_popup(mode)
+        close()
+
+after_cycles = memory()
+assert len(layers()) == 2
+assert json.loads(ipc('status'))['wifiScanning'] == [False]
+
+def ticks():
+    fields = Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()
+    return int(fields[11]) + int(fields[12])
+
+start = time.monotonic()
+before_ticks = ticks()
+time.sleep(30)
+duration = time.monotonic() - start
+result = {
+    'sample_seconds': round(duration, 3),
+    'cpu_percent_one_core': round((ticks() - before_ticks) / os.sysconf('SC_CLK_TCK') / duration * 100, 4),
+    'memory_kib': memory(),
+    'warm_memory_kib': warm_memory,
+    'after_30_cycles_memory_kib': after_cycles,
+    'popup_state': state(),
+    'passed': ['all three popup types load with exactly one extra compositor surface',
+               'close destroys loader content and removes popup surface',
+               'brightness read matches brightnessctl', 'output device list populated',
+               'calendar month navigation', 'power selection and cancellation, no execution',
+               '30 extra open/close cycles', 'no Wi-Fi scanning enabled'],
+    'not_tested': ['real reboot/logout/shutdown/lock', 'wireless state changes',
+                   'output switching', 'brightness/profile writes', 'pointer and keyboard input'],
+    'notes': 'Short live sample, not leak proof or long-term idle guarantee. Qt and GPU caches may retain memory after UI destruction.'
+}
+(PROJECT / 'measurements/popups.json').write_text(json.dumps(result, indent=2) + '\n')
+print(json.dumps(result, indent=2))

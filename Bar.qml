@@ -57,13 +57,25 @@ PanelWindow {
     Label {
         anchors.centerIn: parent
         text: bar.services.clockText
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: bar.services.openPopup("calendar", bar.screen)
+        }
     }
     Row {
         anchors.right: parent.right
         anchors.rightMargin: 12
         anchors.verticalCenter: parent.verticalCenter
         spacing: 16
-        Label { text: bar.services.networkText }
+        Label {
+            text: bar.services.networkText
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: bar.services.openPopup("controls", bar.screen)
+            }
+        }
         Label {
             text: bar.services.volumeText
             MouseArea {
@@ -75,6 +87,14 @@ PanelWindow {
                         bar.services.adjustVolume(event.angleDelta.y > 0 ? 0.05 : -0.05);
                     event.accepted = true;
                 }
+            }
+        }
+        Label {
+            text: "PWR"
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: bar.services.openPopup("power", bar.screen)
             }
         }
         Label {

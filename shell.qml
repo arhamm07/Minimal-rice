@@ -11,6 +11,24 @@ import Quickshell.Services.UPower
 ShellRoot {
     id: root
 
+    property string popupMode: ""
+    property var popupScreen: null
+    readonly property bool popupLoaded: popup.active
+    function openPopup(mode: string, targetScreen: var): bool {
+        if (!["controls", "calendar", "power"].includes(mode)) return false;
+        if (popupMode === mode && popupScreen === targetScreen) { closePopup(); return true; }
+        popupMode = "";
+        popupScreen = targetScreen || Quickshell.screens[0];
+        popupMode = mode;
+        return true;
+    }
+    function closePopup(): void { popupMode = ""; }
+    LazyLoader {
+        id: popup
+        active: root.popupMode !== "" && root.popupScreen !== null
+        PopupPanel { services: root; mode: root.popupMode; screen: root.popupScreen }
+    }
+
     // Shared services live once, not once per monitor.
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property var audio: sink && sink.ready ? sink.audio : null
@@ -53,6 +71,16 @@ ShellRoot {
     // Local IPC shares the exact actions used by the visible bar.
     IpcHandler {
         target: "bar"
+        function openPopup(mode: string): bool { return root.openPopup(mode, Quickshell.screens[0]); }
+        function closePopup(): void { root.closePopup(); }
+        function requestPower(action: string): bool { return popup.item ? popup.item.requestPower(action) : false; }
+        function cancelPower(): void { if (popup.item) popup.item.cancelPower(); }
+        function changeMonth(delta: int): void { if (popup.item) popup.item.changeMonth(delta); }
+        function popupStatus(): string {
+            return JSON.stringify({mode: root.popupMode, loaded: root.popupLoaded,
+                contentLoaded: popup.item ? popup.item.contentLoaded : false,
+                details: popup.item ? popup.item.details : {}});
+        }
         function toggleMute(): void { root.toggleMute(); }
         function adjustVolume(delta: real): void { root.adjustVolume(delta); }
         function activateWorkspace(id: int): bool { return root.activateWorkspace(id); }

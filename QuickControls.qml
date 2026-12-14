@@ -1,0 +1,129 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls.Basic
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import Quickshell.Networking
+import Quickshell.Bluetooth
+import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
+
+ColumnLayout {
+    id: controls
+    required property var services
+    property int brightness: -1
+    property string message: ""
+    readonly property var adapter: Bluetooth.defaultAdapter
+    readonly property var diagnostics: ({brightness: brightness, outputs: outputs.count,
+        bluetoothAvailable: !!adapter, profile: PowerProfiles.profile,
+        pendingBrightness: readBrightness.running || setBrightness.running})
+    spacing: 8
+
+    component Caption: Text {
+        color: "#c7ccd1"
+        font { family: "Noto Sans Mono"; pixelSize: 12 }
+        wrapMode: Text.Wrap
+        Layout.fillWidth: true
+    }
+    // These short-lived processes exist only while controls are open.
+    Process {
+        id: readBrightness
+        command: ["brightnessctl", "-m"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const parts = text.trim().split(",");
+                controls.brightness = parts.length >= 4 ? parseInt(parts[3]) : -1;
+            }
+        }
+    }
+    Process {
+        id: setBrightness
+        onExited: (code, status) => {
+            if (code !== 0) controls.message = "Brightness change failed. Check permissions.";
+            readBrightness.running = true;
+        }
+    }
+    function applyBrightness(value: real): void {
+        if (setBrightness.running) return;
+        setBrightness.command = ["brightnessctl", "set", Math.round(value) + "%"];
+        setBrightness.running = true;
+    }
+    function launch(command: var): void {
+        Quickshell.execDetached(command);
+        services.closePopup();
+    }
+
+    Caption { text: "Audio  " + controls.services.volumeText }
+    RowLayout {
+        Layout.fillWidth: true
+        FlatButton { text: controls.services.audio && controls.services.audio.muted ? "Unmute" : "Mute"; enabled: !!controls.services.audio; onClicked: controls.services.toggleMute() }
+        FlatSlider {
+            Layout.fillWidth: true
+            enabled: !!controls.services.audio
+            from: 0; to: 1; stepSize: 0.01
+            value: controls.services.audio ? controls.services.audio.volume : 0
+            onMoved: if (controls.services.audio) controls.services.audio.volume = value
+        }
+    }
+    FlatComboBox {
+        id: outputs
+        Layout.fillWidth: true
+        model: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
+        textRole: "description"
+        currentIndex: model.findIndex(n => n === controls.services.sink)
+        onActivated: index => { Pipewire.preferredDefaultAudioSink = model[index]; }
+        font { family: "Noto Sans Mono"; pixelSize: 12 }
+    }
+
+    Caption { text: controls.brightness < 0 ? "Brightness unavailable" : "Brightness  " + controls.brightness + "%" }
+    FlatSlider {
+        Layout.fillWidth: true
+        enabled: controls.brightness >= 0
+        from: 5; to: 100; stepSize: 1
+        value: controls.brightness < 0 ? 5 : controls.brightness
+        onPressedChanged: if (!pressed && enabled) controls.applyBrightness(value)
+        Keys.onReleased: event => {
+            if ([Qt.Key_Left, Qt.Key_Right, Qt.Key_Home, Qt.Key_End].includes(event.key))
+                controls.applyBrightness(value);
+        }
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        FlatButton {
+            text: Networking.wifiEnabled ? "Wi-Fi on" : "Wi-Fi off"
+            enabled: Networking.wifiHardwareEnabled
+            onClicked: Networking.wifiEnabled = !Networking.wifiEnabled
+        }
+        FlatButton { text: "Networks..."; onClicked: controls.launch(["kitty", "-e", "nmtui", "connect"]) }
+    }
+    Caption { text: "Connection: " + controls.services.networkText + ". Saved/new networks open in nmtui." }
+
+    RowLayout {
+        FlatButton {
+            text: !controls.adapter ? "No Bluetooth" : controls.adapter.enabled ? "Bluetooth on" : "Bluetooth off"
+            enabled: !!controls.adapter
+            onClicked: controls.adapter.enabled = !controls.adapter.enabled
+        }
+        FlatButton { text: "Devices..."; onClicked: controls.launch(["blueman-manager"]) }
+    }
+    Caption {
+        text: {
+            if (!controls.adapter) return "No Bluetooth adapter";
+            const connected = controls.adapter.devices.values.filter(d => d.connected);
+            return connected.length ? connected.map(d => d.name).join(", ") : "No Bluetooth devices connected";
+        }
+    }
+
+    Caption { text: "Power profile" }
+    FlatComboBox {
+        Layout.fillWidth: true
+        model: PowerProfiles.hasPerformanceProfile ? ["Power saver", "Balanced", "Performance"] : ["Power saver", "Balanced"]
+        currentIndex: PowerProfiles.profile === PowerProfile.PowerSaver ? 0 : PowerProfiles.profile === PowerProfile.Performance ? 2 : 1
+        onActivated: index => { PowerProfiles.profile = index === 0 ? PowerProfile.PowerSaver : index === 2 ? PowerProfile.Performance : PowerProfile.Balanced; }
+        font { family: "Noto Sans Mono"; pixelSize: 12 }
+    }
+    Caption { text: controls.message; visible: text !== ""; color: "#e6ac78" }
+}
