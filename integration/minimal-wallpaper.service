@@ -1,0 +1,18 @@
+[Unit]
+Description=Minimal shell static wallpaper
+After=graphical-session.target
+PartOf=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+ConditionPathExists=%h/.local/state/minimal-shell/wallpaper.json
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/python3 %h/.config/quickshell/minimal/scripts/wallpaper.py serve
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=5
+
+[Install]
+WantedBy=graphical-session.target

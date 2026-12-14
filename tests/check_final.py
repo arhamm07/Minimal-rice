@@ -50,7 +50,7 @@ subprocess.run(['systemctl', '--user', 'kill', '--kill-whom=main', '--signal=SIG
 wait_for(lambda: ready() and pid() != restart_pid, timeout=15)
 assert int(run('systemctl', '--user', 'show', UNIT, '-p', 'NRestarts', '--value')) >= 1
 
-for mode in ['controls', 'calendar', 'power']:
+for mode in ['controls', 'calendar', 'power', 'wallpaper']:
     ipc('closePopup')
     ipc('openPopup', mode)
     wait_for(lambda: json.loads(ipc('popupStatus'))['contentLoaded'])
@@ -102,12 +102,12 @@ result = {
     'popup_state': state,
     'passed': ['session service enabled and active', 'duplicate launch prevented',
                'managed restart', 'single controlled crash automatically recovered',
-               'real Escape input dismisses all three popups and unloads content',
+               'real Escape input dismisses all four popups and unloads content',
                'QML hot reload', 'Hyprland config unchanged and error-free',
                'same service process survived 120-second closed-popup sample'],
-    'known_limitations': ['Qt build/runtime version warning unresolved; repository database has same package version',
+    'known_limitations': ['user-local runtime must be rebuilt after future Qt updates',
                           'no real login/logout, suspend/resume, hotplug, power execution or connectivity toggles tested',
                           'live sample, not controlled idle or long-term stability guarantee; GPU allocations partially excluded']
 }
-(PROJECT/'measurements/final.json').write_text(json.dumps(result, indent=2)+'\n')
+(PROJECT/'measurements/final-compatible.json').write_text(json.dumps(result, indent=2)+'\n')
 print(json.dumps(result, indent=2))

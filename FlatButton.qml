@@ -1,23 +1,25 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
+import "Theme.js" as Theme
 
 Button {
     id: button
-    padding: 8
-    font.family: "Noto Sans Mono"
+    padding: 9
+    font.family: Theme.font
     font.pixelSize: 12
     focusPolicy: Qt.StrongFocus
     hoverEnabled: true
     background: Rectangle {
-        color: button.down ? "#485664" : button.hovered || button.activeFocus ? "#35404b" : "#252b32"
+        radius: 4
+        color: button.down ? Theme.selected : button.hovered || button.activeFocus ? Theme.hover : Theme.surface
         border.width: button.activeFocus ? 1 : 0
-        border.color: "#a9b9c9"
+        border.color: Theme.accent
     }
     contentItem: Text {
         text: button.text
         font: button.font
-        color: button.enabled ? "#d4dbe2" : "#757f89"
+        color: button.enabled ? Theme.text : Theme.muted
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight

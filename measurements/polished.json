@@ -1,0 +1,77 @@
+{
+  "sample_seconds": 65.0,
+  "screens": 2,
+  "shell": {
+    "cpu_percent_one_core": 0.2462,
+    "memory_kib": {
+      "Rss": 293460,
+      "Pss": 159354,
+      "Pss_Dirty": 98801,
+      "Pss_Anon": 98800,
+      "Pss_File": 60552,
+      "Pss_Shmem": 1,
+      "Shared_Clean": 159176,
+      "Shared_Dirty": 12,
+      "Private_Clean": 35472,
+      "Private_Dirty": 98800,
+      "Referenced": 293460,
+      "Anonymous": 98800,
+      "KSM": 0,
+      "LazyFree": 0,
+      "AnonHugePages": 53248,
+      "ShmemPmdMapped": 0,
+      "FilePmdMapped": 135168,
+      "Shared_Hugetlb": 0,
+      "Private_Hugetlb": 0,
+      "Swap": 0,
+      "SwapPss": 0,
+      "Locked": 0
+    }
+  },
+  "wallpaper": {
+    "cpu_percent_one_core": 0.0,
+    "memory_kib": {
+      "Rss": 15664,
+      "Pss": 4251,
+      "Pss_Dirty": 1844,
+      "Pss_Anon": 1844,
+      "Pss_File": 2407,
+      "Pss_Shmem": 0,
+      "Shared_Clean": 13600,
+      "Shared_Dirty": 0,
+      "Private_Clean": 220,
+      "Private_Dirty": 1844,
+      "Referenced": 15664,
+      "Anonymous": 1844,
+      "KSM": 0,
+      "LazyFree": 0,
+      "AnonHugePages": 0,
+      "ShmemPmdMapped": 0,
+      "FilePmdMapped": 0,
+      "Shared_Hugetlb": 0,
+      "Private_Hugetlb": 0,
+      "Swap": 0,
+      "SwapPss": 0,
+      "Locked": 0
+    }
+  },
+  "wallpaper_count": 140,
+  "popup_state": {
+    "mode": "",
+    "loaded": false,
+    "contentLoaded": false,
+    "details": {}
+  },
+  "passed": [
+    "Qt-matching local runtime active, no mismatch warning",
+    "search filtering and invalid selection handling",
+    "single preview ready",
+    "reapply existing choice through QML/helper/systemd/swaybg",
+    "saved path and fit mode preserved",
+    "wallpaper service enabled and active, no resident Python",
+    "real Escape dismissal for all four popups",
+    "ten additional wallpaper open/close cycles",
+    "no Hyprland config errors"
+  ],
+  "limits": "Short live sample after caches warm, not controlled idle or leak proof. PSS apportions shared pages and excludes some GPU memory. Login startup not exercised."
+}

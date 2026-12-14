@@ -15,7 +15,7 @@ ShellRoot {
     property var popupScreen: null
     readonly property bool popupLoaded: popup.active
     function openPopup(mode: string, targetScreen: var): bool {
-        if (!["controls", "calendar", "power"].includes(mode)) return false;
+        if (!["controls", "calendar", "power", "wallpaper"].includes(mode)) return false;
         if (popupMode === mode && popupScreen === targetScreen) { closePopup(); return true; }
         popupMode = "";
         popupScreen = targetScreen || Quickshell.screens[0];
@@ -86,6 +86,9 @@ ShellRoot {
         function requestPower(action: string): bool { return popup.item ? popup.item.requestPower(action) : false; }
         function cancelPower(): void { if (popup.item) popup.item.cancelPower(); }
         function changeMonth(delta: int): void { if (popup.item) popup.item.changeMonth(delta); }
+        function selectWallpaper(index: int): bool { return popup.item ? popup.item.selectWallpaper(index) : false; }
+        function searchWallpapers(value: string): void { if (popup.item) popup.item.searchWallpapers(value); }
+        function applyWallpaper(): bool { return popup.item ? popup.item.applyWallpaper() : false; }
         function popupStatus(): string {
             return JSON.stringify({mode: root.popupMode, loaded: root.popupLoaded,
                 contentLoaded: popup.item ? popup.item.contentLoaded : false,

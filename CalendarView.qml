@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import "Theme.js" as Theme
 
 ColumnLayout {
     id: calendar
@@ -16,8 +17,8 @@ ColumnLayout {
             Layout.fillWidth: true
             text: Qt.formatDateTime(calendar.month, "MMMM yyyy")
             horizontalAlignment: Text.AlignHCenter
-            color: "#d4dbe2"
-            font { family: "Noto Sans Mono"; pixelSize: 13 }
+            color: Theme.text
+            font { family: Theme.font; pixelSize: 13 }
         }
         FlatButton { text: ">"; onClicked: calendar.monthOffset++ }
     }
@@ -33,8 +34,8 @@ ColumnLayout {
                 text: modelData
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
-                color: "#82909e"
-                font { family: "Noto Sans Mono"; pixelSize: 12 }
+                color: Theme.muted
+                font { family: Theme.font; pixelSize: 12 }
             }
         }
         Repeater {
@@ -47,12 +48,13 @@ ColumnLayout {
                 readonly property bool isToday: date.toDateString() === calendar.today.toDateString()
                 Layout.fillWidth: true
                 implicitHeight: 30
-                color: isToday ? "#35404b" : "transparent"
+                radius: 4
+                color: isToday ? Theme.selected : "transparent"
                 Text {
                     anchors.centerIn: parent
                     text: day.date.getDate()
-                    color: day.inMonth ? "#d4dbe2" : "#59636e"
-                    font { family: "Noto Sans Mono"; pixelSize: 12 }
+                    color: day.inMonth ? Theme.text : Theme.muted
+                    font { family: Theme.font; pixelSize: 12 }
                 }
             }
         }

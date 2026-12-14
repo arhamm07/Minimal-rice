@@ -8,6 +8,7 @@ import Quickshell.Networking
 import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
+import "Theme.js" as Theme
 
 ColumnLayout {
     id: controls
@@ -21,8 +22,8 @@ ColumnLayout {
     spacing: 8
 
     component Caption: Text {
-        color: "#c7ccd1"
-        font { family: "Noto Sans Mono"; pixelSize: 12 }
+        color: Theme.text
+        font { family: Theme.font; pixelSize: Theme.fontSize }
         wrapMode: Text.Wrap
         Layout.fillWidth: true
     }
@@ -74,7 +75,7 @@ ColumnLayout {
         textRole: "description"
         currentIndex: model.findIndex(n => n === controls.services.sink)
         onActivated: index => { Pipewire.preferredDefaultAudioSink = model[index]; }
-        font { family: "Noto Sans Mono"; pixelSize: 12 }
+        font { family: Theme.font; pixelSize: 12 }
     }
 
     Caption { text: controls.brightness < 0 ? "Brightness unavailable" : "Brightness  " + controls.brightness + "%" }
@@ -123,7 +124,7 @@ ColumnLayout {
         model: PowerProfiles.hasPerformanceProfile ? ["Power saver", "Balanced", "Performance"] : ["Power saver", "Balanced"]
         currentIndex: PowerProfiles.profile === PowerProfile.PowerSaver ? 0 : PowerProfiles.profile === PowerProfile.Performance ? 2 : 1
         onActivated: index => { PowerProfiles.profile = index === 0 ? PowerProfile.PowerSaver : index === 2 ? PowerProfile.Performance : PowerProfile.Balanced; }
-        font { family: "Noto Sans Mono"; pixelSize: 12 }
+        font { family: Theme.font; pixelSize: 12 }
     }
-    Caption { text: controls.message; visible: text !== ""; color: "#e6ac78" }
+    Caption { text: controls.message; visible: text !== ""; color: Theme.warning }
 }

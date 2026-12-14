@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import "Theme.js" as Theme
 
 ColumnLayout {
     id: menu
@@ -55,8 +56,8 @@ ColumnLayout {
         Layout.fillWidth: true
         text: menu.pendingAction + "? Save your work first."
         wrapMode: Text.Wrap
-        color: "#e6ac78"
-        font { family: "Noto Sans Mono"; pixelSize: 12 }
+        color: Theme.warning
+        font { family: Theme.font; pixelSize: 12 }
     }
     RowLayout {
         visible: menu.pendingAction !== ""
@@ -68,7 +69,7 @@ ColumnLayout {
         text: menu.message
         Layout.fillWidth: true
         wrapMode: Text.Wrap
-        color: "#e6ac78"
-        font { family: "Noto Sans Mono"; pixelSize: 12 }
+        color: Theme.warning
+        font { family: Theme.font; pixelSize: 12 }
     }
 }

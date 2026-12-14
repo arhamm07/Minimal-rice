@@ -1,20 +1,22 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
+import "Theme.js" as Theme
 
 ComboBox {
     id: combo
-    font { family: "Noto Sans Mono"; pixelSize: 12 }
+    font { family: Theme.font; pixelSize: Theme.fontSize }
     padding: 8
     rightPadding: 26
     background: Rectangle {
-        color: "#252b32"
-        border.color: combo.activeFocus ? "#a9b9c9" : "#35404b"
+        radius: 4
+        color: Theme.surface
+        border.color: combo.activeFocus ? Theme.accent : Theme.border
         border.width: 1
     }
     contentItem: Text {
         text: combo.displayText
-        color: "#d4dbe2"
+        color: Theme.text
         font: combo.font
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
@@ -23,24 +25,25 @@ ComboBox {
         x: combo.width - width - 10
         anchors.verticalCenter: parent.verticalCenter
         text: "v"
-        color: "#a9b9c9"
+        color: Theme.accent
         font: combo.font
     }
     delegate: ItemDelegate {
+        id: option
         required property int index
         width: combo.width
         text: combo.textAt(index)
         font: combo.font
         highlighted: combo.highlightedIndex === index
-        background: Rectangle { color: parent.highlighted ? "#35404b" : "#252b32" }
-        contentItem: Text { text: parent.text; color: "#d4dbe2"; font: combo.font; elide: Text.ElideRight }
+        background: Rectangle { color: option.highlighted ? Theme.hover : Theme.surface }
+        contentItem: Text { text: option.text; color: Theme.text; font: combo.font; elide: Text.ElideRight }
     }
     popup: Popup {
         y: combo.height
         width: combo.width
         padding: 1
         implicitHeight: Math.min(contentItem.implicitHeight + 2, 180)
-        background: Rectangle { color: "#252b32"; border.color: "#485664" }
+        background: Rectangle { color: Theme.surface; border.color: Theme.border; radius: 4 }
         contentItem: ListView {
             implicitHeight: contentHeight
             clip: true
