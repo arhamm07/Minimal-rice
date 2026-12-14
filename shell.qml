@@ -1,32 +1,81 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
+import Quickshell.Networking
+import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
 
 ShellRoot {
+    id: root
+
+    // Shared services live once, not once per monitor.
+    readonly property var sink: Pipewire.defaultAudioSink
+    readonly property var audio: sink && sink.ready ? sink.audio : null
+    readonly property var battery: UPower.displayDevice
+    readonly property bool batteryPresent: !!battery && battery.ready && battery.isPresent
+    readonly property string batteryText: batteryPresent
+        ? "BAT " + Math.round(battery.percentage * 100) + "%"
+          + (!UPower.onBattery ? " AC" : "")
+        : ""
+    readonly property string volumeText: !audio ? "VOL --"
+        : audio.muted ? "MUTE" : "VOL " + Math.round(audio.volume * 100) + "%"
+    readonly property string clockText: Qt.formatDateTime(clock.date, "ddd HH:mm")
+    readonly property var connectedDevices: Networking.devices.values.filter(d => d.connected)
+    readonly property string networkText: {
+        if (Networking.backend === NetworkBackendType.None) return "NET --";
+        const wired = connectedDevices.find(d => d.type === DeviceType.Wired);
+        if (wired) return "LAN";
+        const wifi = connectedDevices.find(d => d.type === DeviceType.Wifi);
+        if (wifi) return "Wi-Fi";
+        return "OFFLINE";
+    }
+
+    SystemClock { id: clock; precision: SystemClock.Minutes }
+    PwObjectTracker { objects: root.sink ? [root.sink] : [] }
+
+    function toggleMute(): void {
+        if (root.audio) root.audio.muted = !root.audio.muted;
+    }
+    function adjustVolume(delta: real): void {
+        if (root.audio) root.audio.volume = Math.max(0, Math.min(1, root.audio.volume + delta));
+    }
+
+    function activateWorkspace(id: int): bool {
+        const workspace = Hyprland.workspaces.values.find(w => w.id === id);
+        if (!workspace) return false;
+        workspace.activate();
+        return true;
+    }
+
+    // Local IPC shares the exact actions used by the visible bar.
+    IpcHandler {
+        target: "bar"
+        function toggleMute(): void { root.toggleMute(); }
+        function adjustVolume(delta: real): void { root.adjustVolume(delta); }
+        function activateWorkspace(id: int): bool { return root.activateWorkspace(id); }
+        function status(): string {
+            return JSON.stringify({
+                clock: root.clockText,
+                clockPrecision: clock.precision,
+                battery: root.batteryText,
+                batteryPresent: root.batteryPresent,
+                volume: root.volumeText,
+                network: root.networkText,
+                networkConnectivity: NetworkConnectivity.toString(Networking.connectivity),
+                wifiScanning: Networking.devices.values.filter(d => d.type === DeviceType.Wifi).map(d => d.scannerEnabled),
+                workspaces: Hyprland.workspaces.values.map(w => ({id: w.id, name: w.name, active: w.active, focused: w.focused})),
+                screens: Quickshell.screens.length
+            });
+        }
+    }
+
     Variants {
         model: Quickshell.screens
-
-        PanelWindow {
+        Bar {
             required property var modelData
             screen: modelData
-            anchors {
-                top: true
-                left: true
-                right: true
-            }
-            implicitHeight: 28
-            exclusiveZone: 28
-            color: "#17191c"
-
-            Text {
-                anchors.left: parent.left
-                anchors.leftMargin: 12
-                anchors.verticalCenter: parent.verticalCenter
-                text: "minimal"
-                color: "#c7ccd1"
-                font.family: "Noto Sans Mono"
-                font.pixelSize: 12
-                renderType: Text.NativeRendering
-            }
+            services: root
         }
     }
 }
