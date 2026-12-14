@@ -1,0 +1,19 @@
+[Unit]
+Description=Minimal Quickshell desktop bar
+Documentation=file:%h/.config/quickshell/minimal/README.md
+After=graphical-session.target
+PartOf=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/qs -c minimal --no-duplicate --no-color
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=10
+
+[Install]
+WantedBy=graphical-session.target

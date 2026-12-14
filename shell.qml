@@ -29,6 +29,16 @@ ShellRoot {
         PopupPanel { services: root; mode: root.popupMode; screen: root.popupScreen }
     }
 
+    Connections {
+        target: Quickshell
+        function onScreensChanged(): void {
+            if (root.popupScreen && !Quickshell.screens.includes(root.popupScreen)) {
+                root.closePopup();
+                root.popupScreen = null;
+            }
+        }
+    }
+
     // Shared services live once, not once per monitor.
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property var audio: sink && sink.ready ? sink.audio : null
