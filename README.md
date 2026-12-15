@@ -60,6 +60,10 @@ Open a new Kitty with **Super+Q** for the matching palette and native Zsh prompt
 
 Controls, exact behavior, acceptance evidence, limitations and rollback are in [`integration/DESKTOP.md`](integration/DESKTOP.md).
 
+## Workflow shortcuts
+
+Print selects a screenshot region, Shift+Print captures the active window rectangle, and Super+Print captures the focused display. Super+H searches session-only clipboard history, Super+Shift+H clears it with confirmation, Super+N opens notification history, and Super+Shift+N toggles DND. No media controls were added. See `integration/WORKFLOW.md` for privacy limitations, dependencies and disabling clipboard capture.
+
 ## Wallpaper picker
 1. Press **Super+W**.
 2. Search or scroll images, then click a filename for its preview. Arrow keys navigate the focused list.

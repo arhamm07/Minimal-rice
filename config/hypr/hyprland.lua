@@ -320,3 +320,6 @@ hl.bind("SUPER + W", hl.dsp.exec_cmd("$HOME/.local/bin/qs ipc -c minimal call ba
 -- Native scrolling layout and its non-conflicting controls.
 dofile(os.getenv("HOME") .. "/.config/hypr/minimal-scrolling.lua")
 hl.bind("SUPER + L", hl.dsp.exec_cmd("$HOME/.local/bin/minimal-lock"))
+
+-- Screenshots, private clipboard picker, notification history and DND.
+dofile(os.getenv("HOME") .. "/.config/hypr/minimal-workflow.lua")

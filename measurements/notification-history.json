@@ -1,0 +1,15 @@
+{
+  "passed": [
+    "replacement keeps one history entry",
+    "history survives expiry",
+    "transient exclusion",
+    "DND captures history without toast",
+    "lazy history surface creation/destruction",
+    "100 entry cap",
+    "owned ID removal and empty-history clear"
+  ],
+  "limitations": [
+    "No user notification content read or persisted",
+    "Real Escape/pointer traversal not covered"
+  ]
+}

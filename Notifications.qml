@@ -13,6 +13,23 @@ Scope {
     readonly property var items: server.trackedNotifications.values
     property var targetScreen: Quickshell.screens[0] || null
     property bool doNotDisturb: false
+    property var history: []
+    property bool historyOpen: false
+    property var historyScreen: null
+    function remember(notification): void {
+        const kept = history.filter(n => n.id !== notification.id);
+        if (!notification.transient) kept.unshift({id: notification.id,
+            app: String(notification.appName || "Notification").slice(0, 120),
+            summary: String(notification.summary).slice(0, 400),
+            body: String(notification.body).slice(0, 2000), time: new Date()});
+        history = kept.slice(0, 100);
+    }
+    function clearHistory(): void { history = []; }
+    function toggleHistory(): void {
+        historyScreen = Quickshell.screens.find(s => Hyprland.monitorFor(s)?.focused)
+            || Quickshell.screens[0] || null;
+        historyOpen = !historyOpen;
+    }
     function toggleDnd(): bool {
         doNotDisturb = !doNotDisturb;
         return doNotDisturb;
@@ -30,6 +47,7 @@ Scope {
         imageSupported: false
         inlineReplySupported: false
         onNotification: notification => {
+            notices.remember(notification);
             notices.targetScreen = Quickshell.screens.find(s => Hyprland.monitorFor(s)?.focused)
                 || Quickshell.screens[0] || null;
             if (notices.doNotDisturb && notification.urgency !== NotificationUrgency.Critical) {
@@ -45,6 +63,7 @@ Scope {
     Connections {
         target: Quickshell
         function onScreensChanged(): void {
+            if (!Quickshell.screens.includes(notices.historyScreen)) notices.historyOpen = false;
             if (!Quickshell.screens.includes(notices.targetScreen))
                 notices.targetScreen = Quickshell.screens[0] || null;
         }
@@ -57,8 +76,13 @@ Scope {
         target: "notifications"
         function status(): string {
             return JSON.stringify({count: notices.items.length, visible: stack.active,
-                dnd: notices.doNotDisturb, ids: notices.items.map(n => n.id)});
+                dnd: notices.doNotDisturb, ids: notices.items.map(n => n.id),
+                historyCount: notices.history.length, historyVisible: historyPanel.active});
         }
+        function toggleHistory(): void { notices.toggleHistory(); }
+        function closeHistory(): void { notices.historyOpen = false; }
+        function clearHistory(): void { notices.clearHistory(); }
+        function removeHistory(id: int): void { notices.history = notices.history.filter(n => n.id !== id); }
         function toggleDnd(): bool { return notices.toggleDnd(); }
         function dismissAll(): void { notices.dismissAll(); }
         function dismiss(id: int): bool {
@@ -75,6 +99,7 @@ Scope {
             required property var modelData
             function reset(): void {
                 timer.stop();
+                notices.remember(modelData);
                 if (modelData.expireTimeout !== 0 && modelData.urgency !== NotificationUrgency.Critical)
                     timer.start();
             }
@@ -89,8 +114,15 @@ Scope {
                 function onBodyChanged(): void { expiry.reset(); }
                 function onExpireTimeoutChanged(): void { expiry.reset(); }
                 function onUrgencyChanged(): void { expiry.reset(); }
+                function onTransientChanged(): void { notices.remember(expiry.modelData); }
+                function onAppNameChanged(): void { notices.remember(expiry.modelData); }
             }
         }
+    }
+    LazyLoader {
+        id: historyPanel
+        active: notices.historyOpen && notices.historyScreen !== null
+        NotificationHistory { service: notices; screen: notices.historyScreen }
     }
     LazyLoader {
         id: stack

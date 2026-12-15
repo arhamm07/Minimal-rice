@@ -1,0 +1,27 @@
+[Unit]
+Description=Minimal shell private session clipboard history (opt-in)
+Documentation=man:wl-clipboard(1)
+After=graphical-session.target
+PartOf=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+Type=exec
+WorkingDirectory=%h/.config/quickshell/minimal
+ExecStart=/usr/bin/python3 %h/.config/quickshell/minimal/scripts/clipboard.py watch
+RuntimeDirectory=minimal-clipboard
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=no
+UMask=0077
+LimitCORE=0
+NoNewPrivileges=yes
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=5
+KillMode=control-group
+StandardOutput=null
+
+[Install]
+WantedBy=graphical-session.target
