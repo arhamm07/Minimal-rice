@@ -1,0 +1,19 @@
+{
+  "checked_at": "2026-12-15T09:14:02.628912+00:00",
+  "passed": [
+    "16 isolated regression tests",
+    "read-only installed desktop checks",
+    "real session lock acknowledged by Wayland",
+    "lock surfaces configured on eDP-1 and HDMI-A-1",
+    "PAM authentication succeeded and locker exited normally",
+    "Hypridle observed lock and unlock, releasing and reacquiring sleep delay inhibitor",
+    "desktop services remained active and compositor config error-free"
+  ],
+  "limitations": [
+    "logind LockedHint did not report the observed Wayland lock and is not used as the acceptance oracle",
+    "No suspend/resume or DPMS-off test performed",
+    "No physical monitor disconnect/reconnect performed",
+    "Bluetooth controller available with a saved headset, connection/audio not tested",
+    "Notification action button click remains untested"
+  ]
+}
