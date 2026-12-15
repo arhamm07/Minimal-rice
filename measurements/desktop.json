@@ -11,7 +11,7 @@
     "native scrolling, half-width columns, single-column fill and no wrapping",
     "unique scrolling/lock/monitor bindings",
     "real Kitty slate/sage config parser",
-    "all unrelated Hyprland configuration preserved byte-for-byte"
+    "active Hyprland config matches version-controlled installed snapshot"
   ],
   "limitations": [
     "No real lock/unlock, suspend/resume or DPMS-off executed",

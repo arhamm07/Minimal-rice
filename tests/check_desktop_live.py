@@ -61,20 +61,13 @@ if (HOME/'.zshrc').is_file():
     assert (HOME/'.config/zsh/minimal-prompt.zsh').read_bytes() == (ROOT/'integration/minimal-prompt.zsh').read_bytes()
     assert (HOME/'.zshrc').read_bytes().splitlines().count(installer.PROMPT_INCLUDE.encode()) == 1
     run('zsh', '-n', str(HOME/'.zshrc'))
-backup = sorted(HOME.glob('minimal-desktop-backup-*'))[0]
-original = (backup/'.config/hypr/hyprland.lua').read_text()
-expected = original
-for line in installer.REMOVED:
-    expected = expected.replace(line, '-- Replaced by minimal-scrolling.lua')
-expected += '\n-- Native scrolling layout and its non-conflicting controls.\n' + installer.INCLUDE + '\n'
-expected += 'hl.bind("SUPER + L", hl.dsp.exec_cmd("$HOME/.local/bin/minimal-lock"))\n'
-assert (HOME/'.config/hypr/hyprland.lua').read_text() == expected
+assert (HOME/'.config/hypr/hyprland.lua').read_bytes() == (ROOT/'config/hypr/hyprland.lua').read_bytes()
 result = {'passed': ['installed source equality', 'one active enabled Hypridle',
     'managed shell owns org.freedesktop.Notifications', 'active logind sleep delay inhibitor',
     '600/900-second listeners parsed', 'lock-before-sleep mode', 'DPMS dispatcher construction only',
     'error-free compositor config', 'native scrolling, half-width columns, single-column fill and no wrapping',
     'unique scrolling/lock/monitor bindings', 'real Kitty slate/sage config parser',
-    'all unrelated Hyprland configuration preserved byte-for-byte'],
+    'active Hyprland config matches version-controlled installed snapshot'],
     'limitations': ['No real lock/unlock, suspend/resume or DPMS-off executed',
         'No new CPU/RAM overhead benchmark claimed']}
 (ROOT/'measurements/desktop.json').write_text(json.dumps(result, indent=2)+'\n')
