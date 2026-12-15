@@ -47,11 +47,13 @@ Startup logs verified two listeners, no parse errors, working Wayland/D-Bus regi
 
 Disable automatic idle behavior if needed: `systemctl --user disable --now hypridle.service`. The manual shortcut and shell lock remain available. Re-enable with `systemctl --user enable --now hypridle.service`.
 
-## Kitty
+## Kitty and Zsh
 
-`~/.config/kitty/kitty.conf` includes `minimal-slate.conf`: slate/sage foreground/background, selection, cursor, tabs and a complete ANSI palette, using the existing Noto Sans Mono font. No transparency or image backgrounds. Existing personal config content is preserved, but the appended include intentionally takes precedence for overlapping appearance options. The shell prompt, Conda/fnm/zoxide hooks and shell startup files were not changed.
+`~/.config/kitty/kitty.conf` includes `minimal-slate.conf`: slate/sage foreground/background, selection, cursor, tabs and a complete ANSI palette, using the existing Noto Sans Mono font. No transparency or image backgrounds. Existing personal config content is preserved, but the appended include intentionally takes precedence for overlapping appearance options. A single guarded source line in `~/.zshrc` loads `~/.config/zsh/minimal-prompt.zsh` before the managed Conda block. Conda, fnm and zoxide initialization are preserved. The native Zsh prompt displays up to three path components in sage, a muted `›` on success and a rose exit code on failure. It invokes no external command when redrawing. It leaves existing non-default prompts, SSH sessions, root, `NO_COLOR` and dumb/Linux terminals alone.
 
-New terminals inherit it. Existing Kitty can reload with Ctrl+Shift+F5. Kitty's real config parser accepted the explicit installed config and reported RGB (21,27,33) background and (211,220,226) foreground. The scrolling acceptance windows also used the new terminal config.
+Open a new Kitty with Super+Q for both changes. To undo just the prompt, remove the `minimal-prompt.zsh` source line from `~/.zshrc` and open a new shell. The installer saves any existing `.zshrc` in the private backup directory and skips shell setup when `.zshrc` is absent.
+
+Existing Kitty can reload its colors with Ctrl+Shift+F5. This does not reload the shell prompt. Kitty's real config parser accepted the explicit installed config and reported RGB (21,27,33) background and (211,220,226) foreground. The scrolling acceptance windows also used the new terminal config.
 
 ## Reapplication, sources and rollback
 

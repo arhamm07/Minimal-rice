@@ -33,6 +33,46 @@ class DesktopTests(unittest.TestCase):
             self.assertEqual(config.read_text(), after)
             self.assertEqual(kitty.read_text().count('include minimal-slate.conf'), 1)
             self.assertTrue((home/'.local/bin/minimal-lock').stat().st_mode & 0o100)
+            self.assertFalse((home/'.zshrc').exists())
+
+    def test_prompt_installation_preserves_shell_hooks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            hypr = home/'.config/hypr/hyprland.lua'
+            hypr.parent.mkdir(parents=True)
+            hypr.write_text('\n'.join(installer.REMOVED))
+            rc = home/'.zshrc'
+            prefix = '# fnm and zoxide\n'
+            conda = '# >>> conda initialize >>>\n# existing hook\n# <<< conda initialize <<<\n'
+            rc.write_text(prefix + conda)
+            backup = installer.apply(home)
+            self.assertEqual(backup.stat().st_mode & 0o077, 0)
+            self.assertEqual((backup/'.zshrc').read_text(), prefix + conda)
+            before = rc.stat().st_mtime_ns
+            installer.apply(home)
+            self.assertEqual(rc.stat().st_mtime_ns, before)
+            self.assertEqual(rc.read_text(), prefix + installer.PROMPT_INCLUDE + '\n\n' + conda)
+            self.assertEqual((home/'.config/zsh/minimal-prompt.zsh').read_bytes(),
+                             (ROOT/'integration/minimal-prompt.zsh').read_bytes())
+
+    @unittest.skipIf(os.geteuid() == 0, 'The desktop prompt deliberately leaves root alone')
+    def test_zsh_prompt_colors_and_opt_outs(self):
+        prompt = ROOT/'integration/minimal-prompt.zsh'
+
+        def render(setup='', **env):
+            script = setup + 'source "$1"; print -Pr -- "$PROMPT"; false; print -Pr -- "$PROMPT"'
+            return subprocess.check_output(['zsh', '-ifc', script, 'test', str(prompt)],
+                stdin=subprocess.DEVNULL, text=True, cwd=ROOT,
+                env={**os.environ, 'TERM': 'xterm-kitty', 'SSH_CONNECTION': '', 'NO_COLOR': '', **env})
+
+        good, bad = render().splitlines()
+        self.assertIn('\x1b[38;2;173;215;199m', good)
+        self.assertIn(ROOT.name, good)
+        self.assertIn('\x1b[38;2;141;157;168m›', good)
+        self.assertIn('\x1b[38;2;217;155;155m1 ›', bad)
+        self.assertEqual(render('PROMPT="custom"; '), 'custom\ncustom\n')
+        for env in ({'TERM': 'dumb'}, {'NO_COLOR': '1'}, {'SSH_CONNECTION': 'remote'}):
+            self.assertNotIn('\x1b', render(**env))
 
     def test_unknown_bindings_abort(self):
         with tempfile.TemporaryDirectory() as tmp:

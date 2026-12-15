@@ -57,6 +57,10 @@ assert palette == 'Color(21, 27, 33) Color(211, 220, 226)', palette
 spec = importlib.util.spec_from_file_location('desktop_installer', ROOT/'integration/apply-desktop.py')
 installer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(installer)
+if (HOME/'.zshrc').is_file():
+    assert (HOME/'.config/zsh/minimal-prompt.zsh').read_bytes() == (ROOT/'integration/minimal-prompt.zsh').read_bytes()
+    assert (HOME/'.zshrc').read_bytes().splitlines().count(installer.PROMPT_INCLUDE.encode()) == 1
+    run('zsh', '-n', str(HOME/'.zshrc'))
 backup = sorted(HOME.glob('minimal-desktop-backup-*'))[0]
 original = (backup/'.config/hypr/hyprland.lua').read_text()
 expected = original

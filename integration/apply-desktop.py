@@ -7,6 +7,7 @@ import shutil
 
 SOURCE = Path(__file__).resolve().parent
 INCLUDE = 'dofile(os.getenv("HOME") .. "/.config/hypr/minimal-scrolling.lua")'
+PROMPT_INCLUDE = '[[ -r "$HOME/.config/zsh/minimal-prompt.zsh" ]] && source "$HOME/.config/zsh/minimal-prompt.zsh"'
 REMOVED = [
     'hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))',
     'hl.bind(mainMod .. " + right", hl.dsp.focus({ direction = "right" }))',
@@ -40,8 +41,19 @@ def apply(home=Path.home()):
         kitty: kitty_after.encode(),
         hypr: updated.encode(),
     }
+    zshrc = home / '.zshrc'
+    if zshrc.is_file():
+        # Keep the managed Conda block untouched so it can prefix the new prompt.
+        rc = zshrc.read_bytes()
+        if PROMPT_INCLUDE.encode() not in rc.splitlines():
+            before, marker, after = rc.partition(b'# >>> conda initialize >>>')
+            if before and not before.endswith(b'\n'):
+                before += b'\n'
+            rc = before + PROMPT_INCLUDE.encode() + b'\n\n' + marker + after
+        targets[home / '.config/zsh/minimal-prompt.zsh'] = (SOURCE / 'minimal-prompt.zsh').read_bytes()
+        targets[zshrc] = rc
     backup = home / ('minimal-desktop-backup-' + datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
-    backup.mkdir()
+    backup.mkdir(mode=0o700)
     manifest = {}
     for target in targets:
         relative = str(target.relative_to(home))
@@ -52,6 +64,8 @@ def apply(home=Path.home()):
             shutil.copy2(target, dest)
     (backup / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
     for target, data in targets.items():
+        if target.exists() and target.read_bytes() == data:
+            continue
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
     (home / '.local/bin/minimal-lock').chmod(0o755)

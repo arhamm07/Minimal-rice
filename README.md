@@ -52,7 +52,9 @@ Details, limitations, reapplication and backup/rollback: [`integration/APPEARANC
 
 Hyprland now uses native horizontal scrolling columns. Super+Left/Right focuses columns, Super+Shift+Left/Right reorders them, Super+Minus/Equal cycles widths, Super+J centers, Super+[/] stacks/unstacks, and Super+F toggles fullscreen. Existing workspace banks and launchers remain unchanged. Super+Alt+Left/Right moves focus between monitors.
 
-Native slate/sage notifications run inside this shell, with no extra notification daemon. Click the bell for DND, right-click to dismiss all. The stack unloads when empty. Hypridle is enabled: lock after 10 minutes, screen-off after 15, lock before sleep, no automatic suspend. Super+L and the power-menu Lock action share the same single-instance helper. Kitty has a matching static ANSI palette, reloadable with Ctrl+Shift+F5. Real lock/unlock and sleep/resume remain untested.
+Native slate/sage notifications run inside this shell, with no extra notification daemon. Click the bell for DND, right-click to dismiss all. The stack unloads when empty. Hypridle is enabled: lock after 10 minutes, screen-off after 15, lock before sleep, no automatic suspend. Super+L and the power-menu Lock action share the same single-instance helper. Real lock/unlock and sleep/resume remain untested.
+
+Open a new Kitty with **Super+Q** for the matching palette and native Zsh prompt. The prompt shows a short sage path and adds the last exit code in rose if a command fails. Ctrl+Shift+F5 reloads Kitty colors only.
 
 Controls, exact behavior, acceptance evidence, limitations and rollback are in [`integration/DESKTOP.md`](integration/DESKTOP.md).
 
