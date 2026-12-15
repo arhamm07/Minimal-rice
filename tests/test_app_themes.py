@@ -5,7 +5,6 @@ import importlib.util
 import json
 from pathlib import Path
 import tempfile
-import tomllib
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,7 +31,8 @@ class AppThemeTests(unittest.TestCase):
             self.assertEqual(after.count(installer.INCLUDE), 1)
             self.assertEqual((backup/'.config/hypr/hyprland.lua').read_text(), before)
             self.assertEqual((backup/'.config/fuzzel/fuzzel.ini').read_text(), 'prior_launcher_settings')
-            self.assertFalse(json.loads((backup/'manifest.json').read_text())['.config/yazi/theme.toml'])
+            self.assertFalse(json.loads((backup/'manifest.json').read_text())['.config/gtk-3.0/gtk.css'])
+            self.assertFalse(json.loads((backup/'manifest.json').read_text())['.config/xfce4/xfconf/xfce-perchannel-xml/thunar.xml'])
             installer.apply(home)
             self.assertEqual(hypr.read_text(), after)
 
@@ -53,11 +53,11 @@ class AppThemeTests(unittest.TestCase):
         config.read(ROOT/'integration/fuzzel.ini')
         self.assertEqual(config['colors']['background'], '151b21ff')
         self.assertEqual(config['colors']['match'], 'add7c7ff')
-        theme = tomllib.loads((ROOT/'integration/yazi-theme.toml').read_text())
-        self.assertEqual(theme['app']['overall']['bg'], '#151b21')
-        self.assertEqual(theme['indicator']['current']['bg'], '#263e3c')
-        self.assertIn('mgr', theme)
-        self.assertNotIn('manager', theme)
+        thunar_css = (ROOT/'integration/thunar-gtk.css').read_text()
+        self.assertIn('background-color: #151b21', thunar_css)
+        self.assertIn('background-color: #263e3c', thunar_css)
+        self.assertIn('background-color: #add7c7', thunar_css)
+        self.assertIn('.thunar', thunar_css)
         lua = (ROOT/'integration/hyprland-theme.lua').read_text()
         self.assertNotIn('spring =', lua)
         self.assertNotIn('style = "loop"', lua)

@@ -7,8 +7,8 @@
     "blur and shadows disabled",
     "effective 100-150ms animation tree including inherited leaves",
     "borderangle disabled",
-    "real Yazi private-PTY startup and clean quit",
-    "real Yazi truecolor sage text and slate background"
+    "Thunar theme sources installed",
+    "Thunar GTK CSS and xfconf files match integration sources"
   ],
   "animations": {
     "windows": {
@@ -113,8 +113,8 @@
     }
   },
   "limitations": [
-    "Yazi text colors checked in PTY, not every picker/previewer interaction",
+    "Thunar visual appearance requires a running GTK session with Thunar installed",
     "No claim of a new idle CPU/RAM benchmark",
-    "Terminal and MIME previewer-specific syntax/icon colors retain defaults"
+    "Other GTK3 applications keep Breeze-Dark"
   ]
 }

@@ -1,0 +1,36 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<channel name="thunar" version="1.0">
+  <property name="default-view" type="string" value="ThunarDetailsView"/>
+  <property name="last-view" type="string" value="ThunarDetailsView"/>
+  <property name="last-details-view-zoom-level" type="string" value="THUNAR_ZOOM_LEVEL_100_PERCENT"/>
+  <property name="last-icon-view-zoom-level" type="string" value="THUNAR_ZOOM_LEVEL_100_PERCENT"/>
+  <property name="last-compact-view-zoom-level" type="string" value="THUNAR_ZOOM_LEVEL_75_PERCENT"/>
+  <property name="last-details-view-column-widths" type="string" value="50,180,206,80,80,80,90,70,358,50,50,63,50,102"/>
+  <property name="last-separator-position" type="int" value="210"/>
+  <property name="last-show-hidden" type="bool" value="false"/>
+  <property name="last-location-bar" type="string" value="ThunarLocationEntry"/>
+  <property name="last-statusbar-visible" type="bool" value="true"/>
+  <property name="last-menubar-visible" type="bool" value="false"/>
+  <property name="last-toolbar-visible" type="bool" value="true"/>
+  <property name="last-side-pane" type="string" value="THUNAR_SIDEPANE_TYPE_SHORTCUTS"/>
+  <property name="last-window-width" type="int" value="960"/>
+  <property name="last-window-height" type="int" value="600"/>
+  <property name="last-window-maximized" type="bool" value="true"/>
+  <property name="misc-single-click" type="bool" value="false"/>
+  <property name="misc-thumbnail-mode" type="string" value="THUNAR_THUMBNAIL_MODE_ONLY_LOCAL"/>
+  <property name="misc-date-style" type="string" value="THUNAR_DATE_STYLE_SHORT"/>
+  <property name="misc-folders-first" type="bool" value="true"/>
+  <property name="misc-case-sensitive" type="bool" value="false"/>
+  <property name="misc-file-size-binary" type="bool" value="true"/>
+  <property name="misc-volume-management" type="bool" value="true"/>
+  <property name="misc-horizontal-text" type="bool" value="false"/>
+  <property name="misc-full-width-titles" type="bool" value="false"/>
+  <property name="sidebar-icon-size" type="int" value="3"/>
+  <property name="tree-icon-size" type="int" value="2"/>
+  <property name="last-sort-column" type="string" value="THUNAR_COLUMN_NAME"/>
+  <property name="last-sort-order" type="string" value="GTK_SORT_DESCENDING"/>
+  <property name="last-splitview-separator-position" type="int" value="755"/>
+  <property name="last-image-preview-visible" type="bool" value="true"/>
+  <property name="misc-expandable-folders" type="bool" value="false"/>
+</channel>

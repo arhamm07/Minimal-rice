@@ -21,7 +21,7 @@ Scope {
         preload: true
         watchChanges: false
         onLoaded: {
-            const parts = text().split("\n")[0].trim().split(/\s+/).slice(1, 9).map(Number);
+            const parts = text().split("\n", 1)[0].trim().split(/\s+/).slice(1, 9).map(Number);
             if (parts.length !== 8 || parts.some(v => !isFinite(v))) return;
             const total = parts.reduce((sum, value) => sum + value, 0);
             const idle = parts[3] + parts[4];

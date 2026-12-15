@@ -26,22 +26,63 @@ hl.monitor({
 hl.monitor({ output = "HDMI-A-1", mode = "1920x1080@60", position = "0x0", scale = 1 })
 hl.monitor({ output = "eDP-1", mode = "1920x1080@60", position = "1920x0", scale = 1.25 })
 
--- Fixed, persistent workspace banks. Rules keep empty workspaces alive.
-for id = 1, 10 do
-    hl.workspace_rule({
-        workspace = tostring(id),
-        monitor = id <= 5 and "HDMI-A-1" or "eDP-1",
-        persistent = true,
-        default = id == 1 or id == 6,
-    })
+-- Keep workspace IDs stable across dock changes. Update rules only on a change.
+local external, laptop = "HDMI-A-1", "eDP-1"
+local lastLayout
+local function setWorkspaceRules(left, right)
+    local layout = left .. ":" .. right
+    if layout == lastLayout then return end
+    for id = 1, 10 do
+        hl.workspace_rule({
+            workspace = tostring(id),
+            monitor = id <= 5 and left or right,
+            persistent = true,
+            default = id == 1 or (id == 6 and left ~= right),
+        })
+    end
+    lastLayout = layout
 end
 
--- Start future sessions on the external display when it is connected.
-hl.on("hyprland.start", function()
-    if hl.get_monitor("HDMI-A-1") then
-        hl.dispatch(hl.dsp.focus({ monitor = "HDMI-A-1" }))
+local function displayPair()
+    local hdmi, panel = hl.get_monitor(external), hl.get_monitor(laptop)
+    local a = hdmi and hdmi.enabled and external or nil
+    local b = panel and panel.enabled and laptop or nil
+    return a or b, b or a
+end
+
+-- At cold start outputs may not exist yet.
+local first, second = displayPair()
+setWorkspaceRules(first or external, second or laptop)
+
+local pending, starting
+local function settleDisplays()
+    pending = nil
+    local left, right = displayPair()
+    if not left then return end
+    setWorkspaceRules(left, right)
+    -- Move whole workspaces, with visible workspaces last. Leave special IDs alone.
+    for _, visible in ipairs({false, true}) do
+        for id = 1, 10 do
+            local ws = hl.get_workspace(id)
+            local target = id <= 5 and left or right
+            if ws and ws.visible == visible and ws.monitor and ws.monitor.name ~= target then
+                hl.dispatch(hl.dsp.workspace.move({ workspace = id, monitor = target }))
+            end
+        end
     end
-end)
+    if starting and left == external then
+        hl.dispatch(hl.dsp.focus({ monitor = external }))
+    end
+    starting = false
+end
+
+local function scheduleDisplays()
+    if pending then pending:set_enabled(false) end
+    pending = hl.timer(settleDisplays, { timeout = 350, type = "oneshot" })
+end
+hl.on("hyprland.start", function() starting = true; scheduleDisplays() end)
+hl.on("monitor.added", scheduleDisplays)
+hl.on("monitor.removed", scheduleDisplays)
 
 
 ---------------------
@@ -50,8 +91,8 @@ end)
 
 -- Set programs that you use
 local terminal    = "kitty"
-local fileManager = "kitty -e yazi"
-local menu        = "fuzzel"
+local fileManager = "thunar"
+
 
 
 -------------------
@@ -220,7 +261,7 @@ local closeWindowBind = hl.bind(mainMod .. " + C", hl.dsp.window.close())
 hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"))
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
-hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
+-- Super+R shares the picker lock in minimal-workflow.lua.
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 -- Replaced by minimal-scrolling.lua
 
@@ -229,6 +270,15 @@ hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 -- Replaced by minimal-scrolling.lua
 hl.bind(mainMod .. " + up",    hl.dsp.focus({ direction = "up" }))
 hl.bind(mainMod .. " + down",  hl.dsp.focus({ direction = "down" }))
+
+-- Native keyboard navigation, with no external switcher.
+hl.bind("ALT + Tab", hl.dsp.window.cycle_next({ prev = false }))
+hl.bind("ALT + SHIFT + Tab", hl.dsp.window.cycle_next({ prev = true }))
+hl.bind("SUPER + Tab", hl.dsp.focus({ workspace = "previous_per_monitor" }))
+hl.bind("SUPER + CTRL + left", hl.dsp.focus({ workspace = "m-1" }))
+hl.bind("SUPER + CTRL + right", hl.dsp.focus({ workspace = "m+1" }))
+hl.bind("SUPER + ALT + SHIFT + left", hl.dsp.window.move({ monitor = "l" }))
+hl.bind("SUPER + ALT + SHIFT + right", hl.dsp.window.move({ monitor = "r" }))
 
 -- Switch workspaces with mainMod + [0-9]
 -- Move active window to a workspace with mainMod + SHIFT + [0-9]
@@ -255,8 +305,15 @@ hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_
 hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),      { locked = true, repeating = true })
 hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     { locked = true, repeating = true })
 hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessUp",  hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"),                  { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown",hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"),                  { locked = true, repeating = true })
+-- Preserve the exponential key steps. Report the raw level for the control center scale.
+local function changeBrightness(step)
+    local command = "brightnessctl -m -e4 -n2 set " .. step .. [=[ | while IFS=, read -r device class current percent maximum; do
+        "$HOME/.local/bin/qs" ipc -c minimal call bar brightness "$current" "$maximum"
+    done]=]
+    return hl.dsp.exec_cmd(command)
+end
+hl.bind("XF86MonBrightnessUp", changeBrightness("5%+"), { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", changeBrightness("5%-"), { locked = true, repeating = true })
 
 -- Requires playerctl
 hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = true })

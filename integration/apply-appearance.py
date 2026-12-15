@@ -18,7 +18,7 @@ def preserve(path):
         destination=backup/path.relative_to(HOME)
         destination.parent.mkdir(parents=True,exist_ok=True)
         if path.is_dir():shutil.copytree(path,destination,symlinks=True)
-        else:shutil.copy2(path,destination)
+        else:shutil.copy2(path,destination,follow_symlinks=False)
 
 def ini(path,section,values):
     preserve(path)
@@ -34,10 +34,22 @@ def ini(path,section,values):
 for version in ['gtk-3.0','gtk-4.0']:
     ini(HOME/'.config'/version/'settings.ini','Settings',{
         'gtk-theme-name':'Breeze-Dark','gtk-application-prefer-dark-theme':'1','gtk-icon-theme-name':'Papirus-Dark',
-        'gtk-font-name':'Noto Sans 10','gtk-cursor-theme-name':'Bibata-Modern-Ice','gtk-cursor-theme-size':'24'})
+        'gtk-font-name':'Adwaita Sans 11','gtk-cursor-theme-name':'Bibata-Modern-Ice','gtk-cursor-theme-size':'24'})
+# Replace the user link itself when GTK 4 points to a packaged stylesheet.
+snapshot=Path(__file__).resolve().parents[1]/'config'
+def install_palette(relative):
+    target=HOME/'.config'/relative
+    preserve(target)
+    target.parent.mkdir(parents=True,exist_ok=True)
+    if target.is_symlink():target.unlink()
+    shutil.copyfile(snapshot/relative,target)
+    return str(target)
+
+install_palette('gtk-4.0/gtk.css')
 for version in ['qt5ct','qt6ct']:
+    palette=install_palette(version+'/colors/minimal-slate.conf')
     ini(HOME/'.config'/version/(version+'.conf'),'Appearance',{
-        'style':'Fusion','custom_palette':'true','color_scheme_path':f'/usr/share/{version}/colors/darker.conf','icon_theme':'Papirus-Dark'})
+        'style':'Fusion','custom_palette':'true','color_scheme_path':palette,'icon_theme':'Papirus-Dark'})
 for relative in ['.local/share/icons/default/index.theme','.icons/default/index.theme']:
     path=HOME/relative;preserve(path);path.parent.mkdir(parents=True,exist_ok=True)
     path.write_text('[Icon Theme]\nInherits=Bibata-Modern-Ice\n')

@@ -1,6 +1,6 @@
-# Minimal Quickshell
+# Minimal Slate
 
-Published configuration snapshots and recovery steps are in `INSTALL.md` and `config/`. Obsolete user-owned rice backups were removed after the GitHub push was verified. Historical backup paths below are no longer available. The protected root-owned `/var/lib/minimal-slate-backups` remains and requires manual administrator cleanup; it is not used at startup.
+A keyboard-first Hyprland desktop with a lightweight Quickshell bar, native scrolling columns and a shared slate and sage palette. [Restore the dotfiles](INSTALL.md) or [browse keyboard shortcuts](integration/WORKFLOW.md).
 
 A small floating Hyprland bar with on-demand controls, calendar, native Wi-Fi/Bluetooth, wallpaper picker, and a confirmation-based session menu. Config and integration are tracked in this Git repository. No extra system packages were installed for the current runtime fix, polish, or wallpaper picker.
 
@@ -44,7 +44,7 @@ Calendar is Monday-first with previous/next month and Today, with no extra timer
 ## Unified dark appearance
 GTK3/GTK4 use Breeze-Dark and prefer-dark, with Papirus-Dark icons. Existing Qt5ct/Qt6ct settings have Fusion/dark palette fallbacks; the current Qt platform theme is GTK3. The modern cursor is Bibata-Modern-Ice at size 24, applied through desktop preferences, cursor defaults, user-manager/UWSM environment and Hyprland. Already-running applications may need restarting; applications with independent appearance controls can still require their own Dark setting. No new packages were installed.
 
-Fuzzel (**Super+R**) and Yazi (**Super+E**) now share the slate/sage palette. Hyprland uses matching solid focus borders, no blur/shadows, and brief 100–150ms event-driven transitions with no bounce or looping effects. Reapply using `python3 integration/apply-app-themes.py`, then `hyprctl reload config-only`. Existing monitor layout and bindings are preserved. See `integration/APPEARANCE.md` for details and rollback.
+Fuzzel (**Super+R**) and Thunar (**Super+E**) now share the slate/sage palette. Hyprland uses matching solid focus borders, no blur/shadows, and brief 100–150ms event-driven transitions with no bounce or looping effects. Reapply using `python3 integration/apply-app-themes.py`, then `hyprctl reload config-only`. Existing monitor layout and bindings are preserved. See `integration/APPEARANCE.md` for details and rollback.
 
 Hyprlock has a static slate/sage clock, user and password layout without blur or animation. Fastfetch uses a compact text-only layout with sage keys and no ASCII logo. SDDM now uses our original **Minimal Slate** Qt6 theme: static colors, clock, username/password, session selector and confirmed power controls. The theme and selection override were installed with real administrator authorization. SDDM was **not** restarted, and PAM, login sessions and autologin were not modified. The new greeter appears at the next normal login.
 
@@ -52,7 +52,7 @@ Details, limitations, reapplication and backup/rollback: [`integration/APPEARANC
 
 ## Scrolling, notifications, idle and terminal
 
-Hyprland now uses native horizontal scrolling columns. Super+Left/Right focuses columns, Super+Shift+Left/Right reorders them, Super+Minus/Equal cycles widths, Super+J centers, Super+[/] stacks/unstacks, and Super+F toggles fullscreen. Existing workspace banks and launchers remain unchanged. Super+Alt+Left/Right moves focus between monitors.
+Hyprland now uses native horizontal scrolling columns. Super+Left/Right focuses columns, Super+Shift+Left/Right reorders them, Super+Minus/Equal cycles widths, Super+J centers, Super+[/] stacks/unstacks, and Super+F toggles fullscreen. Existing workspace banks and launchers remain unchanged. Super+Alt+Left/Right moves focus between monitors. HDMI and laptop displays split workspaces 1–5 and 6–10. A single active display gets all ten.
 
 Native slate/sage notifications run inside this shell, with no extra notification daemon. Click the bell for DND, right-click to dismiss all. The stack unloads when empty. Hypridle is enabled: lock after 10 minutes, screen-off after 15, lock before sleep, no automatic suspend. Super+L and the power-menu Lock action share the same single-instance helper. Real lock/unlock passed on both displays on December 15, 2026. Sleep/resume remains untested.
 
@@ -62,7 +62,7 @@ Controls, exact behavior, acceptance evidence, limitations and rollback are in [
 
 ## Workflow shortcuts
 
-Print selects a screenshot region, Shift+Print captures the active window rectangle, and Super+Print captures the focused display. Super+H searches session-only clipboard history, Super+Shift+H clears it with confirmation, Super+N opens notification history, and Super+Shift+N toggles DND. No media controls were added. See `integration/WORKFLOW.md` for privacy limitations, dependencies and disabling clipboard capture.
+Print selects a screenshot region, Shift+Print captures the active window rectangle, and Super+Print captures the focused display. Super+H searches session-only clipboard history, Super+Shift+H clears it with confirmation, Super+N opens notification history, and Super+Shift+N toggles DND. No media controls were added. See `integration/WORKFLOW.md` for privacy limitations, dependencies and disabling clipboard capture. Shift+Delete removes one highlighted history entry. Volume and brightness indicators disappear after one second.
 
 ## Wallpaper picker
 1. Press **Super+W**.
@@ -119,7 +119,7 @@ The Qt 6 linter exits successfully with incomplete plugin-metadata/dynamic-objec
 `measurements/` preserves results from each milestone. CPU is percent of one logical core. RSS includes shared mappings; PSS apportions them. Some GPU allocations are excluded. Short live samples are not controlled benchmarks, maximums, or proof of long-term efficiency/leak freedom. New samples are not directly comparable with old ones if other applications/sharing changed.
 
 ## Remaining acceptance work
-Screen-off and suspend/resume; physical monitor hotplug; full outside-click and Tab/Enter input traversal; network/Bluetooth backend loss; actual output/brightness/profile changes and disruptive power actions. Test when safe for your current work. Rebuild the local runtime after Qt updates.
+Screen-off and suspend/resume; full outside-click and Tab/Enter input traversal; network/Bluetooth backend loss; actual output/brightness/profile changes and disruptive power actions. Test when safe for your current work. Rebuild the local runtime after Qt updates.
 
 ## Rollback
 ```sh
@@ -128,7 +128,7 @@ systemctl --user disable --now minimal-shell.service minimal-wallpaper.service
 # Re-enable after choosing to use it again.
 systemctl --user enable --now minimal-shell.service minimal-wallpaper.service
 ```
-No images or personal files are removed. Original Hyprland config is backed up at `~/quickshell-foundation-backup-2026-12-14/hypr/`. Remove the single Super+W binding to undo the shortcut, or compare with `integration/hyprland-before-super-w.lua` before restoring it. Runtime rollback is documented separately in `integration/RUNTIME.md`.
+For per-file rollback after a snapshot restore, see [Recovery](INSTALL.md). Runtime rollback is documented in [RUNTIME.md](integration/RUNTIME.md).
 
 Git milestones: `50e74b2` static foundation, `7ad37d5` essential widgets, `e6adca3` initial popups, `73caddd` managed startup, `1204456` Qt-matching runtime.
 

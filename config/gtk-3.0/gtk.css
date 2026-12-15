@@ -1,0 +1,571 @@
+/* Minimal Slate palette for Breeze GTK. Keep semantic error colors. */
+@define-color theme_base_color_breeze #151b21;
+@define-color theme_unfocused_base_color_breeze #151b21;
+@define-color theme_unfocused_view_bg_color_breeze #151b21;
+@define-color content_view_bg_breeze #151b21;
+@define-color theme_bg_color_breeze #1e2730;
+@define-color theme_unfocused_bg_color_breeze #1e2730;
+@define-color theme_titlebar_background_breeze #1e2730;
+@define-color theme_titlebar_background_light_breeze #1e2730;
+@define-color theme_titlebar_background_backdrop_breeze #1e2730;
+@define-color tooltip_background_breeze #1e2730;
+@define-color insensitive_bg_color_breeze #1e2730;
+@define-color insensitive_unfocused_bg_color_breeze #1e2730;
+@define-color theme_fg_color_breeze #d3dce2;
+@define-color theme_text_color_breeze #d3dce2;
+@define-color theme_unfocused_fg_color_breeze #d3dce2;
+@define-color theme_unfocused_text_color_breeze #d3dce2;
+@define-color theme_titlebar_foreground_breeze #d3dce2;
+@define-color tooltip_text_breeze #d3dce2;
+@define-color theme_button_foreground_normal_breeze #d3dce2;
+@define-color theme_button_foreground_backdrop_breeze #d3dce2;
+@define-color borders_breeze #34434d;
+@define-color unfocused_borders_breeze #34434d;
+@define-color tooltip_border_breeze #34434d;
+@define-color theme_titlebar_foreground_backdrop_breeze #8d9da8;
+@define-color insensitive_fg_color_breeze #8d9da8;
+@define-color insensitive_unfocused_fg_color_breeze #8d9da8;
+@define-color theme_unfocused_view_text_color_breeze #8d9da8;
+@define-color theme_button_background_normal_breeze #2a3741;
+@define-color theme_button_background_backdrop_breeze #2a3741;
+@define-color theme_view_hover_decoration_color_breeze #add7c7;
+@define-color theme_view_active_decoration_color_breeze #add7c7;
+@define-color theme_button_decoration_hover_breeze #add7c7;
+@define-color theme_button_decoration_focus_breeze #add7c7;
+@define-color theme_button_decoration_focus_backdrop_breeze #add7c7;
+@define-color theme_button_decoration_hover_backdrop_breeze #add7c7;
+@define-color theme_selected_bg_color_breeze #add7c7;
+@define-color theme_hovering_selected_bg_color_breeze #add7c7;
+@define-color theme_unfocused_selected_bg_color_alt_breeze #add7c7;
+@define-color link_color_breeze #add7c7;
+@define-color success_color_breeze #add7c7;
+@define-color success_color_backdrop_breeze #add7c7;
+@define-color theme_unfocused_selected_bg_color_breeze #263e3c;
+@define-color insensitive_selected_bg_color_breeze #263e3c;
+@define-color insensitive_unfocused_selected_bg_color_breeze #263e3c;
+@define-color warning_color_breeze #e2b48d;
+@define-color warning_color_backdrop_breeze #e2b48d;
+@define-color link_visited_color_breeze #c6b4d9;
+@define-color theme_selected_fg_color_breeze #151b21;
+@define-color theme_unfocused_selected_fg_color_breeze #add7c7;
+@define-color theme_button_foreground_active_breeze #151b21;
+@define-color theme_button_foreground_active_backdrop_breeze #151b21;
+@define-color theme_bg_color @theme_bg_color_breeze;
+@define-color theme_base_color @theme_base_color_breeze;
+@define-color theme_text_color @theme_text_color_breeze;
+@define-color theme_fg_color @theme_fg_color_breeze;
+@define-color theme_selected_bg_color @theme_selected_bg_color_breeze;
+@define-color theme_selected_fg_color @theme_selected_fg_color_breeze;
+@define-color theme_unfocused_selected_bg_color @theme_unfocused_selected_bg_color_breeze;
+@define-color theme_unfocused_selected_fg_color @theme_unfocused_selected_fg_color_breeze;
+@define-color borders @borders_breeze;
+
+/* Minimal Slate / Sage theme for Thunar.
+ * The widget-specific rules below only target Thunar.
+ * Palette matches Theme.js, Kitty and Fuzzel.
+ */
+
+.thunar {
+    background-color: #151b21;
+    color: #d3dce2;
+    font-family: "Noto Sans Mono";
+    font-size: 10pt;
+}
+
+/* Titlebar / client-side decorations */
+.thunar headerbar,
+.thunar .titlebar {
+    background-color: #1e2730;
+    background-image: none;
+    color: #d3dce2;
+    border-color: #34434d;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+.thunar headerbar:backdrop,
+.thunar .titlebar:backdrop {
+    background-color: #1e2730;
+    color: #8d9da8;
+    border-color: #34434d;
+}
+
+.thunar headerbar .title,
+.thunar .titlebar .title {
+    color: #d3dce2;
+}
+
+.thunar headerbar .subtitle,
+.thunar .titlebar .subtitle {
+    color: #8d9da8;
+}
+
+.thunar headerbar button,
+.thunar .titlebar button {
+    background-color: transparent;
+    background-image: none;
+    border-color: transparent;
+    color: #d3dce2;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+.thunar headerbar button:hover,
+.thunar .titlebar button:hover {
+    background-color: #2a3741;
+    border-color: #34434d;
+    color: #add7c7;
+}
+
+.thunar headerbar button:active,
+.thunar headerbar button:checked,
+.thunar .titlebar button:active,
+.thunar .titlebar button:checked {
+    background-color: #263e3c;
+    border-color: #add7c7;
+    color: #add7c7;
+}
+
+/* Menubar and menus */
+.thunar menubar {
+    background-color: #151b21;
+    background-image: none;
+    color: #8d9da8;
+    border-color: #34434d;
+    box-shadow: none;
+}
+
+.thunar menubar > menuitem {
+    color: #8d9da8;
+}
+
+.thunar menubar > menuitem:hover,
+.thunar menubar > menuitem:selected {
+    background-color: #2a3741;
+    color: #add7c7;
+}
+
+.thunar menu,
+.thunar .menu,
+.thunar popover {
+    background-color: #1e2730;
+    background-image: none;
+    color: #d3dce2;
+    border-color: #34434d;
+}
+
+.thunar menu menuitem,
+.thunar .menu menuitem {
+    color: #d3dce2;
+}
+
+.thunar menu menuitem:hover,
+.thunar .menu menuitem:hover {
+    background-color: #2a3741;
+    color: #add7c7;
+}
+
+.thunar menu menuitem:disabled,
+.thunar .menu menuitem:disabled {
+    color: #596b78;
+}
+
+.thunar menu separator,
+.thunar .menu separator {
+    background-color: #34434d;
+}
+
+/* Toolbar, search bar and location bar */
+.thunar toolbar,
+.thunar .toolbar,
+.thunar .location-bar,
+.thunar searchbar > revealer > box {
+    background-color: #1e2730;
+    background-image: none;
+    color: #d3dce2;
+    border-color: #34434d;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+.thunar toolbar button,
+.thunar .toolbar button,
+.thunar .location-bar button {
+    background-color: transparent;
+    background-image: none;
+    border-color: transparent;
+    color: #d3dce2;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+.thunar toolbar button:hover,
+.thunar .toolbar button:hover,
+.thunar .location-bar button:hover {
+    background-color: #2a3741;
+    border-color: #34434d;
+    color: #add7c7;
+}
+
+.thunar toolbar button:active,
+.thunar toolbar button:checked,
+.thunar .toolbar button:active,
+.thunar .toolbar button:checked,
+.thunar .location-bar button:active,
+.thunar .location-bar button:checked {
+    background-color: #263e3c;
+    border-color: #add7c7;
+    color: #add7c7;
+}
+
+.thunar toolbar button:disabled,
+.thunar .toolbar button:disabled {
+    color: #596b78;
+    background-color: transparent;
+    border-color: transparent;
+}
+
+.thunar .path-bar-button {
+    background-color: transparent;
+    background-image: none;
+    border-color: transparent;
+    color: #d3dce2;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+.thunar .path-bar-button:hover {
+    background-color: #2a3741;
+    border-color: #34434d;
+    color: #add7c7;
+}
+
+/* Entries (location entry, search entry, rename) */
+.thunar entry {
+    background-color: #151b21;
+    background-image: none;
+    color: #d3dce2;
+    border-color: #34434d;
+    box-shadow: none;
+    text-shadow: none;
+    caret-color: #add7c7;
+}
+
+.thunar entry:focus {
+    border-color: #add7c7;
+    box-shadow: none;
+}
+
+.thunar entry:disabled {
+    background-color: #1e2730;
+    color: #596b78;
+    border-color: #34434d;
+}
+
+.thunar entry selection {
+    background-color: #263e3c;
+    color: #d3dce2;
+}
+
+.thunar entry image {
+    color: #8d9da8;
+}
+
+/* Sidebar / shortcuts pane */
+.thunar .sidebar,
+.thunar .shortcuts-pane {
+    background-color: #1e2730;
+    color: #d3dce2;
+    border-color: #34434d;
+}
+
+.thunar .sidebar .view,
+.thunar .shortcuts-pane .view,
+.thunar .sidebar treeview.view,
+.thunar .shortcuts-pane treeview.view {
+    background-color: #1e2730;
+    color: #d3dce2;
+}
+
+.thunar .sidebar .view:hover,
+.thunar .shortcuts-pane .view:hover,
+.thunar .sidebar row:hover,
+.thunar .shortcuts-pane row:hover {
+    background-color: #2a3741;
+}
+
+.thunar .sidebar .view:selected,
+.thunar .shortcuts-pane .view:selected,
+.thunar .sidebar treeview.view:selected,
+.thunar .shortcuts-pane treeview.view:selected {
+    background-color: #263e3c;
+    color: #add7c7;
+}
+
+.thunar .sidebar treeview.view.expander,
+.thunar .shortcuts-pane treeview.view.expander {
+    color: #8d9da8;
+}
+
+/* Main file view */
+.thunar .standard-view,
+.thunar .standard-view .view,
+.thunar .view,
+.thunar treeview.view,
+.thunar iconview {
+    background-color: #151b21;
+    color: #d3dce2;
+}
+
+.thunar .view:hover,
+.thunar treeview.view:hover,
+.thunar iconview:hover {
+    background-color: #2a3741;
+}
+
+.thunar .view:selected,
+.thunar .view:selected:focus,
+.thunar .view:selected:hover,
+.thunar treeview.view:selected,
+.thunar treeview.view:selected:focus,
+.thunar treeview.view:selected:hover,
+.thunar iconview:selected,
+.thunar iconview:selected:focus,
+.thunar iconview:selected:hover,
+.thunar .standard-view .view:selected {
+    background-color: #263e3c;
+    color: #d3dce2;
+}
+
+.thunar .standard-view:backdrop .view:selected,
+.thunar .view:backdrop:selected,
+.thunar treeview.view:backdrop:selected,
+.thunar iconview:backdrop:selected {
+    background-color: #263e3c;
+    color: #8d9da8;
+}
+
+.thunar .view:disabled,
+.thunar treeview.view:disabled,
+.thunar iconview:disabled {
+    color: #596b78;
+}
+
+/* Details view column headers */
+.thunar treeview.view header button {
+    background-color: #1e2730;
+    background-image: none;
+    color: #8d9da8;
+    border-color: #34434d;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+.thunar treeview.view header button:hover,
+.thunar treeview.view header button:active {
+    background-color: #2a3741;
+    color: #d3dce2;
+    border-color: #34434d;
+}
+
+.thunar treeview.view header button:selected,
+.thunar treeview.view header button:checked {
+    background-color: #263e3c;
+    color: #add7c7;
+}
+
+/* Tabs */
+.thunar notebook tab,
+.thunar .reorderable-page {
+    background-color: #1e2730;
+    color: #8d9da8;
+    border-color: #34434d;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+.thunar notebook tab:checked,
+.thunar notebook tab:hover,
+.thunar .reorderable-page:checked {
+    background-color: #263e3c;
+    color: #add7c7;
+    border-color: #add7c7;
+}
+
+/* Status bar */
+.thunar statusbar {
+    background-color: #1e2730;
+    color: #8d9da8;
+    border-color: #34434d;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+.thunar statusbar label,
+.thunar statusbar box label {
+    color: #8d9da8;
+}
+
+/* Paned divider and separators */
+.thunar paned > separator {
+    background-color: #34434d;
+    background-image: none;
+    min-width: 1px;
+    min-height: 1px;
+}
+
+.thunar separator {
+    background-color: #34434d;
+    background-image: none;
+}
+
+/* Scrollbars */
+.thunar scrollbar {
+    background-color: #151b21;
+    border-color: #34434d;
+}
+
+.thunar scrollbar slider {
+    background-color: #34434d;
+    border-color: #34434d;
+}
+
+.thunar scrollbar slider:hover {
+    background-color: #add7c7;
+    border-color: #add7c7;
+}
+
+/* Progress / status widgets */
+.thunar progressbar trough {
+    background-color: #1e2730;
+    border-color: #34434d;
+}
+
+.thunar progressbar progress {
+    background-color: #add7c7;
+    border-color: #add7c7;
+}
+
+/* Generic buttons and checks inside Thunar toolbars/dialogs */
+.thunar button {
+    background-image: none;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+.thunar button:not(.path-bar-button):not(.flat) {
+    background-color: #1e2730;
+    color: #d3dce2;
+    border-color: #34434d;
+}
+
+.thunar button:not(.path-bar-button):not(.flat):hover {
+    background-color: #2a3741;
+    border-color: #add7c7;
+    color: #d3dce2;
+}
+
+.thunar button:not(.path-bar-button):not(.flat):active,
+.thunar button:not(.path-bar-button):not(.flat):checked {
+    background-color: #263e3c;
+    border-color: #add7c7;
+    color: #add7c7;
+}
+
+.thunar button:not(.path-bar-button):not(.flat):focus {
+    border-color: #add7c7;
+}
+
+.thunar checkbutton check,
+.thunar radiobutton radio {
+    background-color: #151b21;
+    border-color: #34434d;
+    color: #d3dce2;
+}
+
+.thunar checkbutton check:checked,
+.thunar radiobutton radio:checked {
+    background-color: #263e3c;
+    border-color: #add7c7;
+    color: #add7c7;
+}
+
+/* Tree view expanders */
+.thunar treeview.view.expander {
+    color: #8d9da8;
+}
+
+.thunar treeview.view.expander:hover {
+    color: #add7c7;
+}
+
+/* Match the shell's compact controls and sage focus indicators. */
+.thunar toolbar {
+    padding: 4px 6px;
+    border-bottom: 1px solid #34434d;
+}
+
+.thunar toolbar button,
+.thunar notebook tab,
+.thunar entry {
+    border-radius: 7px;
+}
+
+.thunar toolbar button image,
+.thunar entry:focus image {
+    color: #add7c7;
+}
+
+.thunar toolbar button:disabled image {
+    color: #596b78;
+}
+
+.thunar toolbar entry {
+    min-height: 28px;
+    padding: 0 8px;
+    border: 1px solid #34434d;
+}
+
+.thunar toolbar entry:focus {
+    border-color: #add7c7;
+}
+
+.thunar notebook > header,
+.thunar .preview-pane,
+.thunar .sidebar treeview.view,
+.thunar treeview.view.sidebar {
+    background: #1e2730;
+    border-color: #34434d;
+}
+
+.thunar notebook tab:checked {
+    box-shadow: inset 0 -2px #add7c7;
+}
+
+.thunar treeview.view {
+    -GtkTreeView-vertical-separator: 6;
+}
+
+.thunar treeview.view.sidebar:hover,
+.thunar .sidebar treeview.view:hover {
+    background: #2a3741;
+}
+
+.thunar treeview.view.sidebar:selected,
+.thunar .sidebar treeview.view:selected,
+.thunar .shortcuts-pane treeview.view:selected {
+    background: #263e3c;
+    color: #add7c7;
+    box-shadow: inset 3px 0 #add7c7;
+}
+
+.thunar .standard-view treeview.view:selected,
+.thunar .standard-view iconview:selected {
+    background: #263e3c;
+    color: #add7c7;
+}
+
+.thunar statusbar {
+    padding: 3px 8px;
+    border-top: 1px solid #34434d;
+}

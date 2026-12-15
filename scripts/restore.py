@@ -1,0 +1,114 @@
+"""Preview or restore the curated Minimal Slate files. No service changes."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def sources():
+    files = {}
+    for name in (ROOT / 'integration/snapshot-files.txt').read_text().splitlines():
+        if not name or Path(name).is_absolute() or '..' in Path(name).parts:
+            raise ValueError('Invalid snapshot path')
+        files['.config/' + name] = ROOT / 'config' / name
+    files['.local/bin/minimal-lock'] = ROOT / 'integration/minimal-lock'
+    return files
+
+
+def fingerprint(path):
+    if path.is_symlink():
+        return 'link:' + os.readlink(path)
+    if not path.exists():
+        return None
+    if not path.is_file():
+        raise ValueError(f'Expected file at {path}')
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def replace(target, data, mode):
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as tmp:
+        tmp.write(data)
+    try:
+        os.chmod(tmp.name, mode)
+        os.replace(tmp.name, target)
+    finally:
+        Path(tmp.name).unlink(missing_ok=True)
+
+
+def restore(home, apply=False):
+    changes = {}
+    for rel, src in sources().items():
+        target = home / rel
+        data = src.read_bytes()
+        if rel in ('.config/qt5ct/qt5ct.conf', '.config/qt6ct/qt6ct.conf'):
+            data = data.replace(b'@HOME@', os.fsencode(home))
+        before = fingerprint(target)
+        after = hashlib.sha256(data).hexdigest()
+        executable = rel == '.local/bin/minimal-lock'
+        if before == after and (not executable or os.access(target, os.X_OK)):
+            continue
+        print('create' if before is None else 'replace', rel)
+        changes[rel] = (data, 0o755 if executable else 0o600, before, after)
+    if not changes:
+        print('Snapshot matches.')
+        return
+    if not apply:
+        print('Preview only. Use --apply to install.')
+        return
+    state = home / '.local/state/minimal-slate'
+    state.mkdir(parents=True, exist_ok=True)
+    backup = Path(tempfile.mkdtemp(prefix='restore-', dir=state))
+    print('Backup:', backup)
+    for rel, (_, _, before, _) in changes.items():
+        if before is not None:
+            dest = backup / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(home / rel, dest, follow_symlinks=False)
+    manifest = {k: [v[2], v[3]] for k, v in changes.items()}
+    (backup / 'manifest.json').write_text(json.dumps(manifest, indent=2))
+    for rel, (data, mode, before, _) in changes.items():
+        if fingerprint(home / rel) != before:
+            raise RuntimeError(f'Changed during restore: {rel}')
+        replace(home / rel, data, mode)
+    return backup
+
+
+def undo(home, backup):
+    if backup.resolve().parent != (home / '.local/state/minimal-slate').resolve():
+        raise ValueError('Expected a local restore backup')
+    entries = json.loads((backup / 'manifest.json').read_text())
+    if not entries.keys() <= sources().keys():
+        raise ValueError('Unknown restore paths')
+    for rel, (before, after) in entries.items():
+        if fingerprint(home / rel) not in (before, after):
+            raise RuntimeError(f'Preserving newer edits in {rel}. Rollback cancelled.')
+        if fingerprint(backup / rel) != before:
+            raise RuntimeError(f'Backup mismatch: {rel}')
+    for rel, (before, _) in entries.items():
+        target, saved = home / rel, backup / rel
+        if before is None:
+            target.unlink(missing_ok=True)
+        elif saved.is_symlink():
+            target.unlink(missing_ok=True)
+            target.symlink_to(os.readlink(saved))
+        else:
+            replace(target, saved.read_bytes(), saved.stat().st_mode & 0o777)
+    print('Restored prior files.')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--apply', action='store_true')
+    group.add_argument('--undo', type=Path, metavar='BACKUP')
+    args = parser.parse_args()
+    if args.undo:
+        undo(Path.home(), args.undo)
+    else:
+        restore(Path.home(), args.apply)

@@ -41,14 +41,23 @@ ColumnLayout {
     }
     Process {
         id: setBrightness
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const percent = parseInt(text.trim().split(",")[3]);
+                if (isFinite(percent)) {
+                    if (percent !== controls.brightness) controls.services.showLevel("Brightness", percent);
+                    controls.brightness = percent;
+                } else readBrightness.running = true;
+            }
+        }
         onExited: (code, status) => {
             if (code !== 0) controls.message = "Brightness change failed. Check permissions.";
-            readBrightness.running = true;
+            if (code !== 0) readBrightness.running = true;
         }
     }
     function applyBrightness(value: real): void {
         if (setBrightness.running) return;
-        setBrightness.command = ["brightnessctl", "set", Math.round(value) + "%"];
+        setBrightness.command = ["brightnessctl", "-m", "set", Math.round(value) + "%"];
         setBrightness.running = true;
     }
     function launch(command: var): void {

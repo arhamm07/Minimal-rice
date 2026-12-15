@@ -30,7 +30,8 @@ def apply(home=HOME):
         updated = original[:start] + '-- Minimal slate/sage colors and short non-spring transitions.\n' + INCLUDE + '\n\n' + original[end:]
     targets = {
         config / 'fuzzel/fuzzel.ini': (SOURCE / 'fuzzel.ini').read_bytes(),
-        config / 'yazi/theme.toml': (SOURCE / 'yazi-theme.toml').read_bytes(),
+        config / 'gtk-3.0/gtk.css': (SOURCE / 'thunar-gtk.css').read_bytes(),
+        config / 'xfce4/xfconf/xfce-perchannel-xml/thunar.xml': (SOURCE / 'thunar.xml').read_bytes(),
         config / 'hypr/minimal-theme.lua': (SOURCE / 'hyprland-theme.lua').read_bytes(),
         hypr: updated.encode(),
     }
@@ -48,7 +49,7 @@ def apply(home=HOME):
     for target, data in targets.items():
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
-    print(f'Applied Fuzzel, Yazi and Hyprland themes. Backup: {backup}')
+    print(f'Applied Fuzzel, Thunar and Hyprland themes. Backup: {backup}')
     print('Reload compositor safely with: hyprctl reload config-only')
     return backup
 

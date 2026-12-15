@@ -54,6 +54,34 @@ ShellRoot {
         : ""
     readonly property string volumeText: !audio ? "VOL --"
         : audio.muted ? "MUTE" : "VOL " + Math.round(audio.volume * 100) + "%"
+    // Use existing PipeWire updates. Ignore initial connection and sink switches.
+    property var lastAudio: null
+    onVolumeTextChanged: {
+        if (audio && audio === lastAudio)
+            showLevel(audio.muted ? "Muted" : "Volume", audio.muted ? 0 : Math.round(audio.volume * 100));
+        lastAudio = audio;
+    }
+    property string levelLabel: ""
+    property int levelValue: 0
+    property var levelScreen: null
+    function showLevel(label: string, value: int): void {
+        if (value < 0 || !Quickshell.screens.length) return;
+        levelScreen = Quickshell.screens.find(s => Hyprland.monitorFor(s)?.focused) || Quickshell.screens[0];
+        levelLabel = label;
+        levelValue = value;
+        levelVisible = true;
+        levelTimeout.restart();
+    }
+    property bool levelVisible: false
+    Timer { id: levelTimeout; interval: 1000; onTriggered: root.levelVisible = false }
+    LazyLoader {
+        active: root.levelVisible && !!root.levelScreen
+        LevelIndicator {
+            screen: root.levelScreen
+            label: root.levelLabel
+            level: root.levelValue
+        }
+    }
     readonly property string clockText: Qt.formatDateTime(clock.date, "ddd HH:mm")
     readonly property var connectedDevices: Networking.devices.values.filter(d => d.connected)
     readonly property string networkText: {
@@ -102,6 +130,10 @@ ShellRoot {
             return JSON.stringify({mode: root.popupMode, loaded: root.popupLoaded,
                 contentLoaded: popup.item ? popup.item.contentLoaded : false,
                 details: popup.item ? popup.item.details : {}});
+        }
+        function brightness(current: int, maximum: int): void {
+            if (maximum > 0 && current >= 0 && current <= maximum)
+                root.showLevel("Brightness", Math.round(100 * current / maximum));
         }
         function toggleMute(): void { root.toggleMute(); }
         function adjustVolume(delta: real): void { root.adjustVolume(delta); }

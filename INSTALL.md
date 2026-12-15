@@ -12,23 +12,49 @@ The repository root is the live Quickshell configuration at `~/.config/quickshel
 - Runtime: `~/.local/opt/quickshell-0.3.2-qt6.12.1`; see `integration/RUNTIME.md` for rebuilding. This installed executable and its libraries must NOT be deleted as backup files.
 - SDDM: `/usr/share/sddm/themes/minimal-slate` and `/etc/sddm.conf.d/90-minimal-slate.conf`; source in `integration/`.
 
-## Recovery on this machine
+## Recovery
 
-Clone into `~/.config/quickshell/minimal` only if that location is absent. Review the `config/` snapshot before copying its contents into `~/.config/`: it intentionally replaces matching application files. The monitor names, resolutions and workspace banks are specific to this machine. The active snapshot and `integration/display-layout.lua` both use laptop scale 1.25.
+Use a normal user account. Install the runtime described in [RUNTIME.md](integration/RUNTIME.md) first. The service expects a specific user-local Quickshell build. Review the two display names, resolutions and scaling in `config/hypr/hyprland.lua` before installing on a different machine.
 
-Restore `integration/minimal-lock` as executable `~/.local/bin/minimal-lock`. Keep or rebuild the matching runtime before starting the bar, and restore `~/.local/bin/qs` and `quickshell` to that installed binary if necessary. Add the guarded source line documented in `integration/apply-desktop.py` to `.zshrc` before Conda initialization for the prompt. No private shell startup file or credentials are published.
+For a fresh checkout only, when the destination does not exist, run
+```sh
+git clone https://github.com/arhamm07/Minimal-rice.git ~/.config/quickshell/minimal
+```
 
-After reviewing/restoring configs:
+From an existing or fresh checkout, preview the exact files that would change
+```sh
+cd ~/.config/quickshell/minimal
+python3 scripts/restore.py
+```
+
+Review [the file list](integration/snapshot-files.txt). The restore replaces those application files in full, including `uwsm/env`, and installs the executable lock helper. Merge personal overrides first. Close Thunar before replacing its preferences. The Qt snapshots contain an `@HOME@` placeholder, so use the restore command instead of copying the tree.
+
+```sh
+python3 scripts/restore.py --apply
+```
+
+Save the printed backup path. Each changed file or symlink is backed up under `~/.local/state/minimal-slate/restore-*`. A second run skips matching files. The command does not start services or install packages.
+
+To undo a restore, substitute the printed backup directory in this command
+```sh
+python3 scripts/restore.py --undo ~/.local/state/minimal-slate/restore-EXAMPLE
+```
+
+Rollback preserves newer edits by stopping before it overwrites them. It restores previous files and removes files newly created by that restore. It does not roll back the Git checkout, service enablement or optional icon changes.
+
+## Optional integrations
+
+- Install Papirus-Dark, then run `python3 integration/sage-folders.py` for sage folder icons. It creates user-local SVG overrides and stops on conflicting files.
+- Restore the local `qs` and `quickshell` links as described in [RUNTIME.md](integration/RUNTIME.md). For the optional shell prompt, see `integration/apply-desktop.py`.
+- Enable the bar and idle service after checking dependencies. Enable wallpaper support once you have a saved wallpaper selection.
 
 ```sh
 systemctl --user daemon-reload
-systemctl --user enable minimal-shell.service minimal-wallpaper.service hypridle.service
+systemctl --user enable --now minimal-shell.service hypridle.service
+systemctl --user enable minimal-wallpaper.service
 hyprctl reload config-only
-systemctl --user restart minimal-shell.service minimal-wallpaper.service hypridle.service
 ```
 
-The wallpaper service needs the chosen image and its saved state. Wallpapers, private credentials, network profiles, shell history, authentication data and runtime binaries are deliberately not in Git. Install the existing fonts/themes and other dependencies described in README.md and integration/RUNTIME.md on a different machine. This is a configuration repository, not a complete OS image or a universal unattended installer.
+Clipboard history is opt-in. Review [privacy limits and controls](integration/WORKFLOW.md) before enabling it with `systemctl --user enable --now minimal-clipboard.service`.
 
-## Backup cleanup
-
-At the user's request, obsolete rice backup directories and standalone `before-*` config copies are removed after the repository push is verified. Earlier documentation names those backups as historical evidence; do not assume those local paths still exist. Git history retains versioned configuration history. Re-running the appearance installers intentionally creates new safety backups. Never remove active runtime, wallpaper, system theme or state directories as part of backup cleanup.
+The snapshot excludes clipboard contents, screenshots, wallpaper choices, credentials, shell history, network profiles, runtime binaries and system-level changes. SDDM and boot settings are outside the restore operation.

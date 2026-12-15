@@ -156,33 +156,60 @@ def store(stream=None):
         cliphist(directory, 'store', data)
 
 
-def choose(lines, prompt):
+# Fuzzel 1.15.0 aborts on the direct --cache and --namespace flags.
+PICKER = ['fuzzel', '--dmenu', '--override=cache=/dev/null',
+          '--override=namespace=minimal-clipboard']
+
+
+def choose(lines, prompt, *, allow_delete=False):
     if not lines:
         return None
-    result = run(['fuzzel', '--dmenu', '--index', '--cache=/dev/null',
-                  '--namespace=minimal-clipboard', '--prompt', prompt],
-                 data=b'\n'.join(lines) + b'\n', timeout=None)
+    args = [*PICKER, '--index', '--prompt', prompt]
+    if allow_delete:
+        args.extend(['--override=key-bindings.expunge=none',
+                     '--override=key-bindings.custom-1=Shift+Delete',
+                     '--override=placeholder=Filter · Shift+Del removes'])
+    else:
+        args.append('--override=placeholder=Filter entries')
+    delete = False
     try:
-        index = int(result.stdout.strip())
+        output = run(args, data=b'\n'.join(lines) + b'\n', timeout=None).stdout
+    except subprocess.CalledProcessError as error:
+        # Fuzzel custom-1 returns 10 with the selected index on stdout.
+        if not allow_delete or error.returncode != 10 or not error.stdout:
+            raise
+        output = error.stdout
+        delete = True
+    try:
+        index = int(output.strip())
     except ValueError:
         return None
-    return index if 0 <= index < len(lines) else None
+    if not 0 <= index < len(lines):
+        return None
+    return (index, delete) if allow_delete else index
 
 
 def pick():
     directory = runtime_dir()
     with locked(directory):
-        if not (directory / 'db').exists():
-            return
-        entries = cliphist(directory, 'list').splitlines()
-    index = choose(entries, 'Clipboard > ')
-    if index is None:
+        entries = (cliphist(directory, 'list').splitlines()
+                   if (directory / 'db').exists() else [])
+    if not entries:
+        run([*PICKER, '--override=placeholder=""', '--prompt-only=Clipboard is empty'],
+            data=b'', timeout=None)
         return
+    selection = choose(entries, 'Clipboard > ', allow_delete=True)
+    if selection is None:
+        return
+    index, delete = selection
     # Compare full preview too, so clear + new ID reuse cannot select a new item.
     with locked(directory):
         if not (directory / 'db').exists():
             return
         if entries[index] not in cliphist(directory, 'list').splitlines():
+            return
+        if delete:
+            cliphist(directory, 'delete', entries[index])
             return
         data = cliphist(directory, 'decode', entries[index])
     if data and len(data) <= MAX_ENTRY_BYTES:
