@@ -98,11 +98,11 @@ ColumnLayout {
     }
     Text {
         Layout.fillWidth: true
-        text: !widget.adapter ? "No Bluetooth adapter found." : !widget.adapter.enabled ? "Turn Bluetooth on to see devices."
-            : widget.scanAdapter ? "Looking nearby for 20 seconds..." : "Saved devices first. Scan to find new devices."
+        visible: !!widget.scanAdapter
+        text: "Scanning…"
         color: Theme.muted
         wrapMode: Text.Wrap
-        font { family: Theme.font; pixelSize: 11 }
+        font { family: Theme.font; pixelSize: Theme.smallSize }
     }
     ListView {
         id: list
@@ -117,16 +117,16 @@ ColumnLayout {
             id: row
             required property var modelData
             width: list.width
-            height: 78
-            radius: 5
-            color: Theme.surface
+            height: 56
+            radius: 3
+            color: row.modelData.connected ? Theme.selected : "transparent"
             RowLayout {
                 anchors { fill: parent; margins: 10 }
                 spacing: 10
                 Text {
                     text: row.modelData.icon && row.modelData.icon.includes("audio") ? "\uf025" : "\uf293"
                     color: row.modelData.connected ? Theme.accent : Theme.muted
-                    font { family: Theme.iconFont; pixelSize: 19 }
+                    font { family: Theme.iconFont; pixelSize: 16 }
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
@@ -134,18 +134,19 @@ ColumnLayout {
                     Text {
                         Layout.fillWidth: true
                         text: row.modelData.name || row.modelData.address
+                        textFormat: Text.PlainText
                         elide: Text.ElideRight
                         color: Theme.text
-                        font { family: Theme.font; pixelSize: 12 }
+                        font { family: Theme.font; pixelSize: Theme.fontSize }
                     }
                     Text {
                         Layout.fillWidth: true
                         text: row.modelData.blocked ? "Blocked" : row.modelData.pairing ? "Pairing..."
                             : row.modelData.connected ? "Connected" + (row.modelData.batteryAvailable ? " · " + Math.round(row.modelData.battery*100) + "% battery" : "")
-                            : row.modelData.paired ? "Saved · disconnected" : "Nearby · not paired"
+                            : row.modelData.paired ? "Paired" : "Nearby"
                         elide: Text.ElideRight
                         color: row.modelData.connected ? Theme.accent : Theme.muted
-                        font { family: Theme.font; pixelSize: 10 }
+                        font { family: Theme.font; pixelSize: Theme.smallSize }
                     }
                 }
                 FlatButton {
@@ -160,18 +161,18 @@ ColumnLayout {
             visible: list.count === 0
             text: "No devices yet"
             color: Theme.muted
-            font { family: Theme.font; pixelSize: 12 }
+            font { family: Theme.font; pixelSize: Theme.fontSize }
         }
     }
     Text {
         Layout.fillWidth: true
-        text: widget.operation === "pair" ? "Approve any PIN/passkey prompt from your existing Bluetooth agent."
+        text: widget.operation === "pair" ? "Check the pairing code."
             : widget.operation === "connect" ? "Connecting..." : widget.operation === "disconnect" ? "Disconnecting..." : widget.message
         visible: text !== ""
         wrapMode: Text.Wrap
         color: Theme.accent
-        font { family: Theme.font; pixelSize: 11 }
+        font { family: Theme.font; pixelSize: Theme.smallSize }
     }
     FlatButton { visible: widget.operation === "pair"; text: "Cancel pairing"; onClicked: widget.cancelPairing() }
-    FlatButton { text: "Back to controls"; onClicked: widget.services.openPopup("controls", widget.services.popupScreen) }
+    FlatButton { text: "Back"; onClicked: widget.services.openPopup("controls", widget.services.popupScreen) }
 }

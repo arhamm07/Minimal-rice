@@ -2,18 +2,44 @@
 
 A keyboard-first Hyprland desktop with a lightweight Quickshell bar, native scrolling columns and a shared slate and sage palette. [Restore the dotfiles](INSTALL.md) or [browse keyboard shortcuts](integration/WORKFLOW.md).
 
-A small floating Hyprland bar with on-demand controls, calendar, native Wi-Fi/Bluetooth, wallpaper picker, and a confirmation-based session menu. Config and integration are tracked in this Git repository. No extra system packages were installed for the current runtime fix, polish, or wallpaper picker.
+![Minimal Slate bar and keyboard-driven session menu](docs/screenshots/session.png)
 
-## Runtime compatibility: resolved
+The bar shows the workspaces on each monitor. Plug in HDMI to split workspaces 1–5 and 6–10 across displays. Disconnect it to keep all ten on the laptop. Press **Super+R** to launch an app, **Super+H** for clipboard history or **Super+N** for notifications.
+
+<details>
+<summary>SDDM login screen</summary>
+
+![Minimal Slate login screen with clock, session selector and power controls](docs/screenshots/login.png)
+
+</details>
+
+Both previews use the release QML rendered offscreen with sample data.
+
+## Getting started
+
+Read the [installation and rollback guide](INSTALL.md) before applying the snapshot. The configuration targets Arch Linux, Hyprland with Lua, UWSM and Quickshell. Install JetBrainsMono Nerd Font for both labels and icons. Review the monitor names and the versioned runtime path on other machines.
+
+Preview the files that would change without installing them.
+
+```sh
+git clone --branch v1.0.0 https://github.com/arhamm07/Minimal-rice.git ~/.config/quickshell/minimal
+cd ~/.config/quickshell/minimal
+python3 scripts/restore.py
+```
+
+If the checkout already exists, skip the clone command. Clipboard history is optional. Read the [privacy notes](integration/WORKFLOW.md) before enabling it.
+
+## Runtime compatibility
+
 The active service runs upstream Quickshell 0.3.2 rebuilt against the installed Qt 6.12.1. Fresh runtime logs have no Qt-version mismatch warning. Runtime location: `~/.local/opt/quickshell-0.3.2-qt6.12.1/bin/quickshell`; user commands `~/.local/bin/qs` and `~/.local/bin/quickshell` point there.
 
 The distribution package in `/usr/bin/` remains unchanged as a fallback. Explicitly running that old binary can still show its original warning. **Rebuild the local runtime after future Qt updates.** This is user-local software, not an automatically updated pacman replacement. Build provenance, flags, isolated tooling and rollback are in `integration/RUNTIME.md`.
 
 ## Design and overhead
-- One process, one 32 logical-pixel floating bar per screen, inset 8 pixels from the top and sides with rounded corners. Window space reserves 48 pixels so tiled windows do not touch it. Tested at laptop scale 1.5 and external-display scale 1.
+- One process, one 32 logical-pixel floating bar per screen, inset 8 pixels from the top and sides with rounded corners. Window space reserves 48 pixels so tiled windows do not touch it. Tested at laptop scale 1.25 and external-display scale 1.
 - The body is opaque; only rounded corner cutouts use a transparent window surface. No blur or shadows. This trades full-surface opacity for the requested rounded shape, so it is not a claim of identical compositor cost to the previous rectangular bar.
 - Bar glyphs, including the notification bell, come from the existing JetBrainsMono Nerd Font. No icon theme, images, new font package or icon subprocess was added to the bar.
-- Shared static slate/sage palette in `Theme.js`, existing Noto Sans Mono font, consistent focus/hover states, compact workspace pills, thin dividers, flat controls, no shadows or blur.
+- Shared static slate/sage palette in `Theme.js`, existing JetBrainsMono Nerd Font, consistent focus/hover states, compact workspace pills, thin dividers, flat controls, no shadows or blur.
 - No continuous animation, visualizer, theme generator, weather requests, background wallpaper scanning, or shell-command polling loops.
 - Shared native Hyprland IPC, PipeWire, UPower, Networking services, and one minute-precision clock. CPU/RAM use one shared five-second timer with native asynchronous reads of `/proc/stat` and `/proc/meminfo`, not subprocess polling. CPU is aggregate busy time since the previous sample (iowait treated as idle); RAM is `(MemTotal - MemAvailable)` in GiB, so reclaimable cache is not mislabeled as used. The first CPU percentage appears after five seconds.
 - One root-owned LazyLoader creates only the active popup. Closing destroys the contents and compositor surface. Qt libraries, allocator and GPU caches can retain memory afterward, so this is not a guarantee that RSS returns to cold-start levels.
@@ -93,16 +119,23 @@ For manual launching, first stop the managed service, then `qs -c minimal --no-d
 After a display/session environment changes, verify `systemctl --user show-environment` before restarting services. The earlier interrupted session changed Wayland socket and required a bar restart with updated environment. The next boot brought up both bars, the notification service, Hypridle, the wallpaper service and native scrolling. Physical monitor unplug/replug, suspend/resume and headset audio were subsequently reported working by the user. These are user-confirmed checks, not instrumented acceptance results.
 
 ## Tests and measured evidence
+
+Run the isolated tests and simulated display changes first.
+
 ```sh
-python3 tests/test_wallpaper.py
-python3 tests/test_appearance.py
+python3 -m unittest discover -s tests -p 'test_*.py'
+lua tests/display-layout.lua
+```
+
+The following live checks can change audio, switch workspaces and restart the bar. Review each script before running it.
+
+```sh
 python3 tests/check_live.py
 python3 tests/check_popups.py
 python3 tests/check_wallpaper_live.py
 python3 tests/check_final.py
 python3 tests/check_unified_theme.py
 python3 tests/check_app_themes.py
-python3 -m unittest discover -s tests -p 'test_*.py'
 python3 tests/check_desktop_live.py  # no lock, DPMS or suspend actions
 python3 tests/check_notifications.py  # generates transient notices, requires an empty stack
 python3 tests/check_scrolling.py  # temporarily focuses empty workspace 5

@@ -27,13 +27,14 @@ PanelWindow {
     function applyWallpaper(): bool { return mode === "wallpaper" && content.item ? content.item.applySelection() : false; }
     anchors { top: true; right: true }
     margins { top: Theme.barGap + Theme.barHeight + 6; right: Theme.barGap }
-    implicitWidth: Math.min(mode === "wallpaper" ? 560 : ["bluetooth","wifi"].includes(mode) ? 480 : mode === "power" ? 420 : 400, screen ? screen.width - 16 : 400)
-    implicitHeight: Math.min(body.implicitHeight + 32, screen ? screen.height - 58 : 650)
+    readonly property int inset: mode === "power" ? 9 : 14
+    implicitWidth: Math.min(mode === "wallpaper" ? 560 : ["bluetooth","wifi"].includes(mode) ? 480 : mode === "power" ? 264 : 400, screen ? screen.width - 16 : 400)
+    implicitHeight: Math.min(body.implicitHeight + 2 * inset, screen ? screen.height - 58 : 650)
     exclusionMode: ExclusionMode.Ignore
     focusable: true
     color: "transparent"
     visible: true
-    Rectangle { anchors.fill: parent; color: Theme.background; radius:12; border.width: 1; border.color: Theme.border }
+    Rectangle { anchors.fill: parent; color: Theme.background; radius:8; border.width: 1; border.color: Theme.border }
 
     HyprlandFocusGrab {
         windows: [panel]
@@ -43,10 +44,13 @@ PanelWindow {
     FocusScope {
         anchors.fill: parent
         focus: true
-        Keys.onEscapePressed: panel.services.closePopup()
+        Keys.onEscapePressed: {
+            if (panel.mode === "power" && content.item?.pendingAction) panel.cancelPower();
+            else panel.services.closePopup();
+        }
         Flickable {
             id: viewport
-            anchors { fill: parent; margins: 16 }
+            anchors { fill: parent; margins: panel.inset }
             contentWidth: width
             contentHeight: body.implicitHeight
             clip: true
@@ -58,18 +62,20 @@ PanelWindow {
             width: viewport.width
             spacing: 10
             RowLayout {
+                visible: panel.mode !== "power"
                 Layout.fillWidth: true
                 Text {
                     Layout.fillWidth: true
-                    text: panel.mode === "controls" ? "Control center" : panel.mode === "calendar" ? "Calendar" : panel.mode === "wallpaper" ? "Wallpapers" : panel.mode === "bluetooth" ? "Bluetooth" : panel.mode === "wifi" ? "Wi-Fi networks" : "Your session"
+                    text: panel.mode === "controls" ? "Control center" : panel.mode === "calendar" ? "Calendar" : panel.mode === "wallpaper" ? "Wallpapers" : panel.mode === "bluetooth" ? "Bluetooth" : panel.mode === "wifi" ? "Wi-Fi networks" : "Session"
                     color: Theme.accent
-                    font { family: Theme.font; pixelSize: 14 }
+                    font { family: Theme.font; pixelSize: Theme.headingSize }
                 }
-                FlatButton { text: "×"; implicitWidth:30; onClicked: panel.services.closePopup() }
+                FlatButton { text: "×"; Accessible.name: "Close"; padding: 3; implicitWidth: 26; onClicked: panel.services.closePopup() }
             }
-            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.border }
+            Rectangle { visible: panel.mode !== "power"; Layout.fillWidth: true; implicitHeight: 1; color: Theme.border }
             Loader {
                 id: content
+                focus: panel.mode === "power"
                 Layout.fillWidth: true
                 sourceComponent: panel.mode === "controls" ? controls : panel.mode === "calendar" ? calendar : panel.mode === "wallpaper" ? wallpaper : panel.mode === "bluetooth" ? bluetooth : panel.mode === "wifi" ? wifi : power
             }

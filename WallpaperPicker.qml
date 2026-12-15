@@ -73,7 +73,7 @@ ColumnLayout {
         TextField {
             id: search
             Layout.fillWidth: true
-            placeholderText: "Search wallpapers..."
+            placeholderText: "Search wallpapers"
             color: Theme.text
             placeholderTextColor: Theme.muted
             font { family: Theme.font; pixelSize: Theme.fontSize }
@@ -101,7 +101,7 @@ ColumnLayout {
         Text {
             anchors.centerIn: parent
             visible: preview.status !== Image.Ready
-            text: preview.status === Image.Loading ? "Loading preview..." : "No preview"
+            text: preview.status === Image.Loading ? "Loading…" : "No preview"
             color: Theme.muted
             font { family: Theme.font; pixelSize: Theme.fontSize }
         }
@@ -150,10 +150,10 @@ ColumnLayout {
             Layout.fillWidth: true
             text: picker.filtered.length + " images  ·  all displays"
             color: Theme.muted
-            font { family: Theme.font; pixelSize: 11 }
+            font { family: Theme.font; pixelSize: Theme.smallSize }
         }
         FlatComboBox { id: fit; model: ["Fill", "Fit", "Center", "Stretch"]; implicitWidth: 90 }
-        FlatButton { text: applyProcess.running ? "Applying..." : "Apply"; enabled: !!picker.selectedPath && !applyProcess.running; onClicked: picker.applySelection() }
+        FlatButton { text: applyProcess.running ? "Applying…" : "Apply"; enabled: !!picker.selectedPath && !applyProcess.running; onClicked: picker.applySelection() }
     }
     Text {
         Layout.fillWidth: true
@@ -161,6 +161,6 @@ ColumnLayout {
         text: picker.message
         wrapMode: Text.Wrap
         color: Theme.accent
-        font { family: Theme.font; pixelSize: 11 }
+        font { family: Theme.font; pixelSize: Theme.smallSize }
     }
 }

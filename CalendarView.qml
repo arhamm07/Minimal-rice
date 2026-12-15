@@ -12,15 +12,15 @@ ColumnLayout {
     spacing: 8
     RowLayout {
         Layout.fillWidth: true
-        FlatButton { text: "<"; onClicked: calendar.monthOffset-- }
+        FlatButton { text: "‹"; Accessible.name: "Previous month"; onClicked: calendar.monthOffset-- }
         Text {
             Layout.fillWidth: true
             text: Qt.formatDateTime(calendar.month, "MMMM yyyy")
             horizontalAlignment: Text.AlignHCenter
             color: Theme.text
-            font { family: Theme.font; pixelSize: 13 }
+            font { family: Theme.font; pixelSize: Theme.labelSize }
         }
-        FlatButton { text: ">"; onClicked: calendar.monthOffset++ }
+        FlatButton { text: "›"; Accessible.name: "Next month"; onClicked: calendar.monthOffset++ }
     }
     GridLayout {
         Layout.fillWidth: true
@@ -35,7 +35,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
                 color: Theme.muted
-                font { family: Theme.font; pixelSize: 12 }
+                font { family: Theme.font; pixelSize: Theme.fontSize }
             }
         }
         Repeater {
@@ -54,7 +54,7 @@ ColumnLayout {
                     anchors.centerIn: parent
                     text: day.date.getDate()
                     color: day.inMonth ? Theme.text : Theme.muted
-                    font { family: Theme.font; pixelSize: 12 }
+                    font { family: Theme.font; pixelSize: Theme.fontSize }
                 }
             }
         }

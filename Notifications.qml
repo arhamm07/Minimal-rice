@@ -156,7 +156,7 @@ Scope {
                             width: cards.width
                             height: content.implicitHeight + 24
                             color: Theme.background
-                            radius: 10
+                            radius: 7
                             border.width: 1
                             border.color: modelData.urgency === NotificationUrgency.Critical ? Theme.warning : Theme.border
                             Column {
@@ -171,7 +171,7 @@ Scope {
                                         textFormat: Text.PlainText
                                         elide: Text.ElideRight
                                         color: Theme.accent
-                                        font { family: Theme.font; pixelSize: 11 }
+                                        font { family: Theme.font; pixelSize: Theme.smallSize }
                                     }
                                     FlatButton { id: close; text: "×"; padding: 2; onClicked: card.modelData.dismiss() }
                                 }
@@ -183,7 +183,7 @@ Scope {
                                     maximumLineCount: 3
                                     elide: Text.ElideRight
                                     color: Theme.text
-                                    font { family: Theme.font; pixelSize: 13; bold: true }
+                                    font { family: Theme.font; pixelSize: Theme.labelSize; weight: Font.DemiBold }
                                 }
                                 Text {
                                     width: parent.width
@@ -194,7 +194,7 @@ Scope {
                                     maximumLineCount: 5
                                     elide: Text.ElideRight
                                     color: Theme.muted
-                                    font { family: Theme.font; pixelSize: 12 }
+                                    font { family: Theme.font; pixelSize: Theme.fontSize }
                                 }
                                 Flow {
                                     width: parent.width

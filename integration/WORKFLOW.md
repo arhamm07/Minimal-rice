@@ -14,6 +14,7 @@ Volume and brightness changes show a one-second indicator on the focused screen.
 | Print | Select screenshot region (Escape cancels) |
 | Shift+Print | Capture active window rectangle |
 | Super+Print | Capture focused display |
+| Super+M | Log out immediately using UWSM. The power menu asks for confirmation. |
 | Super+R | Open the application launcher |
 | Super+H | Search text clipboard history with Fuzzel |
 | Shift+Delete inside Super+H | Remove only the highlighted entry and close the picker. The current clipboard stays unchanged. |

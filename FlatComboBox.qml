@@ -24,7 +24,7 @@ ComboBox {
     indicator: Text {
         x: combo.width - width - 10
         anchors.verticalCenter: parent.verticalCenter
-        text: "v"
+        text: "▾"
         color: Theme.accent
         font: combo.font
     }

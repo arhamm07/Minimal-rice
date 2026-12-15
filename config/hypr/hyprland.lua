@@ -195,8 +195,10 @@ hl.config({
 
 hl.config({
     misc = {
-        force_default_wallpaper = -1,    -- Set to 0 or 1 to disable the anime mascot wallpapers
-        disable_hyprland_logo   = false, -- If true disables the random hyprland logo / anime girl background. :(
+        -- Use a solid background until the selected swaybg wallpaper is ready.
+        disable_hyprland_logo = true,
+        disable_splash_rendering = true,
+        background_color = "rgba(151b21ff)",
     },
 })
 
@@ -258,7 +260,8 @@ local mainMod = "SUPER" -- Sets "Windows" key as main modifier
 hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal))
 local closeWindowBind = hl.bind(mainMod .. " + C", hl.dsp.window.close())
 -- closeWindowBind:set_enabled(false)
-hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"))
+-- Let UWSM stop desktop clients before shutting down Hyprland.
+hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("/usr/bin/uwsm stop"))
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 -- Super+R shares the picker lock in minimal-workflow.lua.

@@ -59,12 +59,12 @@ ColumnLayout {
         Layout.fillWidth:true
         ColumnLayout {
             Layout.fillWidth:true
-            Text { text:Networking.wifiEnabled ? "WIRELESS" : "RADIO OFF"; color:Theme.accent; font {family:Theme.font;pixelSize:11;letterSpacing:2} }
-            Text { text:view.wifi ? view.wifi.name : "No Wi-Fi adapter"; color:Theme.muted;font {family:Theme.font;pixelSize:11} }
+            Text { text:Networking.wifiEnabled ? "Wi-Fi on" : "Wi-Fi off"; color:Theme.text; font {family:Theme.font;pixelSize:Theme.fontSize} }
+            Text { text:view.wifi ? view.wifi.name : "No Wi-Fi adapter"; color:Theme.muted;font {family:Theme.font;pixelSize:Theme.smallSize} }
         }
         FlatButton { text:view.scanDevice ? "Stop scan" : "Refresh";enabled:!!view.wifi && Networking.wifiEnabled && (!view.wifi.scannerEnabled || !!view.scanDevice);onClicked: {if(view.scanDevice)view.stopScan();else view.startScan();} }
     }
-    Text { Layout.fillWidth:true;text:view.scanDevice ? "Discovering nearby networks for 15 seconds…" : "Saved networks first · select a network to connect";wrapMode:Text.Wrap;color:Theme.muted;font {family:Theme.font;pixelSize:11} }
+    Text { Layout.fillWidth:true;visible:!!view.scanDevice;text:"Scanning…";wrapMode:Text.Wrap;color:Theme.muted;font {family:Theme.font;pixelSize:Theme.smallSize} }
     ListView {
         id:list
         Layout.fillWidth:true
@@ -75,28 +75,27 @@ ColumnLayout {
         delegate:Rectangle {
             id:row
             required property var modelData
-            width:list.width;height:70;radius:7
-            color:modelData.connected ? Theme.selected : Theme.surface
-            border.width:modelData.connected ? 1 : 0;border.color:Theme.border
+            width:list.width;height:56;radius:3
+            color:modelData.connected ? Theme.selected : "transparent"
             RowLayout {
                 anchors {fill:parent;margins:10} spacing:10
-                Text { text:"\uf1eb";color:row.modelData.connected ? Theme.accent : Theme.muted;font {family:Theme.iconFont;pixelSize:18} }
+                Text { text:"\uf1eb";color:row.modelData.connected ? Theme.accent : Theme.muted;font {family:Theme.iconFont;pixelSize:16} }
                 ColumnLayout {
                     Layout.fillWidth:true;spacing:4
-                    Text { Layout.fillWidth:true;text:row.modelData.name;elide:Text.ElideRight;color:Theme.text;font {family:Theme.font;pixelSize:12} }
-                    Text { Layout.fillWidth:true;text:(row.modelData.connected ? "Connected" : row.modelData.known ? "Saved" : WifiSecurityType.toString(row.modelData.security)) + " · " + Math.round(row.modelData.signalStrength*100) + "% signal";elide:Text.ElideRight;color:Theme.muted;font {family:Theme.font;pixelSize:10} }
+                    Text { Layout.fillWidth:true;text:row.modelData.name;textFormat:Text.PlainText;elide:Text.ElideRight;color:Theme.text;font {family:Theme.font;pixelSize:Theme.fontSize} }
+                    Text { Layout.fillWidth:true;text:(row.modelData.connected ? "Connected" : row.modelData.known ? "Saved" : WifiSecurityType.toString(row.modelData.security)) + " · " + Math.round(row.modelData.signalStrength*100) + "% signal";elide:Text.ElideRight;color:Theme.muted;font {family:Theme.font;pixelSize:Theme.smallSize} }
                 }
                 FlatButton { text:row.modelData.stateChanging ? "Working…" : row.modelData.connected ? "Disconnect" : "Connect";enabled:!view.pending && !row.modelData.stateChanging;onClicked:view.choose(row.modelData) }
             }
         }
-        Text { anchors.centerIn:parent;visible:list.count===0;text:Networking.wifiEnabled ? "Press Refresh to find networks" : "Enable Wi-Fi in quick controls";color:Theme.muted;font {family:Theme.font;pixelSize:11} }
+        Text { anchors.centerIn:parent;visible:list.count===0;text:Networking.wifiEnabled ? "Press Refresh to find networks" : "Enable Wi-Fi in quick controls";color:Theme.muted;font {family:Theme.font;pixelSize:Theme.smallSize} }
     }
     ColumnLayout {
         visible:!!view.passwordNetwork;Layout.fillWidth:true;spacing:8
-        Text { Layout.fillWidth:true;text:view.passwordNetwork ? "Password for " + view.passwordNetwork.name : "";elide:Text.ElideRight;color:Theme.accent;font {family:Theme.font;pixelSize:11} }
+        Text { Layout.fillWidth:true;text:view.passwordNetwork ? "Password for " + view.passwordNetwork.name : "";elide:Text.ElideRight;color:Theme.accent;font {family:Theme.font;pixelSize:Theme.smallSize} }
         TextField {
             id:password;Layout.fillWidth:true;echoMode:TextInput.Password;placeholderText:"Wi-Fi password";selectByMouse:true
-            color:Theme.text;placeholderTextColor:Theme.muted;font {family:Theme.font;pixelSize:12}
+            color:Theme.text;placeholderTextColor:Theme.muted;font {family:Theme.font;pixelSize:Theme.fontSize}
             background:Rectangle {radius:5;color:Theme.surface;border.color:password.activeFocus ? Theme.accent : Theme.border}
             onAccepted:view.connectPassword()
         }
@@ -107,14 +106,14 @@ ColumnLayout {
     }
     RowLayout {
         visible:!!view.disconnectNetwork
-        Text { Layout.fillWidth:true;text:"Disconnect current network?";color:Theme.warning;font {family:Theme.font;pixelSize:11} }
+        Text { Layout.fillWidth:true;text:"Disconnect current network?";color:Theme.warning;font {family:Theme.font;pixelSize:Theme.smallSize} }
         FlatButton {text:"Cancel";onClicked:view.disconnectNetwork=null}
         FlatButton {text:"Disconnect";onClicked: {view.disconnectNetwork.disconnect();view.disconnectNetwork=null;} }
     }
-    Text { Layout.fillWidth:true;visible:view.message!=="";text:view.message;wrapMode:Text.Wrap;color:Theme.warning;font {family:Theme.font;pixelSize:11} }
+    Text { Layout.fillWidth:true;visible:view.message!=="";text:view.message;wrapMode:Text.Wrap;color:Theme.warning;font {family:Theme.font;pixelSize:Theme.smallSize} }
     RowLayout {
         FlatButton {text:"Back";onClicked:view.services.openPopup("controls",view.services.popupScreen)}
         Item {Layout.fillWidth:true}
-        FlatButton {text:"Advanced setup";onClicked: {Quickshell.execDetached(["nm-connection-editor"]);view.services.closePopup();} }
+        FlatButton {text:"Advanced";onClicked: {Quickshell.execDetached(["nm-connection-editor"]);view.services.closePopup();} }
     }
 }

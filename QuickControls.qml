@@ -65,7 +65,7 @@ ColumnLayout {
         services.closePopup();
     }
 
-    Caption { text: "Audio  " + controls.services.volumeText }
+    Caption { text: "Volume  " + controls.services.volumeText.replace("VOL ", "").replace("MUTE", "Muted") }
     RowLayout {
         Layout.fillWidth: true
         FlatButton { text: controls.services.audio && controls.services.audio.muted ? "Unmute" : "Mute"; enabled: !!controls.services.audio; onClicked: controls.services.toggleMute() }
@@ -84,7 +84,7 @@ ColumnLayout {
         textRole: "description"
         currentIndex: model.findIndex(n => n === controls.services.sink)
         onActivated: index => { Pipewire.preferredDefaultAudioSink = model[index]; }
-        font { family: Theme.font; pixelSize: 12 }
+        font { family: Theme.font; pixelSize: Theme.fontSize }
     }
 
     Caption { text: controls.brightness < 0 ? "Brightness unavailable" : "Brightness  " + controls.brightness + "%" }
@@ -107,9 +107,9 @@ ColumnLayout {
             enabled: Networking.wifiHardwareEnabled
             onClicked: Networking.wifiEnabled = !Networking.wifiEnabled
         }
-        FlatButton { text: "Networks..."; onClicked: controls.services.openPopup("wifi", controls.services.popupScreen) }
+        FlatButton { text: "Networks"; onClicked: controls.services.openPopup("wifi", controls.services.popupScreen) }
     }
-    Caption { text: "Connection: " + controls.services.networkText + " · manage networks above"; color:Theme.muted }
+
 
     RowLayout {
         FlatButton {
@@ -117,13 +117,15 @@ ColumnLayout {
             enabled: !!controls.adapter
             onClicked: controls.adapter.enabled = !controls.adapter.enabled
         }
-        FlatButton { text: "Devices..."; onClicked: controls.services.openPopup("bluetooth", controls.services.popupScreen) }
+        FlatButton { text: "Devices"; onClicked: controls.services.openPopup("bluetooth", controls.services.popupScreen) }
     }
     Caption {
+        visible: text !== ""
+        color: Theme.muted
         text: {
-            if (!controls.adapter) return "No Bluetooth adapter";
+            if (!controls.adapter) return "";
             const connected = controls.adapter.devices.values.filter(d => d.connected);
-            return connected.length ? connected.map(d => d.name).join(", ") : "No Bluetooth devices connected";
+            return connected.length ? connected.map(d => d.name).join(", ") : "";
         }
     }
 
@@ -133,7 +135,7 @@ ColumnLayout {
         model: PowerProfiles.hasPerformanceProfile ? ["Power saver", "Balanced", "Performance"] : ["Power saver", "Balanced"]
         currentIndex: PowerProfiles.profile === PowerProfile.PowerSaver ? 0 : PowerProfiles.profile === PowerProfile.Performance ? 2 : 1
         onActivated: index => { PowerProfiles.profile = index === 0 ? PowerProfile.PowerSaver : index === 2 ? PowerProfile.Performance : PowerProfile.Balanced; }
-        font { family: Theme.font; pixelSize: 12 }
+        font { family: Theme.font; pixelSize: Theme.fontSize }
     }
     Caption { text: controls.message; visible: text !== ""; color: Theme.warning }
 }

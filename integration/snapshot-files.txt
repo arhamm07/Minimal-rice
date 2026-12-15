@@ -1,5 +1,6 @@
 environment.d/60-minimal-appearance.conf
 fastfetch/config.jsonc
+fontconfig/conf.d/55-minimal-slate.conf
 fuzzel/fuzzel.ini
 gtk-3.0/gtk.css
 gtk-3.0/settings.ini

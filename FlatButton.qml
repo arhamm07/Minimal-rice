@@ -5,14 +5,14 @@ import "Theme.js" as Theme
 
 Button {
     id: button
-    padding: 9
+    padding: 7
     font.family: Theme.font
-    font.pixelSize: 12
+    font.pixelSize: Theme.fontSize
     focusPolicy: Qt.StrongFocus
     hoverEnabled: true
     background: Rectangle {
         radius: 4
-        color: button.down ? Theme.selected : button.hovered || button.activeFocus ? Theme.hover : Theme.surface
+        color: button.down ? Theme.selected : button.hovered || button.activeFocus ? Theme.hover : "transparent"
         border.width: button.activeFocus ? 1 : 0
         border.color: Theme.accent
     }

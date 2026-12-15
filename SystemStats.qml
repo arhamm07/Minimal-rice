@@ -12,8 +12,8 @@ Scope {
     property real previousTotal: -1
     property real previousIdle: -1
     property int samples: 0
-    readonly property string cpuText: cpuPercent < 0 ? "CPU --" : "CPU " + Math.round(cpuPercent) + "%"
-    readonly property string memoryText: memoryUsedGiB < 0 ? "RAM --" : "RAM " + memoryUsedGiB.toFixed(1) + "G"
+    readonly property string cpuText: cpuPercent < 0 ? "CPU --" : "CPU " + String(Math.round(cpuPercent)).padStart(3, " ") + "%"
+    readonly property string memoryText: memoryUsedGiB < 0 ? "RAM --" : "RAM " + memoryUsedGiB.toFixed(1).padStart(4, " ") + "G"
 
     FileView {
         id: cpu

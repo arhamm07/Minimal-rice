@@ -23,12 +23,17 @@ PanelWindow {
         border.color: Theme.border
     }
 
+    FontMetrics {
+        id: metrics
+        font { family: Theme.font; pixelSize: Theme.fontSize }
+    }
     component BarButton: Rectangle {
         id: button
         property alias text: label.text
         property alias icon: glyph.text
         property color textColor: Theme.text
         property bool selected: false
+        property int labelColumns: 0
         signal clicked(int button)
         signal scrolled(int direction)
         width: Math.max(28, content.implicitWidth + 14)
@@ -44,11 +49,13 @@ PanelWindow {
                 visible: text !== ""
                 anchors.verticalCenter: parent.verticalCenter
                 color: button.selected ? Theme.accent : button.textColor
-                font { family: Theme.iconFont; pixelSize: 14 }
+                font { family: Theme.iconFont; pixelSize: Theme.iconSize }
                 renderType: Text.NativeRendering
             }
             Text {
                 id: label
+                width: button.labelColumns ? Math.ceil(metrics.advanceWidth("0") * button.labelColumns) : implicitWidth
+                horizontalAlignment: Text.AlignRight
                 visible: text !== ""
                 anchors.verticalCenter: parent.verticalCenter
                 color: button.selected ? Theme.accent : button.textColor
@@ -58,6 +65,7 @@ PanelWindow {
         }
         MouseArea {
             id: hit
+            enabled: button.labelColumns === 0
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
@@ -86,11 +94,13 @@ PanelWindow {
         Rectangle { width: 1; height: 12; anchors.verticalCenter: parent.verticalCenter; color: Theme.border }
         BarButton {
             icon: "\uf2db"
+            labelColumns: 8
             text: bar.services.systemStats.cpuText
             textColor: Theme.muted
         }
         BarButton {
             icon: "\uefc5"
+            labelColumns: 9
             text: bar.services.systemStats.memoryText
             textColor: Theme.muted
         }

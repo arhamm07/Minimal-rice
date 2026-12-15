@@ -18,7 +18,7 @@ PanelWindow {
     WlrLayershell.namespace: "minimal-notification-history"
     focusable: true
     color: "transparent"
-    Rectangle { anchors.fill: parent; color: Theme.background; radius: 10; border.color: Theme.border }
+    Rectangle { anchors.fill: parent; color: Theme.background; radius: 8; border.color: Theme.border }
     HyprlandFocusGrab {
         windows: [panel]
         active: true
@@ -32,7 +32,7 @@ PanelWindow {
             id: heading
             width: parent.width
             spacing: 8
-            Text { text: "Notification history"; color: Theme.accent; font { family: Theme.font; pixelSize: 15 } }
+            Text { text: "Notifications"; color: Theme.accent; font { family: Theme.font; pixelSize: Theme.headingSize } }
             Row {
                 spacing: 6
                 FlatButton { text: panel.service.doNotDisturb ? "DND on" : "DND off"; onClicked: panel.service.toggleDnd() }
@@ -46,7 +46,6 @@ PanelWindow {
                 }
                 FlatButton { text: "Close"; onClicked: panel.service.historyOpen = false }
             }
-            Text { text: "Session only · last 100 · no saved actions"; color: Theme.muted; font { family: Theme.font; pixelSize: 11 } }
         }
         ListView {
             id: list
@@ -66,12 +65,12 @@ PanelWindow {
                 id: card
                 required property var modelData
                 width: list.width
-                height: contents.implicitHeight + 20
-                radius: 6
-                color: Theme.surface
+                height: contents.implicitHeight + 16
+                color: "transparent"
+                Rectangle { width: parent.width; height: 1; color: Theme.border }
                 Column {
                     id: contents
-                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: 10 }
+                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
                     spacing: 6
                     Text {
                         width: parent.width
@@ -79,7 +78,7 @@ PanelWindow {
                         textFormat: Text.PlainText
                         elide: Text.ElideRight
                         color: Theme.accent
-                        font { family: Theme.font; pixelSize: 11 }
+                        font { family: Theme.font; pixelSize: Theme.smallSize }
                     }
                     Text {
                         width: parent.width
@@ -89,7 +88,7 @@ PanelWindow {
                         maximumLineCount: 3
                         elide: Text.ElideRight
                         color: Theme.text
-                        font { family: Theme.font; pixelSize: 13; bold: true }
+                        font { family: Theme.font; pixelSize: Theme.labelSize; weight: Font.DemiBold }
                     }
                     Text {
                         width: parent.width
@@ -100,7 +99,7 @@ PanelWindow {
                         maximumLineCount: 5
                         elide: Text.ElideRight
                         color: Theme.muted
-                        font { family: Theme.font; pixelSize: 12 }
+                        font { family: Theme.font; pixelSize: Theme.fontSize }
                     }
                 }
             }
