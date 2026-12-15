@@ -1,5 +1,7 @@
 # Minimal Quickshell
 
+Published configuration snapshots and recovery steps are in `INSTALL.md` and `config/`. Obsolete user-owned rice backups were removed after the GitHub push was verified. Historical backup paths below are no longer available. The protected root-owned `/var/lib/minimal-slate-backups` remains and requires manual administrator cleanup; it is not used at startup.
+
 A small floating Hyprland bar with on-demand controls, calendar, native Wi-Fi/Bluetooth, wallpaper picker, and a confirmation-based session menu. Config and integration are tracked in this Git repository. No extra system packages were installed for the current runtime fix, polish, or wallpaper picker.
 
 ## Runtime compatibility: resolved
