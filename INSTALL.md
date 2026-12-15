@@ -14,7 +14,7 @@ The repository root is the live Quickshell configuration at `~/.config/quickshel
 
 ## Recovery on this machine
 
-Clone into `~/.config/quickshell/minimal` only if that location is absent. Review the `config/` snapshot before copying its contents into `~/.config/`: it intentionally replaces matching application files. The monitor names, resolutions and workspace banks are specific to this machine. The active snapshot uses laptop scale 1.5; `integration/display-layout.lua` retains a separate earlier edited scale-1.25 snippet and is not loaded by the active compositor.
+Clone into `~/.config/quickshell/minimal` only if that location is absent. Review the `config/` snapshot before copying its contents into `~/.config/`: it intentionally replaces matching application files. The monitor names, resolutions and workspace banks are specific to this machine. The active snapshot and `integration/display-layout.lua` both use laptop scale 1.25.
 
 Restore `integration/minimal-lock` as executable `~/.local/bin/minimal-lock`. Keep or rebuild the matching runtime before starting the bar, and restore `~/.local/bin/qs` and `quickshell` to that installed binary if necessary. Add the guarded source line documented in `integration/apply-desktop.py` to `.zshrc` before Conda initialization for the prompt. No private shell startup file or credentials are published.
 
