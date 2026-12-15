@@ -2,22 +2,15 @@
 
 ## Native scrolling
 
-Hyprland 0.57.2 has its own scrolling layout. No plugin, niri session, package or extra layout daemon was installed. `~/.config/hypr/minimal-scrolling.lua` is loaded last, overriding the base theme's dwindle layout. A horizontal tape grows as new columns appear. Columns start at half-screen width, while a single column fills the display. Focus pans only enough to bring a column into view, without wrapping at the ends. Existing monitor/workspace banks, workspace shortcuts, launchers, vertical focus and three-finger workspace gesture remain intact.
+Hyprland 0.57.2 has its own scrolling layout. No plugin, niri session, package or extra layout daemon was installed. `~/.config/hypr/settings.lua` selects the scrolling layout. All shortcuts live in `~/.config/hypr/keybinds.lua`. A horizontal tape grows as new columns appear. Columns start at half-screen width, while a single column fills the display. Focus pans only enough to bring a column into view, without wrapping at the ends. Existing monitor/workspace banks, workspace shortcuts, launchers, vertical focus and three-finger workspace gesture remain intact.
 
 | Shortcut | Action |
 | --- | --- |
 | Super + Left / Right | Focus previous/next column on this display |
 | Super + Up / Down | Existing vertical focus, useful in stacked columns |
-| Super + Shift + Left / Right | Reorder the current column |
-| Super + Minus / Equal | Cycle column width through 1/3, 1/2, 2/3 and full |
-| Super + J | Center the current column, replacing dwindle-only split toggle |
-| Super + [ | Consume the current window into the previous column |
-| Super + ] | Expel the current window to its own column |
 | Super + F | Toggle layout-aware fullscreen |
 | Super + Alt + Left / Right | Focus the adjacent monitor |
 | Super + L | Lock using the shared helper |
-
-This is Hyprland's native niri-style scrolling, not a complete reproduction of every niri behavior. No new touchpad gesture was added. Super+P still invokes the old pseudo action, which is not meaningful for this layout.
 
 Live acceptance created three owned Kitty windows on empty workspace 5, verified equal-width columns and tape movement, cycled width, consumed/expelled a window, and exercised swap, center and fullscreen. Owned windows were terminated, previous active workspaces restored and the original window refocused. `tests/check_scrolling.py` repeats this and briefly changes workspace focus, so run when convenient. Results: `measurements/scrolling.json`.
 
@@ -51,7 +44,7 @@ Disable automatic idle behavior if needed: `systemctl --user disable --now hypri
 
 `~/.config/kitty/kitty.conf` includes `minimal-slate.conf`: slate/sage foreground/background, selection, cursor, tabs and a complete ANSI palette, using the existing JetBrainsMono Nerd Font font. No transparency or image backgrounds. Existing personal config content is preserved, but the appended include intentionally takes precedence for overlapping appearance options. A single guarded source line in `~/.zshrc` loads `~/.config/zsh/minimal-prompt.zsh` before the managed Conda block. Conda, fnm and zoxide initialization are preserved. The native Zsh prompt displays up to three path components in sage, a muted `›` on success and a rose exit code on failure. It invokes no external command when redrawing. It leaves existing non-default prompts, SSH sessions, root, `NO_COLOR` and dumb/Linux terminals alone.
 
-Open a new Kitty with Super+Q for both changes. To undo just the prompt, remove the `minimal-prompt.zsh` source line from `~/.zshrc` and open a new shell. The installer saves any existing `.zshrc` in the private backup directory and skips shell setup when `.zshrc` is absent.
+Open a new Kitty with Super+Enter for both changes. To undo just the prompt, remove the `minimal-prompt.zsh` source line from `~/.zshrc` and open a new shell. The installer saves any existing `.zshrc` in the private backup directory and skips shell setup when `.zshrc` is absent.
 
 Existing Kitty can reload its colors with Ctrl+Shift+F5. This does not reload the shell prompt. Kitty's real config parser accepted the explicit installed config and reported RGB (21,27,33) background and (211,220,226) foreground. The scrolling acceptance windows also used the new terminal config.
 

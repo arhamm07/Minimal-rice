@@ -19,7 +19,7 @@ def apply(home=HOME):
     config = home / '.config'
     hypr = config / 'hypr/hyprland.lua'
     original = hypr.read_text()
-    if INCLUDE in original:
+    if INCLUDE in original or 'dofile(dir .. "minimal-theme.lua")' in original:
         updated = original
     else:
         if original.count(START) != 1 or original.count(END) != 1:

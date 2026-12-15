@@ -13,8 +13,7 @@ def run(*args):
     return subprocess.check_output(args, text=True).strip()
 
 
-for target, source in [('hypr/minimal-scrolling.lua', 'scrolling.lua'),
-                       ('hypr/hypridle.conf', 'hypridle.conf'),
+for target, source in [('hypr/hypridle.conf', 'hypridle.conf'),
                        ('kitty/minimal-slate.conf', 'kitty.conf')]:
     assert (HOME/'.config'/target).read_bytes() == (ROOT/'integration'/source).read_bytes()
 assert (HOME/'.local/bin/minimal-lock').read_bytes() == (ROOT/'integration/minimal-lock').read_bytes()
@@ -45,11 +44,12 @@ assert json.loads(run('hyprctl', '-j', 'getoption', 'scrolling:column_width'))['
 assert not json.loads(run('hyprctl', '-j', 'getoption', 'scrolling:wrap_focus'))['bool']
 assert json.loads(run('hyprctl', '-j', 'getoption', 'scrolling:fullscreen_on_one_column'))['bool']
 bindings = json.loads(run('hyprctl', '-j', 'binds'))
-for key in ['left', 'right', 'j', 'minus', 'equal', 'bracketleft', 'bracketright', 'f', 'l']:
+for key in ['left', 'right', 'f', 'l', 'space', 'return', 'p', 'w', 'q']:
     assert len([b for b in bindings if b['modmask'] == 64 and b['key'].lower() == key]) == 1, key
 for key in ['left', 'right']:
-    assert len([b for b in bindings if b['modmask'] == 65 and b['key'].lower() == key]) == 1
     assert len([b for b in bindings if b['modmask'] == 72 and b['key'].lower() == key]) == 1
+for key in ['w', 'p']:
+    assert len([b for b in bindings if b['modmask'] == 65 and b['key'].lower() == key]) == 1
 palette = run('kitty', '+runpy', 'from kitty.config import load_config; import os; '
               'o=load_config(os.path.expanduser("~/.config/kitty/kitty.conf")); '
               'print(o.background, o.foreground)')
@@ -61,7 +61,8 @@ if (HOME/'.zshrc').is_file():
     assert (HOME/'.config/zsh/minimal-prompt.zsh').read_bytes() == (ROOT/'integration/minimal-prompt.zsh').read_bytes()
     assert (HOME/'.zshrc').read_bytes().splitlines().count(installer.PROMPT_INCLUDE.encode()) == 1
     run('zsh', '-n', str(HOME/'.zshrc'))
-assert (HOME/'.config/hypr/hyprland.lua').read_bytes() == (ROOT/'config/hypr/hyprland.lua').read_bytes()
+for module in (ROOT/'config/hypr').glob('*.lua'):
+    assert (HOME/'.config/hypr'/module.name).read_bytes() == module.read_bytes(), module.name
 result = {'passed': ['installed source equality', 'one active enabled Hypridle',
     'managed shell owns org.freedesktop.Notifications', 'active logind sleep delay inhibitor',
     '600/900-second listeners parsed', 'lock-before-sleep mode', 'DPMS dispatcher construction only',

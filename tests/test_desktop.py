@@ -74,6 +74,18 @@ class DesktopTests(unittest.TestCase):
         for env in ({'TERM': 'dumb'}, {'NO_COLOR': '1'}, {'SSH_CONNECTION': 'remote'}):
             self.assertNotIn('\x1b', render(**env))
 
+    def test_modular_layout_survives_desktop_install(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            directory = home/'.config/hypr'
+            directory.mkdir(parents=True)
+            for src in (ROOT/'config/hypr').glob('*.lua'):
+                (directory/src.name).write_bytes(src.read_bytes())
+            installer.apply(home)
+            self.assertFalse((directory/'minimal-scrolling.lua').exists())
+            for src in (ROOT/'config/hypr').glob('*.lua'):
+                self.assertEqual((directory/src.name).read_bytes(), src.read_bytes())
+
     def test_unknown_bindings_abort(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
@@ -92,7 +104,7 @@ class DesktopTests(unittest.TestCase):
         self.assertIn('inhibit_sleep = 3', idle)
         self.assertNotIn('systemctl suspend', idle)
         self.assertNotIn('ignore_wayland_inhibit = true', idle)
-        scroll = (ROOT/'integration/scrolling.lua').read_text()
+        scroll = (ROOT/'config/hypr/settings.lua').read_text()
         self.assertIn('layout = "scrolling"', scroll)
         self.assertIn('wrap_focus = false', scroll)
         self.assertNotIn('hyprpm', scroll)

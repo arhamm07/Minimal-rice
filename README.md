@@ -4,7 +4,7 @@ A keyboard-first Hyprland desktop with a lightweight Quickshell bar, native scro
 
 ![Minimal Slate bar and keyboard-driven session menu](docs/screenshots/session.png)
 
-The bar shows the workspaces on each monitor. Plug in HDMI to split workspaces 1–5 and 6–10 across displays. Disconnect it to keep all ten on the laptop. Press **Super+R** to launch an app, **Super+H** for clipboard history or **Super+N** for notifications.
+The bar shows the workspaces on each monitor. Plug in HDMI to split workspaces 1–5 and 6–10 across displays. Disconnect it to keep all ten on the laptop. Press **Super+Space** to launch an app, **Super+H** for clipboard history or **Super+N** for notifications.
 
 <details>
 <summary>SDDM login screen</summary>
@@ -22,7 +22,7 @@ Read the [installation and rollback guide](INSTALL.md) before applying the snaps
 Preview the files that would change without installing them.
 
 ```sh
-git clone --branch v1.0.0 https://github.com/arhamm07/Minimal-rice.git ~/.config/quickshell/minimal
+git clone https://github.com/arhamm07/Minimal-rice.git ~/.config/quickshell/minimal
 cd ~/.config/quickshell/minimal
 python3 scripts/restore.py
 ```
@@ -55,10 +55,10 @@ The distribution package in `/usr/bin/` remains unchanged as a fallback. Explici
 | Volume | Left-click mute, scroll for 5% volume steps capped at 100%, right-click quick controls. |
 | Battery | Percentage/AC, highlighted at 15% or below. Click quick controls. Hidden when absent. |
 | CPU / RAM | Shared five-second CPU percentage and used RAM in GiB, with existing-font glyphs. |
-| Super+W | Toggle wallpaper picker on the focused display. No wallpaper button on the bar. |
+| Super+Shift+W | Toggle wallpaper picker on the focused display. No wallpaper button on the bar. |
 | Power icon | Open lock/logout/reboot/shutdown menu. |
 
-Escape, Close, and outside-click focus handling dismiss popups. Real Escape delivery has been tested on all six popup types. Tab navigation is available in Qt controls; full manual pointer/keyboard traversal remains an acceptance item. Existing Super+Q/R/E are unchanged. Super+W was added in `~/.config/hypr/hyprland.lua`; its snippet and the pre-change config backup are in `integration/`.
+Escape, Close, and outside-click focus handling dismiss popups. Real Escape delivery has been tested on all six popup types. Tab navigation is available in Qt controls; full manual pointer/keyboard traversal remains an acceptance item.
 
 ## Quick controls and calendar
 Audio volume/mute/output, laptop brightness, Wi-Fi/Bluetooth toggles and available power profiles. Brightness reads once on opening and after writes, not continuously. Reopen after external brightness-key changes to refresh the displayed value. **Networks... opens the native Wi-Fi popup**, not a terminal or external network manager. Saved networks appear first, with connection state, signal and security. Opening never scans. Refresh explicitly enables a bounded 15-second scan, stopped on close only if this widget started it. Saved/open networks connect directly; new WPA-PSK networks use a masked password field. Passwords are cleared from the UI after submission or close, and never logged or persisted by this shell. NetworkManager owns saved profiles and secrets. Disconnect requires a separate confirmation. Enterprise/unsupported security is left to the existing `nm-connection-editor` through Advanced setup. Native signals update the list without command polling. **Devices... now opens a native Bluetooth device popup**, not Blueman Manager. It lists saved/nearby devices with connection state and battery when reported. Use Connect/Disconnect for saved devices, Pair for new devices, and Scan nearby for a bounded 20-second discovery session. Opening alone never scans. Closing stops only discovery started by this widget; no Bluetooth commands run continuously. Native state updates use BlueZ via Quickshell.
@@ -70,7 +70,7 @@ Calendar is Monday-first with previous/next month and Today, with no extra timer
 ## Unified dark appearance
 GTK3/GTK4 use Breeze-Dark and prefer-dark, with Papirus-Dark icons. Existing Qt5ct/Qt6ct settings have Fusion/dark palette fallbacks; the current Qt platform theme is GTK3. The modern cursor is Bibata-Modern-Ice at size 24, applied through desktop preferences, cursor defaults, user-manager/UWSM environment and Hyprland. Already-running applications may need restarting; applications with independent appearance controls can still require their own Dark setting. No new packages were installed.
 
-Fuzzel (**Super+R**) and Thunar (**Super+E**) now share the slate/sage palette. Hyprland uses matching solid focus borders, no blur/shadows, and brief 100–150ms event-driven transitions with no bounce or looping effects. Reapply using `python3 integration/apply-app-themes.py`, then `hyprctl reload config-only`. Existing monitor layout and bindings are preserved. See `integration/APPEARANCE.md` for details and rollback.
+Fuzzel (**Super+Space**) and Thunar (**Super+E**) now share the slate/sage palette. Hyprland uses matching solid focus borders, no blur/shadows, and brief 100–150ms event-driven transitions with no bounce or looping effects. Reapply using `python3 integration/apply-app-themes.py`, then `hyprctl reload config-only`. Existing monitor layout and bindings are preserved. See `integration/APPEARANCE.md` for details and rollback.
 
 Hyprlock has a static slate/sage clock, user and password layout without blur or animation. Fastfetch uses a compact text-only layout with sage keys and no ASCII logo. SDDM now uses our original **Minimal Slate** Qt6 theme: static colors, clock, username/password, session selector and confirmed power controls. The theme and selection override were installed with real administrator authorization. SDDM was **not** restarted, and PAM, login sessions and autologin were not modified. The new greeter appears at the next normal login.
 
@@ -78,11 +78,11 @@ Details, limitations, reapplication and backup/rollback: [`integration/APPEARANC
 
 ## Scrolling, notifications, idle and terminal
 
-Hyprland now uses native horizontal scrolling columns. Super+Left/Right focuses columns, Super+Shift+Left/Right reorders them, Super+Minus/Equal cycles widths, Super+J centers, Super+[/] stacks/unstacks, and Super+F toggles fullscreen. Existing workspace banks and launchers remain unchanged. Super+Alt+Left/Right moves focus between monitors. HDMI and laptop displays split workspaces 1–5 and 6–10. A single active display gets all ten.
+Hyprland now uses native horizontal scrolling columns. Super+Left/Right focuses columns, and Super+F toggles fullscreen. Existing workspace banks and launchers remain unchanged. Super+Alt+Left/Right moves focus between monitors. HDMI and laptop displays split workspaces 1–5 and 6–10. A single active display gets all ten.
 
 Native slate/sage notifications run inside this shell, with no extra notification daemon. Click the bell for DND, right-click to dismiss all. The stack unloads when empty. Hypridle is enabled: lock after 10 minutes, screen-off after 15, lock before sleep, no automatic suspend. Super+L and the power-menu Lock action share the same single-instance helper. Real lock/unlock passed on both displays on December 15, 2026. Sleep/resume remains untested.
 
-Open a new Kitty with **Super+Q** for the matching palette and native Zsh prompt. The prompt shows a short sage path and adds the last exit code in rose if a command fails. Ctrl+Shift+F5 reloads Kitty colors only.
+Open a new Kitty with **Super+Enter** for the matching palette and native Zsh prompt. The prompt shows a short sage path and adds the last exit code in rose if a command fails. Ctrl+Shift+F5 reloads Kitty colors only.
 
 Controls, exact behavior, acceptance evidence, limitations and rollback are in [`integration/DESKTOP.md`](integration/DESKTOP.md).
 
@@ -91,7 +91,7 @@ Controls, exact behavior, acceptance evidence, limitations and rollback are in [
 Print selects a screenshot region, Shift+Print captures the active window rectangle, and Super+Print captures the focused display. Super+H searches session-only clipboard history, Super+Shift+H clears it with confirmation, Super+N opens notification history, and Super+Shift+N toggles DND. No media controls were added. See `integration/WORKFLOW.md` for privacy limitations, dependencies and disabling clipboard capture. Shift+Delete removes one highlighted history entry. Volume and brightness indicators disappear after one second.
 
 ## Wallpaper picker
-1. Press **Super+W**.
+1. Press **Super+Shift+W**.
 2. Search or scroll images, then click a filename for its preview. Arrow keys navigate the focused list.
 3. Choose Fill/Fit/Center/Stretch, then **Apply**. Double-clicking a row also applies it.
 
@@ -112,7 +112,7 @@ qs ipc -c minimal call bar popupStatus
 qs ipc -c minimal call bar openPopup wallpaper
 qs ipc -c minimal call bar closePopup
 ```
-Both services are scoped to `graphical-session.target`. Bar recovery is limited to three starts per 60 seconds with a 3-second retry delay. Hyprland integration includes the Super+W wallpaper binding, the requested monitor/workspace mapping, and persistent appearance environment variables. The service files are regular files under `~/.config/systemd/user/`, with version-controlled reference copies in `integration/`. Enablement links point to those native unit files. Both services use `~/.config/quickshell/minimal` as their working directory, and the shell explicitly loads `~/.config/quickshell/minimal/shell.qml`. Hyprland uses its normal `~/.config/hypr/hyprland.lua` and adjacent theme/scrolling files. No Downloads, scratch build tree or terminal working directory is needed at runtime. After editing a reference service, copy it into `~/.config/systemd/user/`, run `systemctl --user daemon-reload`, and restart the affected service.
+Both services are scoped to `graphical-session.target`. Bar recovery is limited to three starts per 60 seconds with a 3-second retry delay. Hyprland integration includes the Super+Shift+W wallpaper binding, the requested monitor/workspace mapping, and persistent appearance environment variables. The service files are regular files under `~/.config/systemd/user/`, with version-controlled reference copies in `integration/`. Enablement links point to those native unit files. Both services use `~/.config/quickshell/minimal` as their working directory, and the shell explicitly loads `~/.config/quickshell/minimal/shell.qml`. Hyprland uses its normal `~/.config/hypr/hyprland.lua` and adjacent Lua modules. No Downloads, scratch build tree or terminal working directory is needed at runtime. After editing a reference service, copy it into `~/.config/systemd/user/`, run `systemctl --user daemon-reload`, and restart the affected service.
 
 For manual launching, first stop the managed service, then `qs -c minimal --no-duplicate --daemonize`. Stop that manual instance before starting the service again. QML edits auto-reload, but adding a new component can require a service restart. The service does not adopt a separately launched instance.
 

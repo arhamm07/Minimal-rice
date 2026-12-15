@@ -13,12 +13,20 @@ class PickerLockTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         lua = """
         local function action(c) return c end
-        hl = {dsp={exec_cmd=action, focus=action, window={cycle_next=action, move=action}}, bind=function(k,c)
-            if k == "SUPER + R" or k == "SUPER + H" or k == "SUPER + SHIFT + H" then
+        local dispatchers = setmetatable({}, {__index=function() return action end})
+        local seen = {}
+        hl = {dsp=setmetatable({window=dispatchers, workspace=dispatchers}, getmetatable(dispatchers)), bind=function(k,c)
+            local keys = {}
+            for key in k:lower():gmatch("[^ +]+") do table.insert(keys, key) end
+            table.sort(keys)
+            local chord = table.concat(keys, "+")
+            assert(not seen[chord], "Duplicate binding: " .. k)
+            seen[chord] = true
+            if k == "SUPER + Space" or k == "SUPER + H" or k == "SUPER + SHIFT + H" then
                 print(c)
             end
         end}
-        dofile("config/hypr/minimal-workflow.lua")
+        dofile("config/hypr/keybinds.lua")
         """
         bindings = subprocess.check_output(['lua', '-e', lua], cwd=root, text=True).splitlines()
         self.assertEqual(len(bindings), 3)

@@ -19,7 +19,8 @@ def apply(home=Path.home()):
     hypr = home / '.config/hypr/hyprland.lua'
     original = hypr.read_text()
     updated = original
-    if INCLUDE not in original:
+    modular = 'dofile(dir .. "settings.lua")' in original
+    if not modular and INCLUDE not in original:
         if any(updated.count(line) != 1 for line in REMOVED):
             raise RuntimeError('Unknown horizontal focus/split bindings. No files changed.')
         for line in REMOVED:
@@ -34,13 +35,14 @@ def apply(home=Path.home()):
     if kitty_include not in kitty_before.splitlines():
         kitty_after += '\n# Shared slate/sage palette.\n' + kitty_include + '\n'
     targets = {
-        home / '.config/hypr/minimal-scrolling.lua': (SOURCE / 'scrolling.lua').read_bytes(),
         home / '.config/hypr/hypridle.conf': (SOURCE / 'hypridle.conf').read_bytes(),
         home / '.local/bin/minimal-lock': (SOURCE / 'minimal-lock').read_bytes(),
         home / '.config/kitty/minimal-slate.conf': (SOURCE / 'kitty.conf').read_bytes(),
         kitty: kitty_after.encode(),
         hypr: updated.encode(),
     }
+    if not modular:
+        targets[home / '.config/hypr/minimal-scrolling.lua'] = (SOURCE / 'scrolling.lua').read_bytes()
     zshrc = home / '.zshrc'
     if zshrc.is_file():
         # Keep the managed Conda block untouched so it can prefix the new prompt.

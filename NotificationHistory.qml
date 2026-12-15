@@ -74,7 +74,7 @@ PanelWindow {
                     spacing: 6
                     Text {
                         width: parent.width
-                        text: card.modelData.app + " · " + Qt.formatDateTime(card.modelData.time, "hh:mm")
+                        text: card.modelData.app + " · " + Qt.formatDateTime(card.modelData.time, "h:mm AP")
                         textFormat: Text.PlainText
                         elide: Text.ElideRight
                         color: Theme.accent

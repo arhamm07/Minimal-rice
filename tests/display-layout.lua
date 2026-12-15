@@ -33,7 +33,7 @@ local function check(left, right)
         assert(workspaces[i].monitor.name == expected and workspaces[i].window == i)
     end
 end
-dofile("integration/display-layout.lua")
+dofile("config/hypr/monitors.lua")
 screens[panel] = {name=panel, enabled=true}
 for i=1,10 do workspaces[i]={visible=i==1, monitor=screens[panel], window=i} end
 events["hyprland.start"]()

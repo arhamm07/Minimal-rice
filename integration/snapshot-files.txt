@@ -7,11 +7,11 @@ gtk-3.0/settings.ini
 gtk-4.0/gtk.css
 gtk-4.0/settings.ini
 hypr/hypridle.conf
-hypr/hyprland.lua
 hypr/hyprlock.conf
-hypr/minimal-scrolling.lua
+hypr/keybinds.lua
 hypr/minimal-theme.lua
-hypr/minimal-workflow.lua
+hypr/monitors.lua
+hypr/settings.lua
 kitty/kitty.conf
 kitty/minimal-slate.conf
 qt5ct/colors/minimal-slate.conf
@@ -24,3 +24,4 @@ systemd/user/minimal-wallpaper.service
 uwsm/env
 xfce4/xfconf/xfce-perchannel-xml/thunar.xml
 zsh/minimal-prompt.zsh
+hypr/hyprland.lua

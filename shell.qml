@@ -82,7 +82,7 @@ ShellRoot {
             level: root.levelValue
         }
     }
-    readonly property string clockText: Qt.formatDateTime(clock.date, "ddd HH:mm")
+    readonly property string clockText: Qt.formatDateTime(clock.date, "ddd h:mm AP")
     readonly property var connectedDevices: Networking.devices.values.filter(d => d.connected)
     readonly property string networkText: {
         if (Networking.backend === NetworkBackendType.None) return "NET --";

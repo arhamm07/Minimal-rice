@@ -66,8 +66,8 @@ wait_for(ready)
 assert pid() > 0
 ipc('closePopup')
 assert not run('hyprctl', 'configerrors')
-desktop_config = (Path.home()/'.config/hypr/hyprland.lua').read_text()
-assert 'hl.bind("SUPER + W"' in desktop_config
+desktop_config = (Path.home()/'.config/hypr/keybinds.lua').read_text()
+assert 'hl.bind("SUPER + SHIFT + W"' in desktop_config
 assert 'qs ipc -c minimal call bar openPopup wallpaper' in desktop_config
 
 stable_pid = pid()

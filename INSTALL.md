@@ -4,7 +4,7 @@ The repository root is the live Quickshell configuration at `~/.config/quickshel
 
 ## Locations
 
-- Hyprland: `~/.config/hypr/hyprland.lua` and adjacent theme, scrolling, idle and lock files.
+- Hyprland: `~/.config/hypr/hyprland.lua` loads `monitors.lua`, `settings.lua`, `minimal-theme.lua` and `keybinds.lua`. Hypridle and Hyprlock read their own configuration files.
 - Quickshell: repository root, loaded by `~/.config/systemd/user/minimal-shell.service`.
 - Wallpaper: `~/Pictures/Wallpapers`, chosen image/mode in `~/.local/state/minimal-shell/wallpaper.json`.
 - Shell and wallpaper services: regular files in `~/.config/systemd/user`, enabled under `graphical-session.target`.
@@ -14,7 +14,7 @@ The repository root is the live Quickshell configuration at `~/.config/quickshel
 
 ## Recovery
 
-Use a normal user account. Install the runtime described in [RUNTIME.md](integration/RUNTIME.md) first. The service expects a specific user-local Quickshell build. Review the two display names, resolutions and scaling in `config/hypr/hyprland.lua` before installing on a different machine.
+Use a normal user account. Install the runtime described in [RUNTIME.md](integration/RUNTIME.md) first. The service expects a specific user-local Quickshell build. Review the two display names, resolutions and scaling in `config/hypr/monitors.lua` before installing on a different machine.
 
 For a fresh checkout only, when the destination does not exist, run
 ```sh

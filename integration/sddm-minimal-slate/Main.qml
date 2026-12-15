@@ -62,9 +62,9 @@ Rectangle {
         Text {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: Qt.formatTime(root.now, "HH:mm")
+            text: Qt.formatTime(root.now, "h:mm AP")
             color: "#add7c7"
-            font { family: root.mono; pixelSize: 66; weight: Font.Light }
+            font { family: root.mono; pixelSize: 58; weight: Font.Light }
         }
         Text {
             width: parent.width

@@ -1,9 +1,11 @@
+local external, laptop = "HDMI-A-1", "eDP-1"
+hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
+
 -- External display is the main origin on the left; laptop is on its right.
-hl.monitor({ output = "HDMI-A-1", mode = "1920x1080@60", position = "0x0", scale = 1 })
-hl.monitor({ output = "eDP-1", mode = "1920x1080@60", position = "1920x0", scale = 1.25 })
+hl.monitor({ output = external, mode = "1920x1080@60", position = "0x0", scale = 1 })
+hl.monitor({ output = laptop, mode = "1920x1080@60", position = "1920x0", scale = 1.25 })
 
 -- Keep workspace IDs stable across dock changes. Update rules only on a change.
-local external, laptop = "HDMI-A-1", "eDP-1"
 local lastLayout
 local function setWorkspaceRules(left, right)
     local layout = left .. ":" .. right

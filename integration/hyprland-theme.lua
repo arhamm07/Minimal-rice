@@ -1,10 +1,8 @@
--- Minimal Slate: static sage focus, no expensive decoration, brief motion.
--- Loaded instead of the stock LOOK AND FEEL/animation block.
 hl.config({
     general = {
         gaps_in = 4, gaps_out = 8, border_size = 2,
         col = { active_border = "rgba(add7c7ff)", inactive_border = "rgba(34434dff)" },
-        resize_on_border = false, allow_tearing = false, layout = "dwindle",
+        resize_on_border = false, allow_tearing = false,
     },
     decoration = {
         rounding = 10, rounding_power = 2,
@@ -12,6 +10,11 @@ hl.config({
         shadow = { enabled = false }, blur = { enabled = false },
     },
     animations = { enabled = true },
+    misc = {
+        disable_hyprland_logo = true,
+        disable_splash_rendering = true,
+        background_color = "rgba(151b21ff)",
+    },
 })
 hl.curve("minimalEase", { type = "bezier", points = { {0.2, 0.0}, {0.2, 1.0} } })
 -- Disabled by default: no inherited long motion or continuously rendered angles.
