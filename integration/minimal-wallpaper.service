@@ -9,6 +9,7 @@ StartLimitBurst=3
 
 [Service]
 Type=exec
+WorkingDirectory=%h/.config/quickshell/minimal
 ExecStart=/usr/bin/python3 %h/.config/quickshell/minimal/scripts/wallpaper.py serve
 Restart=on-failure
 RestartSec=3

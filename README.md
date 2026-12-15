@@ -80,11 +80,11 @@ qs ipc -c minimal call bar popupStatus
 qs ipc -c minimal call bar openPopup wallpaper
 qs ipc -c minimal call bar closePopup
 ```
-Both services are scoped to `graphical-session.target`. Bar recovery is limited to three starts per 60 seconds with a 3-second retry delay. Hyprland integration includes the Super+W wallpaper binding, the requested monitor/workspace mapping, and persistent appearance environment variables. The service files in `integration/` are linked under `~/.config/systemd/user/`.
+Both services are scoped to `graphical-session.target`. Bar recovery is limited to three starts per 60 seconds with a 3-second retry delay. Hyprland integration includes the Super+W wallpaper binding, the requested monitor/workspace mapping, and persistent appearance environment variables. The service files are regular files under `~/.config/systemd/user/`, with version-controlled reference copies in `integration/`. Enablement links point to those native unit files. Both services use `~/.config/quickshell/minimal` as their working directory, and the shell explicitly loads `~/.config/quickshell/minimal/shell.qml`. Hyprland uses its normal `~/.config/hypr/hyprland.lua` and adjacent theme/scrolling files. No Downloads, scratch build tree or terminal working directory is needed at runtime. After editing a reference service, copy it into `~/.config/systemd/user/`, run `systemctl --user daemon-reload`, and restart the affected service.
 
 For manual launching, first stop the managed service, then `qs -c minimal --no-duplicate --daemonize`. Stop that manual instance before starting the service again. QML edits auto-reload, but adding a new component can require a service restart. The service does not adopt a separately launched instance.
 
-After a display/session environment changes, verify `systemctl --user show-environment` before restarting services. The earlier interrupted session changed Wayland socket and required a bar restart with updated environment. The next boot brought up both bars, the notification service, Hypridle, the wallpaper service and native scrolling. Physical unplug/replug and suspend/resume are still untested.
+After a display/session environment changes, verify `systemctl --user show-environment` before restarting services. The earlier interrupted session changed Wayland socket and required a bar restart with updated environment. The next boot brought up both bars, the notification service, Hypridle, the wallpaper service and native scrolling. Physical monitor unplug/replug, suspend/resume and headset audio were subsequently reported working by the user. These are user-confirmed checks, not instrumented acceptance results.
 
 ## Tests and measured evidence
 ```sh
