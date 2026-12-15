@@ -1,0 +1,20 @@
+{
+  "passed": [
+    "real notification server ownership and truthful capabilities",
+    "one focused-monitor stack at y=48",
+    "finite expiry",
+    "in-place replacement and renewed timeout",
+    "persistent zero-timeout notification",
+    "client close",
+    "critical persistence with action rendering",
+    "dismiss",
+    "DND suppression and critical bypass",
+    "exact 32-message pressure cap",
+    "surface destruction"
+  ],
+  "limitations": [
+    "Action invocation/pointer traversal not covered by this script",
+    "Identical-content replacements have no change signal in the installed Quickshell API and do not reset timeout",
+    "Notification history and inline replies are intentionally not implemented"
+  ]
+}

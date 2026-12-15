@@ -1,0 +1,49 @@
+{
+  "passed": [
+    "native scrolling active",
+    "three real Kitty windows as equal-width columns",
+    "focus navigation pans tape",
+    "configured-width cycling",
+    "consume into column",
+    "expel to separate column",
+    "swap and center dispatches",
+    "layout-aware fullscreen toggle",
+    "clean compositor config"
+  ],
+  "initial_columns": [
+    {
+      "at": [
+        -938,
+        58
+      ],
+      "size": [
+        940,
+        1012
+      ]
+    },
+    {
+      "at": [
+        14,
+        58
+      ],
+      "size": [
+        940,
+        1012
+      ]
+    },
+    {
+      "at": [
+        966,
+        58
+      ],
+      "size": [
+        940,
+        1012
+      ]
+    }
+  ],
+  "limitations": [
+    "Keyboard binding presence checked separately, dispatches exercised directly",
+    "Touchpad scrolling gestures not added or tested"
+  ]
+}

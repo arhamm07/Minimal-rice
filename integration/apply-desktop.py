@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Back up and install desktop essentials. Does not reload, lock or restart sessions."""
+from datetime import datetime
+from pathlib import Path
+import json
+import shutil
+
+SOURCE = Path(__file__).resolve().parent
+INCLUDE = 'dofile(os.getenv("HOME") .. "/.config/hypr/minimal-scrolling.lua")'
+REMOVED = [
+    'hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))',
+    'hl.bind(mainMod .. " + right", hl.dsp.focus({ direction = "right" }))',
+    'hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))    -- dwindle only',
+]
+
+
+def apply(home=Path.home()):
+    hypr = home / '.config/hypr/hyprland.lua'
+    original = hypr.read_text()
+    updated = original
+    if INCLUDE not in original:
+        if any(updated.count(line) != 1 for line in REMOVED):
+            raise RuntimeError('Unknown horizontal focus/split bindings. No files changed.')
+        for line in REMOVED:
+            updated = updated.replace(line, '-- Replaced by minimal-scrolling.lua')
+        updated += '\n-- Native scrolling layout and its non-conflicting controls.\n' + INCLUDE + '\n'
+        updated += 'hl.bind("SUPER + L", hl.dsp.exec_cmd("$HOME/.local/bin/minimal-lock"))\n'
+    # Include the palette only, preserving any future personal Kitty options.
+    kitty = home / '.config/kitty/kitty.conf'
+    kitty_before = kitty.read_text() if kitty.exists() else ''
+    kitty_include = 'include minimal-slate.conf'
+    kitty_after = kitty_before
+    if kitty_include not in kitty_before.splitlines():
+        kitty_after += '\n# Shared slate/sage palette.\n' + kitty_include + '\n'
+    targets = {
+        home / '.config/hypr/minimal-scrolling.lua': (SOURCE / 'scrolling.lua').read_bytes(),
+        home / '.config/hypr/hypridle.conf': (SOURCE / 'hypridle.conf').read_bytes(),
+        home / '.local/bin/minimal-lock': (SOURCE / 'minimal-lock').read_bytes(),
+        home / '.config/kitty/minimal-slate.conf': (SOURCE / 'kitty.conf').read_bytes(),
+        kitty: kitty_after.encode(),
+        hypr: updated.encode(),
+    }
+    backup = home / ('minimal-desktop-backup-' + datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
+    backup.mkdir()
+    manifest = {}
+    for target in targets:
+        relative = str(target.relative_to(home))
+        manifest[relative] = target.exists()
+        if target.exists():
+            dest = backup / relative
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(target, dest)
+    (backup / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
+    for target, data in targets.items():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+    (home / '.local/bin/minimal-lock').chmod(0o755)
+    print(f'Applied scrolling, idle and terminal configuration. Backup: {backup}')
+    return backup
+
+
+if __name__ == '__main__':
+    apply()

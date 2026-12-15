@@ -1,0 +1,20 @@
+{
+  "passed": [
+    "installed source equality",
+    "one active enabled Hypridle",
+    "managed shell owns org.freedesktop.Notifications",
+    "active logind sleep delay inhibitor",
+    "600/900-second listeners parsed",
+    "lock-before-sleep mode",
+    "DPMS dispatcher construction only",
+    "error-free compositor config",
+    "native scrolling, half-width columns, single-column fill and no wrapping",
+    "unique scrolling/lock/monitor bindings",
+    "real Kitty slate/sage config parser",
+    "all unrelated Hyprland configuration preserved byte-for-byte"
+  ],
+  "limitations": [
+    "No real lock/unlock, suspend/resume or DPMS-off executed",
+    "No new CPU/RAM overhead benchmark claimed"
+  ]
+}

@@ -106,6 +106,16 @@ PanelWindow {
         anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
         spacing: 4
         BarButton {
+            icon: "\uf0f3"
+            text: bar.services.notificationService.doNotDisturb ? "DND"
+                : bar.services.notificationService.items.length > 0 ? String(bar.services.notificationService.items.length) : ""
+            selected: bar.services.notificationService.doNotDisturb
+            onClicked: button => {
+                if (button === Qt.RightButton) bar.services.notificationService.dismissAll();
+                else bar.services.notificationService.toggleDnd();
+            }
+        }
+        BarButton {
             icon: bar.services.networkText === "Wi-Fi" ? "\uf1eb" : bar.services.networkText === "LAN" ? "\uf0e8" : "\uf127"
             text: bar.services.networkText
             selected: bar.services.popupMode === "controls" && bar.services.popupScreen === bar.screen

@@ -10,7 +10,7 @@ The distribution package in `/usr/bin/` remains unchanged as a fallback. Explici
 ## Design and overhead
 - One process, one 32 logical-pixel floating bar per screen, inset 8 pixels from the top and sides with rounded corners. Window space reserves 48 pixels so tiled windows do not touch it. Tested at laptop scale 1.5 and external-display scale 1.
 - The body is opaque; only rounded corner cutouts use a transparent window surface. No blur or shadows. This trades full-surface opacity for the requested rounded shape, so it is not a claim of identical compositor cost to the previous rectangular bar.
-- Small clock, network, volume/mute, level-sensitive battery, wallpaper and power glyphs come from the existing JetBrainsMono Nerd Font. All 13 selected glyphs were verified present. No icon theme, images, new font package or icon subprocess was added.
+- Bar glyphs, including the notification bell, come from the existing JetBrainsMono Nerd Font. No icon theme, images, new font package or icon subprocess was added to the bar.
 - Shared static slate/sage palette in `Theme.js`, existing Noto Sans Mono font, consistent focus/hover states, compact workspace pills, thin dividers, flat controls, no shadows or blur.
 - No continuous animation, visualizer, theme generator, weather requests, background wallpaper scanning, or shell-command polling loops.
 - Shared native Hyprland IPC, PipeWire, UPower, Networking services, and one minute-precision clock. CPU/RAM use one shared five-second timer with native asynchronous reads of `/proc/stat` and `/proc/meminfo`, not subprocess polling. CPU is aggregate busy time since the previous sample (iowait treated as idle); RAM is `(MemTotal - MemAvailable)` in GiB, so reclaimable cache is not mislabeled as used. The first CPU percentage appears after five seconds.
@@ -22,6 +22,7 @@ The distribution package in `/usr/bin/` remains unchanged as a fallback. Explici
 |---|---|
 | Workspace pills | Activate an existing ordinary workspace on that monitor. Long names are truncated. |
 | Clock | Toggle calendar. Day and time update at minute precision. |
+| Bell | Toggle Do Not Disturb (critical notices still appear). Right-click to dismiss all. |
 | Network status | Toggle quick controls. Label shows Wi-Fi/LAN/offline, not a connectivity guarantee. |
 | Volume | Left-click mute, scroll for 5% volume steps capped at 100%, right-click quick controls. |
 | Battery | Percentage/AC, highlighted at 15% or below. Click quick controls. Hidden when absent. |
@@ -46,6 +47,14 @@ Fuzzel (**Super+R**) and Yazi (**Super+E**) now share the slate/sage palette. Hy
 Hyprlock has a static slate/sage clock, user and password layout without blur or animation. Fastfetch uses a compact text-only layout with sage keys and no ASCII logo. SDDM now uses our original **Minimal Slate** Qt6 theme: static colors, clock, username/password, session selector and confirmed power controls. The theme and selection override were installed with real administrator authorization. SDDM was **not** restarted, and PAM, login sessions and autologin were not modified. The new greeter appears at the next normal login.
 
 Details, limitations, reapplication and backup/rollback: [`integration/APPEARANCE.md`](integration/APPEARANCE.md).
+
+## Scrolling, notifications, idle and terminal
+
+Hyprland now uses native horizontal scrolling columns. Super+Left/Right focuses columns, Super+Shift+Left/Right reorders them, Super+Minus/Equal cycles widths, Super+J centers, Super+[/] stacks/unstacks, and Super+F toggles fullscreen. Existing workspace banks and launchers remain unchanged. Super+Alt+Left/Right moves focus between monitors.
+
+Native slate/sage notifications run inside this shell, with no extra notification daemon. Click the bell for DND, right-click to dismiss all. The stack unloads when empty. Hypridle is enabled: lock after 10 minutes, screen-off after 15, lock before sleep, no automatic suspend. Super+L and the power-menu Lock action share the same single-instance helper. Kitty has a matching static ANSI palette, reloadable with Ctrl+Shift+F5. Real lock/unlock and sleep/resume remain untested.
+
+Controls, exact behavior, acceptance evidence, limitations and rollback are in [`integration/DESKTOP.md`](integration/DESKTOP.md).
 
 ## Wallpaper picker
 1. Press **Super+W**.
@@ -73,7 +82,7 @@ Both services are scoped to `graphical-session.target`. Bar recovery is limited 
 
 For manual launching, first stop the managed service, then `qs -c minimal --no-duplicate --daemonize`. Stop that manual instance before starting the service again. QML edits auto-reload, but adding a new component can require a service restart. The service does not adopt a separately launched instance.
 
-After a display/session environment changes, verify `systemctl --user show-environment` before restarting services. The earlier interrupted session changed Wayland socket and required a bar restart with updated environment. Screen-removal code closes affected popups, but physical unplug/replug, fresh login and suspend/resume are still untested.
+After a display/session environment changes, verify `systemctl --user show-environment` before restarting services. The earlier interrupted session changed Wayland socket and required a bar restart with updated environment. The next boot brought up both bars, the notification service, Hypridle, the wallpaper service and native scrolling. Physical unplug/replug and suspend/resume are still untested.
 
 ## Tests and measured evidence
 ```sh
@@ -85,6 +94,10 @@ python3 tests/check_wallpaper_live.py
 python3 tests/check_final.py
 python3 tests/check_unified_theme.py
 python3 tests/check_app_themes.py
+python3 -m unittest discover -s tests -p 'test_*.py'
+python3 tests/check_desktop_live.py  # no lock, DPMS or suspend actions
+python3 tests/check_notifications.py  # generates transient notices, requires an empty stack
+python3 tests/check_scrolling.py  # temporarily focuses empty workspace 5
 /usr/lib/qt6/bin/qmllint -I "$HOME/.local/opt/quickshell-0.3.2-qt6.12.1/lib/qt6/qml" *.qml
 ```
 The Qt 6 linter exits successfully with incomplete plugin-metadata/dynamic-object warnings. `/usr/bin/qmllint` is an older tool on this machine; use the explicit Qt 6 path. Actual runtime loading and native integration tests are the acceptance checks, not a claim of warning-free lint.
@@ -98,7 +111,7 @@ The Qt 6 linter exits successfully with incomplete plugin-metadata/dynamic-objec
 `measurements/` preserves results from each milestone. CPU is percent of one logical core. RSS includes shared mappings; PSS apportions them. Some GPU allocations are excluded. Short live samples are not controlled benchmarks, maximums, or proof of long-term efficiency/leak freedom. New samples are not directly comparable with old ones if other applications/sharing changed.
 
 ## Remaining acceptance work
-Fresh login and suspend/resume; physical monitor hotplug; full outside-click and Tab/Enter input traversal; network/Bluetooth backend loss; actual output/brightness/profile changes and disruptive power actions. Test when safe for your current work. Rebuild the local runtime after Qt updates.
+Real lock/unlock, screen-off and suspend/resume; physical monitor hotplug; full outside-click and Tab/Enter input traversal; network/Bluetooth backend loss; actual output/brightness/profile changes and disruptive power actions. Test when safe for your current work. Rebuild the local runtime after Qt updates.
 
 ## Rollback
 ```sh
@@ -112,6 +125,6 @@ No images or personal files are removed. Original Hyprland config is backed up a
 Git milestones: `50e74b2` static foundation, `7ad37d5` essential widgets, `e6adca3` initial popups, `73caddd` managed startup, `1204456` Qt-matching runtime.
 
 ## Measured samples
-The latest six-popup stress regression (60 open/close cycles, then 30 seconds with popups closed) observed shell CPU at 0.300% of one core, 215.9 MiB PSS / 335.7 MiB RSS. Result: `measurements/popups.json`. This includes retained Qt/preview/GPU-side caches after stress, not a cold-start footprint, and does not prove a memory plateau.
+The latest six-popup stress regression (60 open/close cycles, then 30 seconds with popups closed) observed shell CPU at 0.300% of one core, 202.2 MiB PSS / 355.3 MiB RSS. Result: `measurements/popups.json`. This includes retained Qt/preview/GPU-side caches after stress, not a cold-start footprint, and does not prove a memory plateau.
 
 At the earlier wallpaper milestone, after popup tests and 65 seconds on 2 displays: shell 0.246% of one core, 155.6 MiB PSS / 286.6 MiB RSS. Static background: 0.000% of one core, 4.2 MiB PSS / 15.3 MiB RSS. Combined at that earlier milestone: 159.8 MiB PSS / 301.9 MiB RSS. These are short live observations, not guarantees or directly controlled before/after comparisons. Earlier results: `measurements/polished.json`.

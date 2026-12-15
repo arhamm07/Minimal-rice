@@ -1,0 +1,8 @@
+#!/bin/sh
+# One lock instance, shared by the shell, shortcut and idle/sleep requests.
+# Do not use --immediate-render or disable the session-lock safety mechanisms.
+if pgrep -u "$(id -u)" -x hyprlock >/dev/null; then
+    exit 0
+fi
+exec flock -n "${XDG_RUNTIME_DIR:?}/minimal-hyprlock.lock" \
+    hyprlock -c "$HOME/.config/hypr/hyprlock.conf"

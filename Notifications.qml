@@ -1,0 +1,188 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQml.Models
+import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
+import Quickshell.Wayland
+import Quickshell.Services.Notifications
+import "Theme.js" as Theme
+
+Scope {
+    id: notices
+    readonly property var items: server.trackedNotifications.values
+    property var targetScreen: Quickshell.screens[0] || null
+    property bool doNotDisturb: false
+    function toggleDnd(): bool {
+        doNotDisturb = !doNotDisturb;
+        return doNotDisturb;
+    }
+    NotificationServer {
+        id: server
+        keepOnReload: false
+        persistenceSupported: false
+        bodySupported: true
+        bodyMarkupSupported: false
+        bodyHyperlinksSupported: false
+        bodyImagesSupported: false
+        actionsSupported: true
+        actionIconsSupported: false
+        imageSupported: false
+        inlineReplySupported: false
+        onNotification: notification => {
+            notices.targetScreen = Quickshell.screens.find(s => Hyprland.monitorFor(s)?.focused)
+                || Quickshell.screens[0] || null;
+            if (notices.doNotDisturb && notification.urgency !== NotificationUrgency.Critical) {
+                notification.expire();
+                return;
+            }
+            notification.tracked = true;
+            // Bounded, in-memory only. No message bodies or history written to disk.
+            const current = server.trackedNotifications.values;
+            if (current.length >= 32) current[0].expire();
+        }
+    }
+    Connections {
+        target: Quickshell
+        function onScreensChanged(): void {
+            if (!Quickshell.screens.includes(notices.targetScreen))
+                notices.targetScreen = Quickshell.screens[0] || null;
+        }
+    }
+    function dismissAll(): void {
+        const copy = Array.from(items);
+        for (const notice of copy) notice.dismiss();
+    }
+    IpcHandler {
+        target: "notifications"
+        function status(): string {
+            return JSON.stringify({count: notices.items.length, visible: stack.active,
+                dnd: notices.doNotDisturb, ids: notices.items.map(n => n.id)});
+        }
+        function toggleDnd(): bool { return notices.toggleDnd(); }
+        function dismissAll(): void { notices.dismissAll(); }
+        function dismiss(id: int): bool {
+            const n = notices.items.find(n => n.id === id);
+            if (!n) return false;
+            n.dismiss(); return true;
+        }
+    }
+    // Timers exist only while notifications do, including off-screen cards.
+    Instantiator {
+        model: server.trackedNotifications
+        delegate: QtObject {
+            id: expiry
+            required property var modelData
+            function reset(): void {
+                timer.stop();
+                if (modelData.expireTimeout !== 0 && modelData.urgency !== NotificationUrgency.Critical)
+                    timer.start();
+            }
+            property Timer timer: Timer {
+                interval: expiry.modelData.expireTimeout > 0 ? expiry.modelData.expireTimeout : 6000
+                running: expiry.modelData.expireTimeout !== 0 && expiry.modelData.urgency !== NotificationUrgency.Critical
+                onTriggered: expiry.modelData.expire()
+            }
+            property Connections updates: Connections {
+                target: expiry.modelData
+                function onSummaryChanged(): void { expiry.reset(); }
+                function onBodyChanged(): void { expiry.reset(); }
+                function onExpireTimeoutChanged(): void { expiry.reset(); }
+                function onUrgencyChanged(): void { expiry.reset(); }
+            }
+        }
+    }
+    LazyLoader {
+        id: stack
+        active: notices.items.length > 0 && notices.targetScreen !== null
+        PanelWindow {
+            id: window
+            screen: notices.targetScreen
+            anchors { top: true; right: true }
+            margins { top: 48; right: 8 }
+            implicitWidth: Math.min(380, screen ? screen.width - 16 : 380)
+            implicitHeight: Math.min(cards.implicitHeight, screen ? Math.max(100, screen.height - 80) : 540)
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.namespace: "minimal-notifications"
+            WlrLayershell.layer: WlrLayer.Top
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            color: "transparent"
+            Flickable {
+                anchors.fill: parent
+                clip: true
+                contentHeight: cards.implicitHeight
+                boundsBehavior: Flickable.StopAtBounds
+                Column {
+                    id: cards
+                    width: parent.width
+                    spacing: 8
+                    Repeater {
+                        model: server.trackedNotifications
+                        delegate: Rectangle {
+                            id: card
+                            required property var modelData
+                            width: cards.width
+                            height: content.implicitHeight + 24
+                            color: Theme.background
+                            radius: 10
+                            border.width: 1
+                            border.color: modelData.urgency === NotificationUrgency.Critical ? Theme.warning : Theme.border
+                            Column {
+                                id: content
+                                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
+                                spacing: 8
+                                Row {
+                                    width: parent.width
+                                    Text {
+                                        width: parent.width - close.width - 8
+                                        text: card.modelData.appName || "Notification"
+                                        textFormat: Text.PlainText
+                                        elide: Text.ElideRight
+                                        color: Theme.accent
+                                        font { family: Theme.font; pixelSize: 11 }
+                                    }
+                                    FlatButton { id: close; text: "×"; padding: 2; onClicked: card.modelData.dismiss() }
+                                }
+                                Text {
+                                    width: parent.width
+                                    text: card.modelData.summary
+                                    textFormat: Text.PlainText
+                                    wrapMode: Text.Wrap
+                                    maximumLineCount: 3
+                                    elide: Text.ElideRight
+                                    color: Theme.text
+                                    font { family: Theme.font; pixelSize: 13; bold: true }
+                                }
+                                Text {
+                                    width: parent.width
+                                    visible: text !== ""
+                                    text: card.modelData.body
+                                    textFormat: Text.PlainText
+                                    wrapMode: Text.Wrap
+                                    maximumLineCount: 5
+                                    elide: Text.ElideRight
+                                    color: Theme.muted
+                                    font { family: Theme.font; pixelSize: 12 }
+                                }
+                                Flow {
+                                    width: parent.width
+                                    spacing: 6
+                                    visible: card.modelData.actions.length > 0
+                                    Repeater {
+                                        model: card.modelData.actions
+                                        delegate: FlatButton {
+                                            required property var modelData
+                                            text: modelData.text
+                                            width: Math.min(implicitWidth, content.width)
+                                            onClicked: modelData.invoke()
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

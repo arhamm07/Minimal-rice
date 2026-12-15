@@ -10,6 +10,8 @@ import Quickshell.Services.UPower
 
 ShellRoot {
     id: root
+    Notifications { id: notifications }
+    readonly property var notificationService: notifications
     SystemStats { id: stats }
     readonly property var systemStats: stats
 

@@ -50,7 +50,7 @@ ColumnLayout {
                 activeFocusOnTab:true
                 function activate():void {
                     if(modelData.name==="Lock") {
-                        Quickshell.execDetached(["hyprlock","-c",Quickshell.env("HOME")+"/.config/hypr/hyprlock.conf"]);menu.services.closePopup();
+                        Quickshell.execDetached([Quickshell.env("HOME")+"/.local/bin/minimal-lock"]);menu.services.closePopup();
                     } else menu.request(modelData.name);
                 }
                 Keys.onReturnPressed:activate()

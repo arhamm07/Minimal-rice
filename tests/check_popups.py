@@ -59,7 +59,8 @@ for mode in ['controls', 'wifi', 'bluetooth', 'calendar', 'power', 'wallpaper']:
     wait(lambda: len([l for l in layers() if l['h'] > 32]) == 1)
     details = state()['details']
     if mode == 'controls':
-        wait(lambda: not state()['details']['pendingBrightness'])
+        wait(lambda: not state()['details'].get('pendingBrightness', True))
+        details = state()['details']
         expected = int(run('brightnessctl', '-m').split(',')[3].rstrip('%'))
         assert state()['details']['brightness'] == expected
         assert details['outputs'] >= 1
