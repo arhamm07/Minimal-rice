@@ -13,6 +13,10 @@ Scope {
     readonly property var items: server.trackedNotifications.values
     property var targetScreen: Quickshell.screens[0] || null
     property bool doNotDisturb: false
+    readonly property bool fullscreenQuiet: Hyprland.focusedWorkspace?.hasFullscreen ?? false
+    readonly property bool quiet: doNotDisturb || fullscreenQuiet
+    readonly property var popupItems: quiet
+        ? items.filter(n => n.urgency === NotificationUrgency.Critical) : items
     property var history: []
     property bool historyOpen: false
     property var historyScreen: null
@@ -50,7 +54,7 @@ Scope {
             notices.remember(notification);
             notices.targetScreen = Quickshell.screens.find(s => Hyprland.monitorFor(s)?.focused)
                 || Quickshell.screens[0] || null;
-            if (notices.doNotDisturb && notification.urgency !== NotificationUrgency.Critical) {
+            if (notices.quiet && notification.urgency !== NotificationUrgency.Critical) {
                 notification.expire();
                 return;
             }
@@ -76,7 +80,7 @@ Scope {
         target: "notifications"
         function status(): string {
             return JSON.stringify({count: notices.items.length, visible: stack.active,
-                dnd: notices.doNotDisturb, ids: notices.items.map(n => n.id),
+                dnd: notices.doNotDisturb, fullscreenQuiet: notices.fullscreenQuiet, ids: notices.items.map(n => n.id),
                 historyCount: notices.history.length, historyVisible: historyPanel.active});
         }
         function toggleHistory(): void { notices.toggleHistory(); }
@@ -126,7 +130,7 @@ Scope {
     }
     LazyLoader {
         id: stack
-        active: notices.items.length > 0 && notices.targetScreen !== null
+        active: notices.popupItems.length > 0 && notices.targetScreen !== null
         PanelWindow {
             id: window
             screen: notices.targetScreen
@@ -149,7 +153,7 @@ Scope {
                     width: parent.width
                     spacing: 8
                     Repeater {
-                        model: server.trackedNotifications
+                        model: notices.popupItems
                         delegate: Rectangle {
                             id: card
                             required property var modelData

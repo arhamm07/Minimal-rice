@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,6 +19,27 @@ def sources():
         files['.config/' + name] = ROOT / 'config' / name
     files['.local/bin/minimal-lock'] = ROOT / 'integration/minimal-lock'
     return files
+
+
+def archive(home):
+    """Save installed snapshot files and the live shell, without following links."""
+    state = home / '.local/state/minimal-slate'
+    state.mkdir(parents=True, exist_ok=True)
+    shell = home / '.config/quickshell/minimal'
+    files = [home / rel for rel in sources()]
+    for pattern in ('*.qml', '*.js', 'scripts/*.py'):
+        files.extend(sorted(shell.glob(pattern)))
+    with tempfile.NamedTemporaryFile(dir=state, prefix='desktop-', suffix='.tar.gz',
+                                     delete=False) as out:
+        try:
+            with tarfile.open(fileobj=out, mode='w:gz') as tar:
+                for path in files:
+                    if path.is_symlink() or path.is_file():
+                        tar.add(path, arcname=str(path.relative_to(home)), recursive=False)
+        except BaseException:
+            Path(out.name).unlink(missing_ok=True)
+            raise
+    return Path(out.name)
 
 
 def fingerprint(path):
@@ -107,8 +129,11 @@ if __name__ == '__main__':
     group = parser.add_mutually_exclusive_group()
     group.add_argument('--apply', action='store_true')
     group.add_argument('--undo', type=Path, metavar='BACKUP')
+    group.add_argument('--backup', action='store_true', help='Archive live desktop files locally')
     args = parser.parse_args()
-    if args.undo:
+    if args.backup:
+        print(archive(Path.home()))
+    elif args.undo:
         undo(Path.home(), args.undo)
     else:
         restore(Path.home(), args.apply)

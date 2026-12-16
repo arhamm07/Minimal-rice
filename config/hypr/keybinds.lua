@@ -33,6 +33,8 @@ hl.bind("SUPER + down", hl.dsp.focus({ direction = "down" }))
 hl.bind("SUPER + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
+hl.bind("SUPER + Tab", hl.dsp.focus({ workspace = "previous" }))
+
 -- Workspaces 1–10. Shift moves the focused window, 0 selects workspace 10.
 for id = 1, 10 do
     local key = id % 10

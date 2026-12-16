@@ -41,7 +41,7 @@ The distribution package in `/usr/bin/` remains unchanged as a fallback. Explici
 - Bar glyphs, including the notification bell, come from the existing JetBrainsMono Nerd Font. No icon theme, images, new font package or icon subprocess was added to the bar.
 - Shared static slate/sage palette in `Theme.js`, existing JetBrainsMono Nerd Font, consistent focus/hover states, compact workspace pills, thin dividers, flat controls, no shadows or blur.
 - No continuous animation, visualizer, theme generator, weather requests, background wallpaper scanning, or shell-command polling loops.
-- Shared native Hyprland IPC, PipeWire, UPower, Networking services, and one minute-precision clock. CPU/RAM use one shared five-second timer with native asynchronous reads of `/proc/stat` and `/proc/meminfo`, not subprocess polling. CPU is aggregate busy time since the previous sample (iowait treated as idle); RAM is `(MemTotal - MemAvailable)` in GiB, so reclaimable cache is not mislabeled as used. The first CPU percentage appears after five seconds.
+- Shared native Hyprland IPC, PipeWire, UPower, Networking services, and one minute-precision clock. CPU/RAM use one shared timer (5 seconds on AC, 15 seconds on battery after the first CPU reading) with native asynchronous reads of `/proc/stat` and `/proc/meminfo`, not subprocess polling. CPU is aggregate busy time since the previous sample (iowait treated as idle); RAM is `(MemTotal - MemAvailable)` in GiB, so reclaimable cache is not mislabeled as used. The first CPU percentage appears after five seconds.
 - One root-owned LazyLoader creates only the active popup. Closing destroys the contents and compositor surface. Qt libraries, allocator and GPU caches can retain memory afterward, so this is not a guarantee that RSS returns to cold-start levels.
 - A chosen wallpaper uses one static `swaybg` process. The short-lived Python helper execs swaybg, leaving no resident Python wrapper. Both shell and wallpaper overhead must be counted.
 
@@ -78,9 +78,9 @@ Details, limitations, reapplication and backup/rollback: [`integration/APPEARANC
 
 ## Scrolling, notifications, idle and terminal
 
-Hyprland now uses native horizontal scrolling columns. Super+Left/Right focuses columns, and Super+F toggles fullscreen. Existing workspace banks and launchers remain unchanged. Super+Alt+Left/Right moves focus between monitors. HDMI and laptop displays split workspaces 1–5 and 6–10. A single active display gets all ten.
+Hyprland now uses native horizontal scrolling columns. Super+Left/Right focuses columns, and Super+F toggles fullscreen. Super+Tab returns to the previous workspace. New tiled WordCraft and PdfCraft windows open on workspace 3 and OBS on 5. Edit these rules in `~/.config/hypr/settings.lua`. Super+Alt+Left/Right moves focus between monitors. HDMI and laptop displays split workspaces 1–5 and 6–10. A single active display gets all ten.
 
-Native slate/sage notifications run inside this shell, with no extra notification daemon. Click the bell for DND, right-click to dismiss all. The stack unloads when empty. Hypridle is enabled: lock after 10 minutes, screen-off after 15, lock before sleep, no automatic suspend. Super+L and the power-menu Lock action share the same single-instance helper. Real lock/unlock passed on both displays on December 15, 2026. Sleep/resume remains untested.
+Native slate/sage notifications run inside this shell, with no extra notification daemon. Fullscreen on the focused workspace silences ordinary popups automatically. Critical alerts still appear and manual DND stays independent. Click the bell for DND, right-click to dismiss all. The stack unloads when empty. Hypridle is enabled: lock after 10 minutes, screen-off after 15, lock before sleep, no automatic suspend. Super+L and the power-menu Lock action share the same single-instance helper. Real lock/unlock passed on both displays on December 15, 2026. Sleep/resume remains untested.
 
 Open a new Kitty with **Super+Enter** for the matching palette and native Zsh prompt. The prompt shows a short sage path and adds the last exit code in rose if a command fails. Ctrl+Shift+F5 reloads Kitty colors only.
 

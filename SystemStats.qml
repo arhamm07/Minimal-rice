@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.UPower
 
 Scope {
     id: stats
@@ -54,7 +55,7 @@ Scope {
     }
     // One shared low-frequency timer for all monitors. No child processes.
     Timer {
-        interval: 5000
+        interval: UPower.onBattery && stats.samples > 1 ? 15000 : 5000
         repeat: true
         running: true
         onTriggered: { cpu.reload(); memory.reload(); }

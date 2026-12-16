@@ -1,5 +1,6 @@
 import importlib.util
 from pathlib import Path
+import tarfile
 import tempfile
 import unittest
 
@@ -47,6 +48,23 @@ class RestoreTests(unittest.TestCase):
                 restore.undo(home, backup)
             self.assertEqual(file.read_text(), 'my edits')
             self.assertTrue((home/'.config/fuzzel/fuzzel.ini').exists())
+
+    def test_local_archive(self):
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder)
+            keys = home/'.config/hypr/keybinds.lua'
+            keys.parent.mkdir(parents=True)
+            keys.write_text('custom shortcuts')
+            shell = home/'.config/quickshell/minimal'
+            shell.mkdir(parents=True)
+            (shell/'shell.qml').write_text('shell')
+            (shell/'unrelated.txt').write_text('ignore')
+            archive = restore.archive(home)
+            self.assertEqual(archive.stat().st_mode & 0o077, 0)
+            with tarfile.open(archive) as tar:
+                self.assertEqual(set(tar.getnames()), {
+                    '.config/hypr/keybinds.lua', '.config/quickshell/minimal/shell.qml'})
+                self.assertEqual(tar.extractfile('.config/hypr/keybinds.lua').read(), b'custom shortcuts')
 
     def test_snapshot_inventory(self):
         self.assertEqual(set(restore.sources().values()),

@@ -47,3 +47,15 @@ hl.window_rule({
     move = "20 monitor_h-120",
     float = true,
 })
+
+-- Keep document editors together and OBS separate. Leave dialogs with their parent.
+hl.window_rule({
+    name = "document-workspace",
+    match = { class = "^ai[.]storyteller[.](wordcraft|pdfcraft)$", float = false },
+    workspace = "3",
+})
+hl.window_rule({
+    name = "recording-workspace",
+    match = { class = "^(obs|com[.]obsproject[.]Studio)$", float = false },
+    workspace = "5",
+})

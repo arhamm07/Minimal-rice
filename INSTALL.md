@@ -58,3 +58,16 @@ hyprctl reload config-only
 Clipboard history is opt-in. Review [privacy limits and controls](integration/WORKFLOW.md) before enabling it with `systemctl --user enable --now minimal-clipboard.service`.
 
 The snapshot excludes clipboard contents, screenshots, wallpaper choices, credentials, shell history, network profiles, runtime binaries and system-level changes. SDDM and boot settings are outside the restore operation.
+
+## Local backup
+
+From the repository, run `python3 scripts/restore.py --backup` to save the installed snapshot files, live shell QML, JavaScript and Python helpers in a private archive under `~/.local/state/minimal-slate/`. Keep local backups out of Git. Inspect and extract into a temporary directory before copying back selected files.
+
+```sh
+backup=$(python3 scripts/restore.py --backup)
+preview=$(mktemp -d)
+tar -xzf "$backup" -C "$preview"
+printf '%s\n' "$preview"
+```
+
+Running `python3 scripts/restore.py` alone previews differences from the repository snapshot. The `--undo` option takes a restore transaction directory, not a tar archive.
