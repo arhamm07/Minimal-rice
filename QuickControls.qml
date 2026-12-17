@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
 import Quickshell.Bluetooth
@@ -155,7 +156,7 @@ ColumnLayout {
         spacing: 4
         Heading {
             glyph: "\uf185"
-            title: "Brightness"
+            title: externalScreens.count ? "Laptop brightness" : "Brightness"
             detail: controls.brightness < 0 ? "Unavailable" : Math.round(light.value) + "%"
         }
         FlatSlider {
@@ -178,6 +179,79 @@ ColumnLayout {
             wrapMode: Text.Wrap
             color: Theme.warning
             font { family: Theme.font; pixelSize: Theme.fontSize }
+        }
+    }
+
+    Repeater {
+        id: externalScreens
+        model: Quickshell.screens.map(s => s.name).filter(name => /^(HDMI-A|DP|DVI-[DI])-/.test(name))
+        delegate: ColumnLayout {
+            id: monitor
+            required property string modelData
+            property int percent: -1
+            property int maximum: 0
+            property string error: ""
+            Layout.fillWidth: true
+            spacing: 4
+
+            function request(level: int): void {
+                if (ddc.running) return;
+                error = "";
+                const args = ["python3", Quickshell.env("HOME") + "/.config/quickshell/minimal/scripts/monitor_brightness.py", modelData];
+                if (level >= 0) args.push(String(level), String(maximum));
+                ddc.command = args;
+                ddc.running = true;
+            }
+            Component.onCompleted: request(-1)
+            Process {
+                id: ddc
+                stdout: StdioCollector {
+                    onStreamFinished: {
+                        try {
+                            const result = JSON.parse(text);
+                            if (result.error) { monitor.error = result.error; return; }
+                            monitor.maximum = result.maximum;
+                            monitor.percent = result.percent;
+                            externalLight.value = result.percent;
+                        } catch (e) { monitor.error = "Monitor unavailable"; }
+                    }
+                }
+                onExited: code => { if (code !== 0) monitor.error = "Monitor unavailable"; }
+            }
+            Divider { Layout.bottomMargin: 6 }
+            RowLayout {
+                Layout.fillWidth: true
+                Heading {
+                    glyph: "\uf108"
+                    title: "Monitor · " + monitor.modelData
+                    detail: monitor.error ? "" : monitor.percent < 0 ? "Reading…" : Math.round(externalLight.value) + "%"
+                }
+                FlatButton {
+                    visible: monitor.error !== ""
+                    text: "Retry"
+                    onClicked: monitor.request(-1)
+                }
+            }
+            FlatSlider {
+                id: externalLight
+                Layout.fillWidth: true
+                Accessible.name: "External brightness " + monitor.modelData
+                from: 0; to: 100; stepSize: 1
+                enabled: monitor.percent >= 0 && !ddc.running && monitor.error === ""
+                visible: monitor.error === ""
+                onPressedChanged: if (!pressed && enabled && value !== monitor.percent)
+                    monitor.request(Math.round(value))
+                onMoved: if (!pressed && enabled && !monitor.error && value !== monitor.percent)
+                    monitor.request(Math.round(value))
+            }
+            Text {
+                Layout.fillWidth: true
+                text: monitor.error
+                visible: text !== ""
+                color: Theme.warning
+                wrapMode: Text.Wrap
+                font { family: Theme.font; pixelSize: Theme.fontSize }
+            }
         }
     }
 
