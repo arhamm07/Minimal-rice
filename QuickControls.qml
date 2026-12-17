@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
 import Quickshell.Bluetooth
@@ -19,14 +18,64 @@ ColumnLayout {
     readonly property var diagnostics: ({brightness: brightness, outputs: outputs.count,
         bluetoothAvailable: !!adapter, profile: PowerProfiles.profile,
         pendingBrightness: readBrightness.running || setBrightness.running})
-    spacing: 8
+    spacing: 10
 
-    component Caption: Text {
-        color: Theme.text
-        font { family: Theme.font; pixelSize: Theme.fontSize }
-        wrapMode: Text.Wrap
+    component Divider: Rectangle {
         Layout.fillWidth: true
+        implicitHeight: 1
+        color: Theme.border
     }
+    component Heading: RowLayout {
+        required property string glyph
+        required property string title
+        property string detail: ""
+        id: heading
+        Layout.fillWidth: true
+        spacing: 8
+        Text {
+            Layout.preferredWidth: 18
+            horizontalAlignment: Text.AlignHCenter
+            text: heading.glyph
+            color: Theme.accent
+            font { family: Theme.iconFont; pixelSize: Theme.iconSize }
+        }
+        Text {
+            text: heading.title
+            color: Theme.text
+            font { family: Theme.font; pixelSize: Theme.labelSize }
+        }
+        Text {
+            Layout.fillWidth: true
+            Layout.preferredWidth: 0
+            text: heading.detail
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+            color: Theme.muted
+            font { family: Theme.font; pixelSize: Theme.smallSize }
+        }
+    }
+    component Toggle: Switch {
+        id: toggle
+        padding: 0
+        implicitWidth: 40
+        implicitHeight: 30
+        focusPolicy: Qt.StrongFocus
+        hoverEnabled: true
+        indicator: Rectangle {
+            anchors.centerIn: parent
+            width: 36; height: 18; radius: 9
+            color: toggle.checked ? Theme.accent : Theme.border
+            opacity: toggle.enabled ? 1 : 0.45
+            border.color: toggle.activeFocus || toggle.hovered ? Theme.text : "transparent"
+            Rectangle {
+                x: toggle.checked ? 21 : 3
+                y: 3
+                width: 12; height: 12; radius: 6
+                color: toggle.checked ? Theme.background : Theme.text
+            }
+        }
+    }
+
     // These short-lived processes exist only while controls are open.
     Process {
         id: readBrightness
@@ -57,101 +106,137 @@ ColumnLayout {
     }
     function applyBrightness(value: real): void {
         if (setBrightness.running) return;
+        controls.message = "";
         setBrightness.command = ["brightnessctl", "-m", "set", Math.round(value) + "%"];
         setBrightness.running = true;
     }
-    function launch(command: var): void {
-        Quickshell.execDetached(command);
-        services.closePopup();
-    }
 
-    Caption { text: "Volume  " + controls.services.volumeText.replace("VOL ", "").replace("MUTE", "Muted") }
-    RowLayout {
+    ColumnLayout {
         Layout.fillWidth: true
-        FlatButton { text: controls.services.audio && controls.services.audio.muted ? "Unmute" : "Mute"; enabled: !!controls.services.audio; onClicked: controls.services.toggleMute() }
+        spacing: 4
+        RowLayout {
+            Layout.fillWidth: true
+            Heading {
+                glyph: "\uf028"
+                title: "Volume"
+                detail: controls.services.volumeText.replace("VOL ", "").replace("MUTE", "Muted")
+            }
+            FlatButton {
+                text: controls.services.audio && controls.services.audio.muted ? "Unmute" : "Mute"
+                enabled: !!controls.services.audio
+                onClicked: controls.services.toggleMute()
+            }
+        }
         FlatSlider {
             Layout.fillWidth: true
+            Accessible.name: "Volume"
             enabled: !!controls.services.audio
             from: 0; to: 1; stepSize: 0.01
             value: controls.services.audio ? controls.services.audio.volume : 0
             onMoved: if (controls.services.audio) controls.services.audio.volume = value
         }
-    }
-    FlatComboBox {
-        id: outputs
-        Layout.fillWidth: true
-        model: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
-        textRole: "description"
-        currentIndex: model.findIndex(n => n === controls.services.sink)
-        onActivated: index => { Pipewire.preferredDefaultAudioSink = model[index]; }
-        font { family: Theme.font; pixelSize: Theme.fontSize }
-    }
-
-    Caption { text: controls.brightness < 0 ? "Brightness unavailable" : "Brightness  " + controls.brightness + "%" }
-    FlatSlider {
-        Layout.fillWidth: true
-        enabled: controls.brightness >= 0
-        from: 5; to: 100; stepSize: 1
-        value: controls.brightness < 0 ? 5 : controls.brightness
-        onPressedChanged: if (!pressed && enabled) controls.applyBrightness(value)
-        Keys.onReleased: event => {
-            if ([Qt.Key_Left, Qt.Key_Right, Qt.Key_Home, Qt.Key_End].includes(event.key))
-                controls.applyBrightness(value);
+        FlatComboBox {
+            id: outputs
+            Layout.fillWidth: true
+            Layout.preferredWidth: 0
+            Accessible.name: "Audio output"
+            model: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
+            textRole: "description"
+            displayText: controls.services.sink?.description || (count ? "Select output" : "No audio output")
+            enabled: count > 0
+            currentIndex: model.findIndex(n => n === controls.services.sink)
+            onActivated: index => { Pipewire.preferredDefaultAudioSink = model[index]; }
         }
     }
 
+    Divider {}
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 4
+        Heading {
+            glyph: "\uf185"
+            title: "Brightness"
+            detail: controls.brightness < 0 ? "Unavailable" : Math.round(light.value) + "%"
+        }
+        FlatSlider {
+            id: light
+            Layout.fillWidth: true
+            Accessible.name: "Brightness"
+            enabled: controls.brightness >= 0
+            from: 5; to: 100; stepSize: 1
+            value: controls.brightness < 0 ? 5 : controls.brightness
+            onPressedChanged: if (!pressed && enabled) controls.applyBrightness(value)
+            Keys.onReleased: event => {
+                if ([Qt.Key_Left, Qt.Key_Right, Qt.Key_Home, Qt.Key_End].includes(event.key))
+                    controls.applyBrightness(value);
+            }
+        }
+        Text {
+            Layout.fillWidth: true
+            text: controls.message
+            visible: text !== ""
+            wrapMode: Text.Wrap
+            color: Theme.warning
+            font { family: Theme.font; pixelSize: Theme.fontSize }
+        }
+    }
+
+    Divider {}
     RowLayout {
         Layout.fillWidth: true
-        FlatButton {
-            text: Networking.wifiEnabled ? "Wi-Fi on" : "Wi-Fi off"
-            enabled: Networking.wifiHardwareEnabled
-            onClicked: Networking.wifiEnabled = !Networking.wifiEnabled
-        }
+        Heading { glyph: "\uf1eb"; title: "Wi-Fi" }
         FlatButton { text: "Networks"; onClicked: controls.services.openPopup("wifi", controls.services.popupScreen) }
+        Toggle {
+            Accessible.name: "Wi-Fi"
+            enabled: Networking.wifiHardwareEnabled
+            checked: Networking.wifiEnabled
+            onToggled: Networking.wifiEnabled = checked
+        }
     }
 
-
+    Divider {}
     RowLayout {
-        FlatButton {
-            text: !controls.adapter ? "No Bluetooth" : controls.adapter.enabled ? "Bluetooth on" : "Bluetooth off"
-            enabled: !!controls.adapter
-            onClicked: controls.adapter.enabled = !controls.adapter.enabled
+        Layout.fillWidth: true
+        Heading {
+            glyph: "\uf293"
+            title: "Bluetooth"
+            detail: controls.adapter ? controls.adapter.devices.values.filter(d => d.connected).map(d => d.name).join(", ") : "Unavailable"
         }
         FlatButton { text: "Devices"; onClicked: controls.services.openPopup("bluetooth", controls.services.popupScreen) }
-    }
-    Caption {
-        visible: text !== ""
-        color: Theme.muted
-        text: {
-            if (!controls.adapter) return "";
-            const connected = controls.adapter.devices.values.filter(d => d.connected);
-            return connected.length ? connected.map(d => d.name).join(", ") : "";
+        Toggle {
+            Accessible.name: "Bluetooth"
+            enabled: !!controls.adapter
+            checked: !!controls.adapter && controls.adapter.enabled
+            onToggled: if (controls.adapter) controls.adapter.enabled = checked
         }
     }
 
+    Divider {}
     RowLayout {
         Layout.fillWidth: true
-        FlatButton {
-            id: caffeine
-            text: checked ? "Caffeine on" : "Caffeine off"
-            checkable: true
+        Heading {
+            glyph: "\uf0f4"
+            title: "Caffeine"
+            detail: controls.services.caffeineEnabled ? "Screen awake · Auto-lock paused" : "Keep screen awake"
+        }
+        Toggle {
+            Accessible.name: "Caffeine"
+            Accessible.description: "Keep the screen awake and pause automatic idle locking"
             checked: controls.services.caffeineEnabled
             onToggled: controls.services.caffeineEnabled = checked
-            Accessible.description: "Keep the screen awake and pause automatic idle locking"
-        }
-        Caption {
-            text: caffeine.checked ? "Screen awake · Auto-lock paused" : "Keep screen awake"
-            color: caffeine.checked ? Theme.accent : Theme.muted
         }
     }
 
-    Caption { text: "Power profile" }
-    FlatComboBox {
+    Divider {}
+    RowLayout {
         Layout.fillWidth: true
-        model: PowerProfiles.hasPerformanceProfile ? ["Power saver", "Balanced", "Performance"] : ["Power saver", "Balanced"]
-        currentIndex: PowerProfiles.profile === PowerProfile.PowerSaver ? 0 : PowerProfiles.profile === PowerProfile.Performance ? 2 : 1
-        onActivated: index => { PowerProfiles.profile = index === 0 ? PowerProfile.PowerSaver : index === 2 ? PowerProfile.Performance : PowerProfile.Balanced; }
-        font { family: Theme.font; pixelSize: Theme.fontSize }
+        Heading { glyph: "\uf0e7"; title: "Power profile" }
+        FlatComboBox {
+            Layout.preferredWidth: 158
+            Accessible.name: "Power profile"
+            model: PowerProfiles.hasPerformanceProfile ? ["Power saver", "Balanced", "Performance"] : ["Power saver", "Balanced"]
+            currentIndex: PowerProfiles.profile === PowerProfile.PowerSaver ? 0 : PowerProfiles.profile === PowerProfile.Performance ? 2 : 1
+            onActivated: index => { PowerProfiles.profile = index === 0 ? PowerProfile.PowerSaver : index === 2 ? PowerProfile.Performance : PowerProfile.Balanced; }
+        }
     }
-    Caption { text: controls.message; visible: text !== ""; color: Theme.warning }
 }
