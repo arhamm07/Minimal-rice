@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Wayland
 import "Theme.js" as Theme
 
 PanelWindow {
@@ -21,6 +22,12 @@ PanelWindow {
         color: Theme.background
         border.width: 1
         border.color: Theme.border
+    }
+
+    // Keep the inhibitor on a persistent surface when the controls close.
+    IdleInhibitor {
+        window: bar
+        enabled: bar.services.caffeineEnabled
     }
 
     FontMetrics {
@@ -115,6 +122,15 @@ PanelWindow {
     Row {
         anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
         spacing: 4
+        BarButton {
+            visible: bar.services.caffeineEnabled
+            icon: "\uf0f4"
+            selected: true
+            Accessible.name: "Caffeine on. Click to resume idle locking and screen timeout."
+            onClicked: button => {
+                if (button === Qt.LeftButton) bar.services.caffeineEnabled = false;
+            }
+        }
         BarButton {
             icon: "\uf0f3"
             text: bar.services.notificationService.doNotDisturb ? "DND"

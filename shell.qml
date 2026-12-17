@@ -15,6 +15,8 @@ ShellRoot {
     SystemStats { id: stats }
     readonly property var systemStats: stats
 
+    // Shared across monitors, reset on shell restart.
+    property bool caffeineEnabled: false
     property string popupMode: ""
     property var popupScreen: null
     readonly property bool popupLoaded: popup.active
@@ -140,6 +142,7 @@ ShellRoot {
         function activateWorkspace(id: int): bool { return root.activateWorkspace(id); }
         function status(): string {
             return JSON.stringify({
+                caffeineEnabled: root.caffeineEnabled,
                 clock: root.clockText,
                 clockPrecision: clock.precision,
                 cpuPercent: stats.cpuPercent,

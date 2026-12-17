@@ -129,6 +129,22 @@ ColumnLayout {
         }
     }
 
+    RowLayout {
+        Layout.fillWidth: true
+        FlatButton {
+            id: caffeine
+            text: checked ? "Caffeine on" : "Caffeine off"
+            checkable: true
+            checked: controls.services.caffeineEnabled
+            onToggled: controls.services.caffeineEnabled = checked
+            Accessible.description: "Keep the screen awake and pause automatic idle locking"
+        }
+        Caption {
+            text: caffeine.checked ? "Screen awake · Auto-lock paused" : "Keep screen awake"
+            color: caffeine.checked ? Theme.accent : Theme.muted
+        }
+    }
+
     Caption { text: "Power profile" }
     FlatComboBox {
         Layout.fillWidth: true

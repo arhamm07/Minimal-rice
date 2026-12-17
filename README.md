@@ -50,6 +50,7 @@ The distribution package in `/usr/bin/` remains unchanged as a fallback. Explici
 |---|---|
 | Workspace pills | Activate an existing ordinary workspace on that monitor. Long names are truncated. |
 | Clock | Toggle calendar. Day and time update at minute precision. |
+| Coffee cup | Appears on every monitor while Caffeine is on. Click to turn it off and resume idle timers. |
 | Bell | Toggle Do Not Disturb (critical notices still appear). Right-click to dismiss all. |
 | Network status | Toggle quick controls. Label shows Wi-Fi/LAN/offline, not a connectivity guarantee. |
 | Volume | Left-click mute, scroll for 5% volume steps capped at 100%, right-click quick controls. |
@@ -61,6 +62,9 @@ The distribution package in `/usr/bin/` remains unchanged as a fallback. Explici
 Escape, Close, and outside-click focus handling dismiss popups. Real Escape delivery has been tested on all six popup types. Tab navigation is available in Qt controls; full manual pointer/keyboard traversal remains an acceptance item.
 
 ## Quick controls and calendar
+
+**Caffeine** sits above Power profile. Turn it on to keep the screen awake and pause Hypridle’s automatic lock and display-off timers. Super+L still locks manually. The switch stays on across popup closes and monitor changes until switched off or Quickshell restarts. Each bar uses a native Wayland idle inhibitor, with no extra process or polling.
+
 Audio volume/mute/output, laptop brightness, Wi-Fi/Bluetooth toggles and available power profiles. Brightness reads once on opening and after writes, not continuously. Reopen after external brightness-key changes to refresh the displayed value. **Networks... opens the native Wi-Fi popup**, not a terminal or external network manager. Saved networks appear first, with connection state, signal and security. Opening never scans. Refresh explicitly enables a bounded 15-second scan, stopped on close only if this widget started it. Saved/open networks connect directly; new WPA-PSK networks use a masked password field. Passwords are cleared from the UI after submission or close, and never logged or persisted by this shell. NetworkManager owns saved profiles and secrets. Disconnect requires a separate confirmation. Enterprise/unsupported security is left to the existing `nm-connection-editor` through Advanced setup. Native signals update the list without command polling. **Devices... now opens a native Bluetooth device popup**, not Blueman Manager. It lists saved/nearby devices with connection state and battery when reported. Use Connect/Disconnect for saved devices, Pair for new devices, and Scan nearby for a bounded 20-second discovery session. Opening alone never scans. Closing stops only discovery started by this widget; no Bluetooth commands run continuously. Native state updates use BlueZ via Quickshell.
 
 PIN/passkey requests still use the existing Blueman authentication agent, which must remain running. Its prompt can dismiss the popup through focus handling without canceling BlueZ pairing. After approving a prompt, reopen Devices and click Connect if needed. New-device pairing and actual headset connection remain manual acceptance items. Requests have a 30-second UI timeout, with cancellation for pairing; this is not an automatic disconnection of already-connected devices. No forgetting/unpairing or auto-trust is performed. The bar does not enable Wi-Fi scanning.
