@@ -63,7 +63,10 @@ class AppThemeTests(unittest.TestCase):
         self.assertNotIn('style = "loop"', lua)
         self.assertIn('shadow = { enabled = false }', lua)
         self.assertIn('blur = { enabled = false }', lua)
-        self.assertIn('popin 98%', lua)
+        self.assertIn('animation = "popin 91%"', lua)
+        self.assertIn('style = "slidefade 14%"', lua)
+        self.assertEqual(lua, (ROOT/'config/hypr/minimal-theme.lua').read_text())
+        self.assertIn('WlrLayershell.namespace: "minimal-popup"', (ROOT/'PopupPanel.qml').read_text())
 
 
 if __name__ == '__main__':

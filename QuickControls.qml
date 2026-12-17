@@ -202,21 +202,33 @@ ColumnLayout {
                 ddc.command = args;
                 ddc.running = true;
             }
-            Component.onCompleted: request(-1)
+            Component.onCompleted: {
+                percent = controls.services.monitorBrightness[modelData] ?? -1;
+                if (percent >= 0) externalLight.value = percent;
+                request(-1);
+            }
+            function acceptResult(result: var): void {
+                if (result.error) {
+                    delete controls.services.monitorBrightness[modelData];
+                    percent = -1;
+                    error = result.error;
+                    return;
+                }
+                maximum = result.maximum;
+                percent = result.percent;
+                externalLight.value = percent;
+                controls.services.monitorBrightness[modelData] = percent;
+            }
             Process {
                 id: ddc
                 stdout: StdioCollector {
                     onStreamFinished: {
                         try {
-                            const result = JSON.parse(text);
-                            if (result.error) { monitor.error = result.error; return; }
-                            monitor.maximum = result.maximum;
-                            monitor.percent = result.percent;
-                            externalLight.value = result.percent;
-                        } catch (e) { monitor.error = "Monitor unavailable"; }
+                            monitor.acceptResult(JSON.parse(text));
+                        } catch (e) { monitor.acceptResult({error: "Monitor unavailable"}); }
                     }
                 }
-                onExited: code => { if (code !== 0) monitor.error = "Monitor unavailable"; }
+                onExited: code => { if (code !== 0) monitor.acceptResult({error: "Monitor unavailable"}); }
             }
             Divider { Layout.bottomMargin: 6 }
             RowLayout {
@@ -237,7 +249,9 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Accessible.name: "External brightness " + monitor.modelData
                 from: 0; to: 100; stepSize: 1
-                enabled: monitor.percent >= 0 && !ddc.running && monitor.error === ""
+                // Reserve the row while waiting for the first confirmed reading.
+                opacity: monitor.percent >= 0 ? 1 : 0
+                enabled: monitor.maximum > 0 && !ddc.running && monitor.error === ""
                 visible: monitor.error === ""
                 onPressedChanged: if (!pressed && enabled && value !== monitor.percent)
                     monitor.request(Math.round(value))

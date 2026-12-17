@@ -36,10 +36,15 @@ def resolve(name):
 
 effective = {name: resolve(name) for name in names}
 assert len(effective) == len(names)
-assert all(a['enabled'] and 0 < a['speed'] <= 1.5 for a in effective.values())
+for name, animation in effective.items():
+    assert animation['enabled']
+    if name.startswith('workspaces'):
+        assert animation['style'] == 'slidefade 14%' and abs(animation['speed'] - 1.8) < 0.01
+    else:
+        assert 0 < animation['speed'] <= (1.71 if name == 'layersIn' else 1.5)
 assert not next(a for a in animations if a['name'] == 'borderangle')['enabled']
 result = {
-    'passed': ['installed source equality', 'native Fuzzel config validator', 'Lua syntax and live Hyprland config error check', 'effective sage/slate borders', 'blur and shadows disabled', 'effective 100-150ms animation tree including inherited leaves', 'borderangle disabled', 'Thunar GTK CSS and xfconf files match integration sources'],
+    'passed': ['installed source equality', 'native Fuzzel config validator', 'Lua syntax and live Hyprland config error check', 'effective sage/slate borders', 'blur and shadows disabled', 'effective 100-180ms animation tree including inherited leaves', 'borderangle disabled', 'Thunar GTK CSS and xfconf files match integration sources'],
     'animations': effective,
     'limitations': ['Thunar visual appearance requires a running GTK session with Thunar installed', 'No claim of a new idle CPU/RAM benchmark'],
 }

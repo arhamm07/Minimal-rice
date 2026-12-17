@@ -40,13 +40,14 @@ PanelWindow {
         property alias icon: glyph.text
         property color textColor: Theme.text
         property bool selected: false
+        property bool separateHighlight: false
         property int labelColumns: 0
         signal clicked(int button)
         signal scrolled(int direction)
         width: Math.max(28, content.implicitWidth + 14)
         height: 24
         radius: 4
-        color: selected ? Theme.selected : hit.containsMouse ? Theme.hover : "transparent"
+        color: selected ? (separateHighlight ? "transparent" : Theme.selected) : hit.containsMouse ? Theme.hover : "transparent"
         Row {
             id: content
             anchors.centerIn: parent
@@ -88,14 +89,36 @@ PanelWindow {
     Row {
         anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
         spacing: 4
-        Repeater {
-            model: Hyprland.workspaces.values.filter(w => w.id > 0 && w.monitor === bar.monitor).sort((a,b) => a.id-b.id)
-            delegate: BarButton {
-                required property var modelData
-                text: modelData.name.length > 8 ? modelData.name.slice(0,7) + "…" : modelData.name
-                selected: modelData.active
-                textColor: modelData.urgent ? Theme.warning : Theme.muted
-                onClicked: bar.services.activateWorkspace(modelData.id)
+        Item {
+            id: workspaceStrip
+            width: workspaceRow.implicitWidth
+            height: 24
+            readonly property var current: workspaceRow.children.find(item => item.selected === true)
+            Rectangle {
+                visible: !!workspaceStrip.current
+                x: workspaceStrip.current?.x ?? 0
+                width: workspaceStrip.current?.width ?? 0
+                height: parent.height
+                radius: 4
+                color: Theme.selected
+                Behavior on x {
+                    NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                }
+            }
+            Row {
+                id: workspaceRow
+                spacing: 4
+                Repeater {
+                    model: Hyprland.workspaces.values.filter(w => w.id > 0 && w.monitor === bar.monitor).sort((a,b) => a.id-b.id)
+                    delegate: BarButton {
+                        required property var modelData
+                        selected: modelData.active
+                        separateHighlight: true
+                        text: modelData.name.length > 8 ? modelData.name.slice(0,7) + "…" : modelData.name
+                        textColor: modelData.urgent ? Theme.warning : Theme.muted
+                        onClicked: bar.services.activateWorkspace(modelData.id)
+                    }
+                }
             }
         }
         Rectangle { width: 1; height: 12; anchors.verticalCenter: parent.verticalCenter; color: Theme.border }

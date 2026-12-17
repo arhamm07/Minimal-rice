@@ -17,6 +17,8 @@ ShellRoot {
 
     // Shared across monitors, reset on shell restart.
     property bool caffeineEnabled: false
+    // Display-only cache survives closing the controls, never used for DDC writes.
+    property var monitorBrightness: ({})
     property string popupMode: ""
     property var popupScreen: null
     readonly property bool popupLoaded: popup.active
@@ -38,6 +40,10 @@ ShellRoot {
     Connections {
         target: Quickshell
         function onScreensChanged(): void {
+            for (const name of Object.keys(root.monitorBrightness)) {
+                if (!Quickshell.screens.some(s => s.name === name))
+                    delete root.monitorBrightness[name];
+            }
             if (root.popupScreen && !Quickshell.screens.includes(root.popupScreen)) {
                 root.closePopup();
                 root.popupScreen = null;

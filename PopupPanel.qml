@@ -4,6 +4,7 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Wayland
 import "Theme.js" as Theme
 
 PanelWindow {
@@ -30,6 +31,7 @@ PanelWindow {
     readonly property int inset: mode === "power" ? 9 : 14
     implicitWidth: Math.min(mode === "wallpaper" ? 560 : ["bluetooth","wifi"].includes(mode) ? 480 : mode === "power" ? 264 : 400, screen ? screen.width - 16 : 400)
     implicitHeight: Math.min(body.implicitHeight + 2 * inset, screen ? screen.height - 58 : 650)
+    WlrLayershell.namespace: "minimal-popup"
     exclusionMode: ExclusionMode.Ignore
     focusable: true
     color: "transparent"
