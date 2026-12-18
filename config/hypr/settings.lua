@@ -59,3 +59,22 @@ hl.window_rule({
     match = { class = "^(obs|com[.]obsproject[.]Studio)$", float = false },
     workspace = "5",
 })
+
+-- Keep file operations out of the scrolling columns. Let transient dialogs
+-- use their parent for placement instead of forcing them to the monitor center.
+local thunarClass = "^(org[.]xfce[.])?[Tt]hunar$"
+hl.window_rule({
+    name = "thunar-dialogs",
+    match = { class = thunarClass, modal = true },
+    float = true,
+})
+
+-- Some GTK dialogs and progress windows do not set the modal flag.
+hl.window_rule({
+    name = "thunar-file-operations",
+    match = {
+        class = thunarClass,
+        initial_title = '^(Rename ".*"|Rename Multiple Files|Bulk Rename|Create New (Folder|File)|Create Folder|Create Document from template ".*"|File Operation Progress|Confirm to replace files|Move to Trash|Empty Trash|Delete Files?|Open With|Thunar Preferences|.* - Properties|Extract( Here| To)?|Extracting|Extracting .*[.][.][.]|Extracting .*…)$',
+    },
+    float = true,
+})
