@@ -15,7 +15,7 @@ PanelWindow {
     readonly property var details: !content.item ? ({}) : mode === "controls" ? content.item.diagnostics
         : mode === "power" ? ({pendingAction: content.item.pendingAction})
         : mode === "calendar" ? ({monthOffset: content.item.monthOffset, month: Qt.formatDateTime(content.item.month, "yyyy-MM")})
-        : ["wallpaper", "bluetooth", "wifi"].includes(mode) ? content.item.diagnostics : ({})
+        : ["stats", "wallpaper", "bluetooth", "wifi"].includes(mode) ? content.item.diagnostics : ({})
     function scanWifi(): bool { return mode === "wifi" && content.item ? content.item.startScan() : false; }
     function scanBluetooth(): bool { return mode === "bluetooth" && content.item ? content.item.startScan() : false; }
     function requestPower(action: string): bool {
@@ -26,11 +26,13 @@ PanelWindow {
     function selectWallpaper(index: int): bool { return mode === "wallpaper" && content.item ? content.item.selectIndex(index) : false; }
     function searchWallpapers(value: string): void { if (mode === "wallpaper" && content.item) content.item.setSearch(value); }
     function applyWallpaper(): bool { return mode === "wallpaper" && content.item ? content.item.applySelection() : false; }
-    anchors { top: true; right: true }
-    margins { top: Theme.barGap + Theme.barHeight + 6; right: Theme.barGap }
+    anchors { top: true; left: panel.mode === "stats"; right: panel.mode !== "stats" }
+    margins { left: Theme.barGap; top: Theme.barGap + Theme.barHeight + 6; right: Theme.barGap }
+    property int controlsHeight: 0
+    readonly property bool devicePage: mode === "wifi" || mode === "bluetooth"
     readonly property int inset: mode === "power" ? 9 : 14
-    implicitWidth: Math.min(mode === "wallpaper" ? 560 : ["bluetooth","wifi"].includes(mode) ? 480 : mode === "power" ? 264 : 400, screen ? screen.width - 16 : 400)
-    implicitHeight: Math.min(body.implicitHeight + 2 * inset, screen ? screen.height - 58 : 650)
+    implicitWidth: Math.min(mode === "wallpaper" ? 560 : mode === "power" ? 264 : 400, screen ? screen.width - 16 : 400)
+    implicitHeight: Math.min(controlsHeight || (devicePage ? 444 : body.implicitHeight + 2 * inset), screen ? screen.height - 58 : 650)
     WlrLayershell.namespace: "minimal-popup"
     exclusionMode: ExclusionMode.Ignore
     focusable: true
@@ -62,13 +64,14 @@ PanelWindow {
         ColumnLayout {
             id: body
             width: viewport.width
+            height: panel.devicePage ? Math.max(implicitHeight, viewport.height) : implicitHeight
             spacing: 10
             RowLayout {
                 visible: panel.mode !== "power"
                 Layout.fillWidth: true
                 Text {
                     Layout.fillWidth: true
-                    text: panel.mode === "controls" ? "Control center" : panel.mode === "calendar" ? "Calendar" : panel.mode === "wallpaper" ? "Wallpapers" : panel.mode === "bluetooth" ? "Bluetooth" : panel.mode === "wifi" ? "Wi-Fi networks" : "Session"
+                    text: panel.mode === "stats" ? "App usage" : panel.mode === "controls" ? "Control center" : panel.mode === "calendar" ? "Calendar" : panel.mode === "wallpaper" ? "Wallpapers" : panel.mode === "bluetooth" ? "Bluetooth" : panel.mode === "wifi" ? "Wi-Fi networks" : "Session"
                     color: Theme.accent
                     font { family: Theme.font; pixelSize: Theme.headingSize }
                 }
@@ -77,13 +80,16 @@ PanelWindow {
             Rectangle { visible: panel.mode !== "power"; Layout.fillWidth: true; implicitHeight: 1; color: Theme.border }
             Loader {
                 id: content
+                Layout.fillHeight: panel.devicePage
+                onLoaded: viewport.contentY = 0
                 focus: panel.mode === "power"
                 Layout.fillWidth: true
-                sourceComponent: panel.mode === "controls" ? controls : panel.mode === "calendar" ? calendar : panel.mode === "wallpaper" ? wallpaper : panel.mode === "bluetooth" ? bluetooth : panel.mode === "wifi" ? wifi : power
+                sourceComponent: panel.mode === "stats" ? statsPage : panel.mode === "controls" ? controls : panel.mode === "calendar" ? calendar : panel.mode === "wallpaper" ? wallpaper : panel.mode === "bluetooth" ? bluetooth : panel.mode === "wifi" ? wifi : power
             }
         }
         }
     }
+    Component { id: statsPage; StatsView { services: panel.services } }
     Component { id: controls; QuickControls { services: panel.services } }
     Component { id: calendar; CalendarView {} }
     Component { id: power; PowerMenu { services: panel.services } }

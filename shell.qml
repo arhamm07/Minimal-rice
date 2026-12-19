@@ -19,14 +19,29 @@ ShellRoot {
     property bool caffeineEnabled: false
     // Display-only cache survives closing the controls, never used for DDC writes.
     property var monitorBrightness: ({})
+    property string usageSort: "cpu"
+    function openUsage(key: string, targetScreen: var): void {
+        const switchColumn = popupMode === "stats" && popupScreen === targetScreen && usageSort !== key;
+        usageSort = key;
+        if (!switchColumn) openPopup("stats", targetScreen);
+    }
     property string popupMode: ""
     property var popupScreen: null
     readonly property bool popupLoaded: popup.active
     function openPopup(mode: string, targetScreen: var): bool {
-        if (!["controls", "calendar", "power", "wallpaper", "bluetooth", "wifi"].includes(mode)) return false;
+        if (!["controls", "calendar", "power", "wallpaper", "bluetooth", "wifi", "stats"].includes(mode)) return false;
         if (popupMode === mode && popupScreen === targetScreen) { closePopup(); return true; }
+        const destination = targetScreen || Quickshell.screens[0];
+        const pages = ["controls", "wifi", "bluetooth"];
+        if (popup.item && popupScreen === destination && pages.includes(popupMode) && pages.includes(mode)) {
+            // Change only the page. Remapping the surface replays Hyprland's pop-in.
+            const panel = popup.item as PopupPanel;
+            if (popupMode === "controls") panel.controlsHeight = panel.height;
+            popupMode = mode;
+            return true;
+        }
         popupMode = "";
-        popupScreen = targetScreen || Quickshell.screens[0];
+        popupScreen = destination;
         popupMode = mode;
         return true;
     }

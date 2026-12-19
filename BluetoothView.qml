@@ -107,7 +107,8 @@ ColumnLayout {
     ListView {
         id: list
         Layout.fillWidth: true
-        implicitHeight: Math.min(320, Math.max(80, contentHeight))
+        Layout.fillHeight: true
+        implicitHeight: 80
         clip: true
         spacing: 6
         model: widget.adapter && widget.adapter.enabled ? widget.devices : []

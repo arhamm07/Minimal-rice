@@ -73,7 +73,6 @@ PanelWindow {
         }
         MouseArea {
             id: hit
-            enabled: button.labelColumns === 0
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
@@ -126,12 +125,16 @@ PanelWindow {
             icon: "\uf2db"
             labelColumns: 8
             text: bar.services.systemStats.cpuText
+            selected: bar.services.popupMode === "stats" && bar.services.popupScreen === bar.screen && bar.services.usageSort === "cpu"
+            onClicked: bar.services.openUsage("cpu", bar.screen)
             textColor: Theme.muted
         }
         BarButton {
             icon: "\uefc5"
             labelColumns: 9
             text: bar.services.systemStats.memoryText
+            selected: bar.services.popupMode === "stats" && bar.services.popupScreen === bar.screen && bar.services.usageSort === "ram"
+            onClicked: bar.services.openUsage("ram", bar.screen)
             textColor: Theme.muted
         }
     }

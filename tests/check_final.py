@@ -50,7 +50,7 @@ subprocess.run(['systemctl', '--user', 'kill', '--kill-whom=main', '--signal=SIG
 wait_for(lambda: ready() and pid() != restart_pid, timeout=15)
 assert int(run('systemctl', '--user', 'show', UNIT, '-p', 'NRestarts', '--value')) >= 1
 
-for mode in ['controls', 'wifi', 'bluetooth', 'calendar', 'power', 'wallpaper']:
+for mode in ['controls', 'wifi', 'bluetooth', 'calendar', 'power', 'wallpaper', 'stats']:
     ipc('closePopup')
     ipc('openPopup', mode)
     wait_for(lambda: json.loads(ipc('popupStatus'))['contentLoaded'])
@@ -104,7 +104,7 @@ result = {
     'popup_state': state,
     'passed': ['session service enabled and active', 'duplicate launch prevented',
                'managed restart', 'single controlled crash automatically recovered',
-               'real Escape input dismisses all six popups and unloads content',
+               'real Escape input dismisses all seven popups and unloads content',
                'QML hot reload', 'requested wallpaper keybinding present and Hyprland config error-free',
                'same service process survived 120-second closed-popup sample'],
     'known_limitations': ['user-local runtime must be rebuilt after future Qt updates',

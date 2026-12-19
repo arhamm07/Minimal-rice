@@ -54,7 +54,7 @@ def layers():
 close()
 assert ipc('openPopup', 'invalid') == 'false'
 assert not state()['loaded']
-for mode in ['controls', 'wifi', 'bluetooth', 'calendar', 'power', 'wallpaper']:
+for mode in ['controls', 'wifi', 'bluetooth', 'calendar', 'power', 'wallpaper', 'stats']:
     open_popup(mode)
     wait(lambda: len([l for l in layers() if l['h'] > 32]) == 1)
     details = state()['details']
@@ -64,6 +64,9 @@ for mode in ['controls', 'wifi', 'bluetooth', 'calendar', 'power', 'wallpaper']:
         expected = int(run('brightnessctl', '-m').split(',')[3].rstrip('%'))
         assert state()['details']['brightness'] == expected
         assert details['outputs'] >= 1
+    elif mode == 'stats':
+        wait(lambda: state()['details']['count'] > 0)
+        assert state()['details']['sort'] in ('cpu', 'ram')
     elif mode == 'calendar':
         initial_month = details['month']
         ipc('changeMonth', 1)
@@ -82,9 +85,23 @@ for mode in ['controls', 'wifi', 'bluetooth', 'calendar', 'power', 'wallpaper']:
     close()
     wait(lambda: len(layers()) == 2)
 
+# Subpages must keep the original surface and its geometry in both directions.
+open_popup('controls')
+def popup_geometry():
+    layer, = [l for l in layers() if l['h'] > 32]
+    return tuple(layer[k] for k in ('address', 'x', 'y', 'w', 'h'))
+
+initial_geometry = popup_geometry()
+for page in ('wifi', 'controls', 'bluetooth', 'controls'):
+    assert ipc('openPopup', page) == 'true'
+    wait(lambda: state()['mode'] == page and state()['contentLoaded'])
+    assert popup_geometry() == initial_geometry
+close()
+wait(lambda: len(layers()) == 2)
+
 warm_memory = memory()
 for _ in range(10):
-    for mode in ['controls', 'wifi', 'bluetooth', 'calendar', 'power', 'wallpaper']:
+    for mode in ['controls', 'wifi', 'bluetooth', 'calendar', 'power', 'wallpaper', 'stats']:
         open_popup(mode)
         close()
 
@@ -105,13 +122,14 @@ result = {
     'cpu_percent_one_core': round((ticks() - before_ticks) / os.sysconf('SC_CLK_TCK') / duration * 100, 4),
     'memory_kib': memory(),
     'warm_memory_kib': warm_memory,
-    'after_60_cycles_memory_kib': after_cycles,
+    'after_70_cycles_memory_kib': after_cycles,
     'popup_state': state(),
-    'passed': ['all six popup types load with exactly one extra compositor surface',
+    'passed': ['all seven popup types load with exactly one extra compositor surface',
+               'network and Bluetooth navigation preserves surface and geometry',
                'close destroys loader content and removes popup surface',
                'brightness read matches brightnessctl', 'output device list populated',
                'calendar month navigation', 'power selection and cancellation, no execution',
-               '60 extra open/close cycles', 'no Wi-Fi scanning enabled'],
+               '70 extra open/close cycles', 'no Wi-Fi scanning enabled'],
     'not_tested': ['real reboot/logout/shutdown/lock', 'wireless state changes',
                    'output switching', 'brightness/profile writes', 'pointer and keyboard input'],
     'notes': 'Short live sample, not leak proof or long-term idle guarantee. Qt and GPU caches may retain memory after UI destruction.'

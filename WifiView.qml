@@ -56,19 +56,39 @@ ColumnLayout {
     Timer { id: operationLimit; interval:45000; onTriggered: { view.pending=null;view.message="Still waiting. Check the network or retry."; } }
     Component.onDestruction: { if (scanDevice) scanDevice.scannerEnabled=false; password.text=""; }
     RowLayout {
-        Layout.fillWidth:true
+        Layout.fillWidth: true
+        spacing: 12
         ColumnLayout {
-            Layout.fillWidth:true
-            Text { text:Networking.wifiEnabled ? "Wi-Fi on" : "Wi-Fi off"; color:Theme.text; font {family:Theme.font;pixelSize:Theme.fontSize} }
-            Text { text:view.wifi ? view.wifi.name : "No Wi-Fi adapter"; color:Theme.muted;font {family:Theme.font;pixelSize:Theme.smallSize} }
+            Layout.fillWidth: true
+            Layout.preferredWidth: 0
+            spacing: 3
+            Text {
+                Layout.fillWidth: true
+                text: Networking.wifiEnabled ? "Wi-Fi on" : "Wi-Fi off"
+                color: Theme.text
+                font { family: Theme.font; pixelSize: Theme.labelSize }
+            }
+            Text {
+                Layout.fillWidth: true
+                text: view.wifi ? view.wifi.name + (view.scanDevice ? " · Scanning…" : "") : "No Wi-Fi adapter"
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                color: Theme.muted
+                font { family: Theme.font; pixelSize: Theme.smallSize }
+            }
         }
-        FlatButton { text:view.scanDevice ? "Stop scan" : "Refresh";enabled:!!view.wifi && Networking.wifiEnabled && (!view.wifi.scannerEnabled || !!view.scanDevice);onClicked: {if(view.scanDevice)view.stopScan();else view.startScan();} }
+        FlatButton {
+            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+            text: view.scanDevice ? "Stop scan" : "Refresh"
+            enabled: !!view.wifi && Networking.wifiEnabled && (!view.wifi.scannerEnabled || !!view.scanDevice)
+            onClicked: { if (view.scanDevice) view.stopScan(); else view.startScan(); }
+        }
     }
-    Text { Layout.fillWidth:true;visible:!!view.scanDevice;text:"Scanning…";wrapMode:Text.Wrap;color:Theme.muted;font {family:Theme.font;pixelSize:Theme.smallSize} }
     ListView {
         id:list
         Layout.fillWidth:true
-        implicitHeight:Math.min(308,Math.max(90,contentHeight))
+        Layout.fillHeight: true
+        implicitHeight: 90
         clip:true;spacing:6;reuseItems:true
         model:Networking.wifiEnabled ? view.networks : []
         ScrollBar.vertical:ScrollBar {}
@@ -105,6 +125,7 @@ ColumnLayout {
         }
     }
     RowLayout {
+        Layout.fillWidth: true
         visible:!!view.disconnectNetwork
         Text { Layout.fillWidth:true;text:"Disconnect current network?";color:Theme.warning;font {family:Theme.font;pixelSize:Theme.smallSize} }
         FlatButton {text:"Cancel";onClicked:view.disconnectNetwork=null}
@@ -112,6 +133,7 @@ ColumnLayout {
     }
     Text { Layout.fillWidth:true;visible:view.message!=="";text:view.message;wrapMode:Text.Wrap;color:Theme.warning;font {family:Theme.font;pixelSize:Theme.smallSize} }
     RowLayout {
+        Layout.fillWidth: true
         FlatButton {text:"Back";onClicked:view.services.openPopup("controls",view.services.popupScreen)}
         Item {Layout.fillWidth:true}
         FlatButton {text:"Advanced";onClicked: {Quickshell.execDetached(["nm-connection-editor"]);view.services.closePopup();} }

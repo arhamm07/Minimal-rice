@@ -41,7 +41,7 @@ The distribution package in `/usr/bin/` remains unchanged as a fallback. Explici
 - Bar glyphs, including the notification bell, come from the existing JetBrainsMono Nerd Font. No icon theme, images, new font package or icon subprocess was added to the bar.
 - Shared static slate/sage palette in `Theme.js`, existing JetBrainsMono Nerd Font, consistent focus/hover states, compact workspace pills, thin dividers, flat controls, no shadows or blur.
 - No continuous animation, visualizer, theme generator, weather requests, background wallpaper scanning, or shell-command polling loops.
-- Shared native Hyprland IPC, PipeWire, UPower, Networking services, and one minute-precision clock. CPU/RAM use one shared timer (5 seconds on AC, 15 seconds on battery after the first CPU reading) with native asynchronous reads of `/proc/stat` and `/proc/meminfo`, not subprocess polling. CPU is aggregate busy time since the previous sample (iowait treated as idle); RAM is `(MemTotal - MemAvailable)` in GiB, so reclaimable cache is not mislabeled as used. The first CPU percentage appears after five seconds.
+- Shared native Hyprland IPC, PipeWire, UPower, Networking services, and one minute-precision clock. CPU/RAM use one shared timer (5 seconds on AC or 15 seconds on battery after the first CPU reading) with native asynchronous reads of `/proc/stat` and `/proc/meminfo`, not subprocess polling. CPU is aggregate busy time since the previous sample (iowait treated as idle); RAM is `(MemTotal - MemAvailable)` in GiB, so reclaimable cache is not mislabeled as used. The first CPU percentage appears after five seconds.
 - One root-owned LazyLoader creates only the active popup. Closing destroys the contents and compositor surface. Qt libraries, allocator and GPU caches can retain memory afterward, so this is not a guarantee that RSS returns to cold-start levels.
 - A chosen wallpaper uses one static `swaybg` process. The short-lived Python helper execs swaybg, leaving no resident Python wrapper. Both shell and wallpaper overhead must be counted.
 
@@ -55,11 +55,15 @@ The distribution package in `/usr/bin/` remains unchanged as a fallback. Explici
 | Network status | Toggle quick controls. Label shows Wi-Fi/LAN/offline, not a connectivity guarantee. |
 | Volume | Left-click mute, scroll for 5% volume steps capped at 100%, right-click quick controls. |
 | Battery | Percentage/AC, highlighted at 15% or below. Click quick controls. Hidden when absent. |
-| CPU / RAM | Shared five-second CPU percentage and used RAM in GiB, with existing-font glyphs. |
+| CPU / RAM | Click CPU or RAM to rank your running apps by that metric. Click either column heading to change the sort order. |
 | Super+Shift+W | Toggle wallpaper picker on the focused display. No wallpaper button on the bar. |
 | Power icon | Open lock/logout/reboot/shutdown menu. |
 
-Escape, Close, and outside-click focus handling dismiss popups. Real Escape delivery has been tested on all six popup types. Tab navigation is available in Qt controls; full manual pointer/keyboard traversal remains an acceptance item.
+Escape, Close, and outside-click focus handling dismiss popups. Real Escape delivery was tested on the six original popup types. Tab navigation is available in Qt controls; full manual pointer/keyboard traversal remains an acceptance item.
+
+## App usage
+
+The popup runs one Python helper while open. It groups your processes by executable name, using process names for common interpreters. CPU time is sampled over the last interval as a share of all logical CPUs. RAM sums resident memory (RSS), which can count shared pages more than once. Background services owned by your user are included. The panel reads Linux process counters without collecting command arguments or writing a history.
 
 ## Quick controls and calendar
 
