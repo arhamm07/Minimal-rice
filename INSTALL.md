@@ -59,9 +59,43 @@ Clipboard history is opt-in. Review [privacy limits and controls](integration/WO
 
 The snapshot excludes clipboard contents, screenshots, wallpaper choices, credentials, shell history, network profiles, runtime binaries and system-level changes. SDDM and boot settings are outside the restore operation.
 
+## Optional login settings
+
+Super+M and the power menu use `scripts/logout.sh`. Keep it executable in the checkout. It calls `uwsm stop` for a managed compositor and asks Hyprland to exit for a direct launch.
+
+The following two options are independent. Run commands from the repository root. Check for existing local overrides before installing either file. Reboot after installing or removing an option.
+
+### Wayland greeter
+
+Install Weston with its kiosk shell and Qt 6 Wayland support first. On Arch, the packages are `weston` and `qt6-wayland`. This changes how SDDM runs the greeter and keeps the selected theme.
+
+```sh
+sudo install -Dm644 integration/99-minimal-slate-wayland.conf /etc/sddm.conf.d/99-minimal-slate-wayland.conf
+```
+
+If the greeter fails, switch to a text console with Ctrl+Alt+F3, sign in, remove the override with `sudo rm /etc/sddm.conf.d/99-minimal-slate-wayland.conf` and reboot.
+
+### Hardware-specific DP-1 workaround
+
+Skip this on other machines or if you use DisplayPort hotplug. On the tested Intel UHD 620 laptop, probing unused DP-1 repeatedly delayed login. This one-shot service checks the GPU and connector before SDDM starts. When DP-1 is disconnected and disabled, it turns off detection for the rest of that boot. A display attached to DP-1 later may go undetected.
+
+```sh
+sudo install -Dm644 integration/minimal-dp1.service /etc/systemd/system/minimal-dp1.service
+sudo systemctl daemon-reload
+sudo systemctl enable minimal-dp1.service
+```
+
+After reboot, check `journalctl -b -u minimal-dp1.service`. To restore automatic detection, run the following commands and reboot.
+
+```sh
+sudo systemctl disable minimal-dp1.service
+sudo rm /etc/systemd/system/minimal-dp1.service
+sudo systemctl daemon-reload
+```
+
 ## Local backup
 
-From the repository, run `python3 scripts/restore.py --backup` to save the installed snapshot files, live shell QML, JavaScript and Python helpers in a private archive under `~/.local/state/minimal-slate/`. Keep local backups out of Git. Inspect and extract into a temporary directory before copying back selected files.
+From the repository, run `python3 scripts/restore.py --backup` to save the installed snapshot files, live shell QML, JavaScript, Python helpers and the logout script in a private archive under `~/.local/state/minimal-slate/`. Keep local backups out of Git. Inspect and extract into a temporary directory before copying back selected files.
 
 ```sh
 backup=$(python3 scripts/restore.py --backup)

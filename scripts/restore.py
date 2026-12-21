@@ -27,7 +27,7 @@ def archive(home):
     state.mkdir(parents=True, exist_ok=True)
     shell = home / '.config/quickshell/minimal'
     files = [home / rel for rel in sources()]
-    for pattern in ('*.qml', '*.js', 'scripts/*.py'):
+    for pattern in ('*.qml', '*.js', 'scripts/*.py', 'scripts/logout.sh'):
         files.extend(sorted(shell.glob(pattern)))
     with tempfile.NamedTemporaryFile(dir=state, prefix='desktop-', suffix='.tar.gz',
                                      delete=False) as out:

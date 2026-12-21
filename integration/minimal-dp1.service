@@ -1,0 +1,19 @@
+[Unit]
+Description=Skip repeated probing of unused DP-1 on the Intel UHD 620
+Before=sddm.service
+
+[Service]
+Type=oneshot
+TimeoutStartSec=3s
+ExecStart=:/usr/bin/bash -ec '\
+    gpu=/sys/bus/pci/devices/0000:00:02.0; \
+    [[ -r $gpu/vendor && $(<"$gpu/vendor") == 0x8086 && $(<"$gpu/device") == 0x5917 ]] || exit 0; \
+    for port in "$gpu"/drm/card[0-9]*/card[0-9]*-DP-1; do \
+        [[ -r $port/status && $(<"$port/ddc/name") == "AUX B/DDI B/PHY B" ]] || continue; \
+        [[ $(<"$port/enabled") == disabled && $(<"$port/status") == disconnected ]] || continue; \
+        echo off > "$port/status"; \
+        echo "Disabled probing on disconnected DP-1"; \
+    done'
+
+[Install]
+WantedBy=graphical.target

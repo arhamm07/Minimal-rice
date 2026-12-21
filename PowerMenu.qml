@@ -31,7 +31,7 @@ ColumnLayout {
     }
     function confirm(): void {
         if (command.running) return;
-        const commands = {Logout:["/usr/bin/uwsm","stop"], Reboot:["systemctl","reboot"], Shutdown:["systemctl","poweroff"]};
+        const commands = {Logout:[Quickshell.env("HOME") + "/.config/quickshell/minimal/scripts/logout.sh"], Reboot:["systemctl","reboot"], Shutdown:["systemctl","poweroff"]};
         if (!commands[pendingAction]) return;
         command.command = commands[pendingAction];
         command.running = true;

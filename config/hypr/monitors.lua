@@ -56,7 +56,11 @@ end
 
 local function scheduleDisplays()
     if pending then pending:set_enabled(false) end
-    pending = hl.timer(settleDisplays, { timeout = 350, type = "oneshot" })
+    -- If both outputs are already present at login, focus HDMI on the next tick.
+    -- Keep debouncing incomplete layouts and subsequent hotplug events.
+    local left, right = displayPair()
+    local ready = starting and left == external and right == laptop
+    pending = hl.timer(settleDisplays, { timeout = ready and 1 or 350, type = "oneshot" })
 end
 hl.on("hyprland.start", function() starting = true; scheduleDisplays() end)
 hl.on("monitor.added", scheduleDisplays)

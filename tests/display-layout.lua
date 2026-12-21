@@ -11,7 +11,7 @@ hl = {
     on = function(name, fn) events[name] = fn end,
     timer = function(fn, opts)
         assert(opts.type == "oneshot")
-        timer = {fire=fn, enabled=true, set_enabled=function(self, v) self.enabled=v end}
+        timer = {timeout=opts.timeout, fire=fn, enabled=true, set_enabled=function(self, v) self.enabled=v end}
         return timer
     end,
     dsp = {workspace={move=identity}, focus=identity},
@@ -37,6 +37,7 @@ dofile("config/hypr/monitors.lua")
 screens[panel] = {name=panel, enabled=true}
 for i=1,10 do workspaces[i]={visible=i==1, monitor=screens[panel], window=i} end
 events["hyprland.start"]()
+assert(timer.timeout == 350)
 check(panel,panel)
 assert(moves==0 and not focus)
 screens[hdmi]={name=hdmi, enabled=true}
@@ -59,8 +60,10 @@ assert(not old.enabled)
 check(hdmi,hdmi)
 screens[panel].enabled=true
 events["monitor.added"]()
+assert(timer.timeout == 350)
 check(hdmi,panel)
 events["hyprland.start"]()
+assert(timer.timeout == 1)
 check(hdmi,panel)
 assert(focus==hdmi)
 print("Display simulations passed")
