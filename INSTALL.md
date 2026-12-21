@@ -42,6 +42,12 @@ python3 scripts/restore.py --undo ~/.local/state/minimal-slate/restore-EXAMPLE
 
 Rollback preserves newer edits by stopping before it overwrites them. It restores previous files and removes files newly created by that restore. It does not roll back the Git checkout, service enablement or optional icon changes.
 
+## Thunar and file chooser sidebars
+
+The GTK 3 and GTK 4 stylesheets set black text on sage for hovered and selected locations in Open and Save dialogs. Thunar uses the same colors for selected folders. Reopen affected applications after restoring the styles. If a portal dialog keeps the old colors, close open file dialogs and run `systemctl --user restart xdg-desktop-portal-gtk.service`.
+
+Thunar custom actions and shortcuts stay local so restoring the theme preserves your other actions. If an old Filee installation left a **Convert with Filee** entry, remove it under **Edit → Configure custom actions** in Thunar.
+
 ## Optional integrations
 
 - Install Papirus-Dark, then run `python3 integration/sage-folders.py` for sage folder icons. It creates user-local SVG overrides and stops on conflicting files.

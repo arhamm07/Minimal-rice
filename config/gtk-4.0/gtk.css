@@ -82,3 +82,17 @@
     --accent-bg-color: #add7c7;
     --accent-fg-color: #151b21;
 }
+
+/* App Open/Save dialogs use GTK's places sidebar, separate from Thunar. */
+filechooser placessidebar row:hover,
+filechooser placessidebar row:selected {
+    background: #add7c7;
+    color: #000000;
+    text-shadow: none;
+}
+
+filechooser placessidebar row:hover label,
+filechooser placessidebar row:selected label {
+    color: #000000;
+    text-shadow: none;
+}

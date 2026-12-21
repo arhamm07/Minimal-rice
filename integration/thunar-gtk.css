@@ -294,14 +294,6 @@
     background-color: #2a3741;
 }
 
-.thunar .sidebar .view:selected,
-.thunar .shortcuts-pane .view:selected,
-.thunar .sidebar treeview.view:selected,
-.thunar .shortcuts-pane treeview.view:selected {
-    background-color: #263e3c;
-    color: #add7c7;
-}
-
 .thunar .sidebar treeview.view.expander,
 .thunar .shortcuts-pane treeview.view.expander {
     color: #8d9da8;
@@ -529,15 +521,19 @@
     background: #2a3741;
 }
 
+/* Keep the same contrast in the shortcuts pane, tree and file views. */
+.thunar-window .shortcuts-pane treeview:selected,
+.thunar-window .sidebar treeview:selected,
+.thunar-window treeview.sidebar:selected,
+.thunar-window treeview.view:selected,
+.thunar .sidebar .view:selected,
+.thunar .shortcuts-pane .view:selected,
 .thunar treeview.view.sidebar:selected,
 .thunar .sidebar treeview.view:selected,
-.thunar .shortcuts-pane treeview.view:selected {
-    background: #263e3c;
-    color: #add7c7;
-    box-shadow: inset 3px 0 #add7c7;
-}
-
-/* Thunar file selection in details, compact and icon views. */
+.thunar .shortcuts-pane treeview.view:selected,
+#ThunarWindow .shortcuts-pane treeview:selected,
+#ThunarWindow .sidebar treeview:selected,
+#ThunarWindow treeview.sidebar:selected,
 .thunar-window .standard-view .view:selected,
 .thunar-window .standard-view treeview:selected,
 .thunar-window .standard-view iconview:selected,
@@ -555,4 +551,18 @@
 .thunar statusbar {
     padding: 3px 8px;
     border-top: 1px solid #34434d;
+}
+
+/* App Open/Save dialogs use GTK's places sidebar, separate from Thunar. */
+filechooser placessidebar row:hover,
+filechooser placessidebar row:selected {
+    background: #add7c7;
+    color: #000000;
+    text-shadow: none;
+}
+
+filechooser placessidebar row:hover label,
+filechooser placessidebar row:selected label {
+    color: #000000;
+    text-shadow: none;
 }
