@@ -1,24 +1,25 @@
 """Stream per-application CPU and resident memory while the popup is open."""
 import json
 import os
-from pathlib import Path
 import signal
 import time
 
 PAGE = os.sysconf("SC_PAGE_SIZE")
-PROC = Path("/proc")
+PROC = "/proc"
 
 
 def read_process(folder):
     # comm may contain spaces and closing parentheses. Fields start at state (3).
-    name, _, rest = (folder / "stat").read_bytes().rpartition(b") ")
+    path = os.fspath(folder)
+    with open(path + "/stat", "rb") as stat:
+        name, _, rest = stat.read().rpartition(b") ")
     fields = rest.split()
     comm = name.partition(b"(")[2].decode(errors="replace")
     ticks = int(fields[11]) + int(fields[12])
     start = int(fields[19])
     rss = int(fields[21]) * PAGE
     try:
-        executable = os.path.basename(os.readlink(folder / "exe")).removesuffix(" (deleted)")
+        executable = os.path.basename(os.readlink(path + "/exe")).removesuffix(" (deleted)")
     except OSError:
         executable = comm
     if executable.startswith(("python", "node", "java", "bash", "ruby")):
@@ -27,19 +28,21 @@ def read_process(folder):
 
 
 def snapshot():
-    with (PROC / "stat").open() as stat:
+    with open(os.path.join(PROC, "stat"), "rb") as stat:
         total = sum(map(int, stat.readline().split()[1:9]))
     processes = {}
-    for folder in PROC.iterdir():
-        if not folder.name.isdecimal() or folder.name == str(os.getpid()):
-            continue
-        try:
-            if folder.stat().st_uid != os.getuid():
+    uid, own_pid = os.getuid(), str(os.getpid())
+    with os.scandir(PROC) as folders:
+        for folder in folders:
+            if not folder.name.isdecimal() or folder.name == own_pid:
                 continue
-            key, record = read_process(folder)
-            processes[key] = record
-        except (OSError, IndexError, ValueError):
-            continue  # Process ended or access was restricted.
+            try:
+                if folder.stat().st_uid != uid:
+                    continue
+                key, record = read_process(folder)
+                processes[key] = record
+            except (OSError, IndexError, ValueError):
+                continue  # Process ended or access was restricted.
     return total, processes
 
 

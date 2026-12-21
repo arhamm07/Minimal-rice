@@ -35,5 +35,13 @@ Rebuild again after a Qt update. This is a manually maintained local runtime, no
 ## Verification
 The service main executable resolves to the local prefix. Fresh logs show successful configuration load with no Qt mismatch warning. Native workspace, clock, audio, battery and network readings work on both displays.
 
+## Shell memory settings
+
+The user service sets `MALLOC_CONF=thp:never,narenas:2` for the local jemalloc build. The [jemalloc options](https://jemalloc.net/jemalloc.3.html#opt.thp) apply to the service and any child processes using jemalloc. System memory settings are unchanged.
+
+An offscreen software-rendered test with the installed binary alternated CalendarView and PowerMenu for 30 open/close cycles. Across three runs per configuration, median PSS after closing fell from 43.19 MiB to 37.47 MiB. These figures cover the test window only. Compare the live desktop with the same displays, popup state and workload. The service's cgroup memory includes file cache and differs from PSS.
+
+To revert this tuning, remove the `Environment=MALLOC_CONF=...` line from `~/.config/systemd/user/minimal-shell.service`. Run `systemctl --user daemon-reload` followed by `systemctl --user restart minimal-shell.service` when ready. Restarting clears in-memory notification history and resets Caffeine.
+
 ## Runtime rollback
 Stop the service and change its ExecStart back to `/usr/bin/qs -c minimal --no-duplicate --no-color`, then daemon-reload and restart. This restores the old distribution runtime, including its known Qt mismatch. Remove user symlinks only if they still target the local runtime. The QML configuration remains independent of this runtime choice.

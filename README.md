@@ -65,6 +65,10 @@ Escape, Close, and outside-click focus handling dismiss popups. Real Escape deli
 
 The popup runs one Python helper while open. It groups your processes by executable name, using process names for common interpreters. CPU time is sampled over the last interval as a share of all logical CPUs. RAM sums resident memory (RSS), which can count shared pages more than once. Background services owned by your user are included. The panel reads Linux process counters without collecting command arguments or writing a history.
 
+The sampler scans `/proc` once per update using `os.scandir`. It skips its own PID, other users and processes that disappear mid-scan. In a local test with 200 simulated process directories, the median CPU time for one scan fell from 7.83 ms to 3.66 ms across 60 warm scans. This measures the helper while the panel is open. The closed bar uses a separate timer.
+
+See [Shell memory settings](integration/RUNTIME.md#shell-memory-settings) for the service's jemalloc settings, offscreen test results and rollback steps.
+
 ## Quick controls and calendar
 
 **Caffeine** sits above Power profile. Turn it on to keep the screen awake and pause Hypridle’s automatic lock and display-off timers. Super+L still locks manually. The switch stays on across popup closes and monitor changes until switched off or Quickshell restarts. Each bar uses a native Wayland idle inhibitor, with no extra process or polling.
