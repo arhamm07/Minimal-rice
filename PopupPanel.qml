@@ -71,7 +71,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 Text {
                     Layout.fillWidth: true
-                    text: panel.mode === "stats" ? "App usage" : panel.mode === "controls" ? "Control center" : panel.mode === "calendar" ? "Calendar" : panel.mode === "wallpaper" ? "Wallpapers" : panel.mode === "bluetooth" ? "Bluetooth" : panel.mode === "wifi" ? "Wi-Fi networks" : "Session"
+                    text: panel.mode === "planner" ? "Daily tasks" : panel.mode === "stats" ? "App usage" : panel.mode === "controls" ? "Control center" : panel.mode === "calendar" ? "Calendar" : panel.mode === "wallpaper" ? "Wallpapers" : panel.mode === "bluetooth" ? "Bluetooth" : panel.mode === "wifi" ? "Wi-Fi networks" : "Session"
                     color: Theme.accent
                     font { family: Theme.font; pixelSize: Theme.headingSize }
                 }
@@ -82,16 +82,17 @@ PanelWindow {
                 id: content
                 Layout.fillHeight: panel.devicePage
                 onLoaded: viewport.contentY = 0
-                focus: panel.mode === "power"
+                focus: panel.mode === "power" || panel.mode === "planner"
                 Layout.fillWidth: true
-                sourceComponent: panel.mode === "stats" ? statsPage : panel.mode === "controls" ? controls : panel.mode === "calendar" ? calendar : panel.mode === "wallpaper" ? wallpaper : panel.mode === "bluetooth" ? bluetooth : panel.mode === "wifi" ? wifi : power
+                sourceComponent: panel.mode === "planner" ? plannerPage : panel.mode === "stats" ? statsPage : panel.mode === "controls" ? controls : panel.mode === "calendar" ? calendar : panel.mode === "wallpaper" ? wallpaper : panel.mode === "bluetooth" ? bluetooth : panel.mode === "wifi" ? wifi : power
             }
         }
         }
     }
     Component { id: statsPage; StatsView { services: panel.services } }
     Component { id: controls; QuickControls { services: panel.services } }
-    Component { id: calendar; CalendarView {} }
+    Component { id: plannerPage; PlannerView { planner: panel.services.planner; onEditorRequested: viewport.contentY = 0 } }
+    Component { id: calendar; CalendarView { planner: panel.services.planner } }
     Component { id: power; PowerMenu { services: panel.services } }
     Component { id: wallpaper; WallpaperPicker { services: panel.services } }
     Component { id: bluetooth; BluetoothView { services: panel.services } }

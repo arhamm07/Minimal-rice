@@ -5,7 +5,11 @@ import "Theme.js" as Theme
 
 ColumnLayout {
     id: calendar
-    readonly property date today: new Date()
+    required property var planner
+    readonly property date today: planner.now
+    property string selectedDay: ""
+    readonly property var results: planner.state?.history[selectedDay] ?? []
+    onMonthOffsetChanged: selectedDay = ""
     property int monthOffset: 0
     readonly property date month: new Date(today.getFullYear(), today.getMonth() + monthOffset, 1)
     readonly property int startOffset: (month.getDay() + 6) % 7
@@ -49,7 +53,18 @@ ColumnLayout {
                 Layout.fillWidth: true
                 implicitHeight: 30
                 radius: 4
-                color: isToday ? Theme.selected : "transparent"
+                readonly property string key: Qt.formatDate(date, "yyyy-MM-dd")
+                readonly property bool recorded: !!calendar.planner.state?.history[key]
+                color: isToday || key === calendar.selectedDay ? Theme.selected : "transparent"
+                Rectangle {
+                    visible: day.recorded
+                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 2 }
+                    width: 4; height: 4; radius: 2; color: Theme.accent
+                }
+                TapHandler {
+                    enabled: day.recorded
+                    onTapped: calendar.selectedDay = calendar.selectedDay === day.key ? "" : day.key
+                }
                 Text {
                     anchors.centerIn: parent
                     text: day.date.getDate()
@@ -59,5 +74,23 @@ ColumnLayout {
             }
         }
     }
-    FlatButton { text: "Today"; Layout.alignment: Qt.AlignHCenter; onClicked: calendar.monthOffset = 0 }
+    FlatButton { text: "Today"; Layout.alignment: Qt.AlignHCenter; onClicked: { calendar.monthOffset = 0; calendar.selectedDay = "" } }
+    Text {
+        visible: calendar.results.length > 0
+        text: calendar.selectedDay + "   " + calendar.results.filter(t => t.done).length + "/" + calendar.results.length + " done"
+        color: Theme.accent
+        font { family: Theme.font; pixelSize: Theme.labelSize }
+    }
+    Repeater {
+        model: calendar.results
+        Text {
+            required property var modelData
+            Layout.fillWidth: true
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            text: (modelData.done ? "✓ " : "· ") + modelData.title
+            color: modelData.done ? Theme.accent : Theme.text
+            font { family: Theme.font; pixelSize: Theme.fontSize }
+        }
+    }
 }

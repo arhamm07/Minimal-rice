@@ -69,6 +69,14 @@ The sampler scans `/proc` once per update using `os.scandir`. It skips its own P
 
 See [Shell memory settings](integration/RUNTIME.md#shell-memory-settings) for the service's jemalloc settings, offscreen test results and rollback steps.
 
+## Daily tasks
+
+Press **Super + T** or click the checklist on the bar. Type a task and press Enter. Click its box or title to mark it done. The pencil edits the recurring task or removes it after confirmation.
+
+**More** lets you star a priority or enter a time like **9:30 AM**. Select **Remind** for a desktop notification at that minute while the shell is running. Completed tasks stay quiet.
+
+At local midnight, or when you next log in, all tasks become unchecked. Open the calendar and click a dotted date to see that day's results. Days when the shell never ran are blank. The routine and history stay in `$XDG_STATE_HOME/minimal-shell/planner.json` (normally `~/.local/state/minimal-shell/planner.json`).
+
 ## Quick controls and calendar
 
 **Caffeine** sits above Power profile. Turn it on to keep the screen awake and pause Hypridle’s automatic lock and display-off timers. Super+L still locks manually. The switch stays on across popup closes and monitor changes until switched off or Quickshell restarts. Each bar uses a native Wayland idle inhibitor, with no extra process or polling.

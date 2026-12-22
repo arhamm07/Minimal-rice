@@ -149,6 +149,14 @@ PanelWindow {
         anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
         spacing: 4
         BarButton {
+            readonly property var planner: bar.services.planner
+            icon: "\uf0ae"
+            text: planner.error ? "!" : planner.tasks.length ? planner.completed + "/" + planner.tasks.length : ""
+            selected: bar.services.popupMode === "planner" && bar.services.popupScreen === bar.screen
+            Accessible.name: "Daily tasks " + text
+            onClicked: bar.services.openPopup("planner", bar.screen)
+        }
+        BarButton {
             visible: bar.services.caffeineEnabled
             icon: "\uf0f4"
             selected: true

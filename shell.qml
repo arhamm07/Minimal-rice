@@ -12,6 +12,12 @@ ShellRoot {
     id: root
     Notifications { id: notifications }
     readonly property var notificationService: notifications
+    readonly property var planner: checklist
+    Planner {
+        id: checklist
+        now: clock.date
+        onReminder: title => Quickshell.execDetached(["notify-send", "-a", "Daily tasks", "--", title])
+    }
     SystemStats { id: stats }
     readonly property var systemStats: stats
 
@@ -29,7 +35,7 @@ ShellRoot {
     property var popupScreen: null
     readonly property bool popupLoaded: popup.active
     function openPopup(mode: string, targetScreen: var): bool {
-        if (!["controls", "calendar", "power", "wallpaper", "bluetooth", "wifi", "stats"].includes(mode)) return false;
+        if (!["controls", "calendar", "power", "wallpaper", "bluetooth", "wifi", "stats", "planner"].includes(mode)) return false;
         if (popupMode === mode && popupScreen === targetScreen) { closePopup(); return true; }
         const destination = targetScreen || Quickshell.screens[0];
         const pages = ["controls", "wifi", "bluetooth"];

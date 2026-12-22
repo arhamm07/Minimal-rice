@@ -11,6 +11,7 @@ end
 hl.bind("SUPER + Return", hl.dsp.exec_cmd(terminal))
 hl.bind("SUPER + E", hl.dsp.exec_cmd(fileManager))
 hl.bind("SUPER + Space", picker("/usr/bin/fuzzel"))
+hl.bind("SUPER + T", hl.dsp.exec_cmd("$HOME/.local/bin/qs ipc -c minimal call bar openPopup planner"))
 hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd("$HOME/.local/bin/qs ipc -c minimal call bar openPopup wallpaper"))
 hl.bind("SUPER + L", hl.dsp.exec_cmd("$HOME/.local/bin/minimal-lock"))
 hl.bind("SUPER + M", hl.dsp.exec_cmd(tools .. "logout.sh"))
