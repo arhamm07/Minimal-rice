@@ -119,7 +119,7 @@ Print selects a screenshot region, Shift+Print captures the active window rectan
 2. Search or scroll images, then click a filename for its preview. Arrow keys navigate the focused list.
 3. Under **Colors**, pick **Wallpaper** for black backgrounds and an accent from the image, or **Sage** for the original slate palette. Choose a fit mode and press **Apply**. Double-clicking an image applies the current options too.
 
-Quickshell and Hyprland update immediately. Fuzzel and Hyprlock read the new colors next time they open. Start a new terminal for Kitty and Zsh. GTK and Qt apps such as Thunar may need a full quit and reopen. The system login screen stays unchanged.
+Quickshell and Hyprland update immediately. Fuzzel and Hyprlock read the new colors next time they open. Start a new terminal for Kitty and Zsh. The shared GTK file picker refreshes when its colors change. If a dialog is open, close it and press **Apply** again. Apps that draw their own dialogs and existing Thunar windows may need a full quit and reopen. The system login screen stays unchanged.
 
 ImageMagick samples a small thumbnail once per image revision. Gray wallpapers get silver. If sampling fails, the picker reports that it used Sage. The shell reads `~/.local/state/minimal-shell/palette.json` at login. You can clear `~/.cache/minimal-shell/palettes/` to force fresh samples on the next Apply.
 

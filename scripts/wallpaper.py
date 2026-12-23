@@ -76,24 +76,51 @@ def wait_for_backend():
     raise RuntimeError('Static wallpaper backend did not start. Check journalctl --user -u ' + UNIT)
 
 
+def refresh_chooser():
+    """GTK reads user CSS at startup. Leave active requests and other portals alone."""
+    unit = 'xdg-desktop-portal-gtk.service'
+    retry = ' Close any open file dialogs and press Apply again to refresh the file picker.'
+
+    def run(*args):
+        return subprocess.run(list(args), check=True, capture_output=True,
+                              text=True, timeout=4).stdout.strip()
+
+    try:
+        if run('systemctl', '--user', 'show', '-p', 'ActiveState', '--value', unit) != 'active':
+            return ''
+        objects = run('busctl', '--user', '--list', '--auto-start=no', 'tree',
+                      'org.freedesktop.impl.portal.desktop.gtk')
+        if '/request/' in objects:
+            return retry
+        windows = json.loads(run('hyprctl', '-j', 'clients'))
+        if any(w.get('class') == 'xdg-desktop-portal-gtk' for w in windows):
+            return retry
+        run('systemctl', '--user', 'try-restart', unit)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return retry
+    return ''
+
+
 def apply(image, mode, theme=None):
     # Keep ImageMagick and palette generation off the login and preview paths.
     if __name__ == '__main__':
         import palette
     else:
         from scripts import palette
-    theme = theme or load_state().get('theme', 'wallpaper')
+    old = load_state()
+    theme = theme or old.get('theme', 'wallpaper')
     image = validate_image(image)
     previous = STATE.read_bytes() if STATE.exists() else None
     home = Path.home()
     accent = palette.extract(home, image) if theme == 'wallpaper' else None
     colors = palette.dynamic(accent) if accent else palette.SAGE
-    save_state({'path': str(image), 'mode': mode, 'theme': theme})
+    state = {'path': str(image), 'mode': mode, 'theme': theme}
+    save_state(state)
     try:
         subprocess.run(['systemctl', '--user', 'enable', UNIT], check=True, capture_output=True, text=True)
         subprocess.run(['systemctl', '--user', 'restart', UNIT], check=True, capture_output=True, text=True)
         wait_for_backend()
-        reload_hypr = palette.install(home, colors)
+        changed = palette.install(home, colors)
     except (OSError, subprocess.CalledProcessError, RuntimeError) as error:
         if previous is not None:
             STATE.write_bytes(previous)
@@ -107,12 +134,17 @@ def apply(image, mode, theme=None):
     message = 'Applied. Saved for login.'
     if theme == 'wallpaper' and not accent:
         message = 'Wallpaper applied. Using Sage because color extraction failed.'
-    if reload_hypr:
+    if home / '.config/hypr/minimal-theme.lua' in changed:
         try:
             subprocess.run(['hyprctl', 'reload', 'config-only'], check=True, capture_output=True, timeout=5)
         except (OSError, subprocess.SubprocessError):
             message += ' Reload Hyprland to refresh borders.'
-    return {'path': str(image), 'mode': mode, 'theme': theme, 'message': message}
+    if home / '.config/gtk-3.0/gtk.css' in changed or old.get('chooser_pending'):
+        warning = refresh_chooser()
+        if warning:
+            message += warning
+            save_state(dict(state, chooser_pending=True))
+    return dict(state, message=message)
 
 
 def serve():

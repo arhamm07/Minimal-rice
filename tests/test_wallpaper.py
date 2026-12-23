@@ -101,6 +101,54 @@ class WallpaperTests(unittest.TestCase):
                 wallpaper.apply(self.first, 'fill', 'sage')
         self.assertEqual(wallpaper.load_state(), old)
 
+    def test_file_picker_refresh_only_when_gtk_changes(self):
+        from scripts import palette
+        css = self.home / '.config/gtk-3.0/gtk.css'
+        css.parent.mkdir(parents=True)
+        css.write_bytes((palette.CONFIG / 'gtk-3.0/gtk.css').read_bytes())
+        with patch('scripts.palette.extract', return_value='9cb8d3'), \
+                patch.object(subprocess, 'run'), patch.object(wallpaper, 'wait_for_backend'), \
+                patch.object(wallpaper, 'refresh_chooser', return_value='') as refresh:
+            wallpaper.apply(self.first, 'fill', 'wallpaper')
+            refresh.assert_called_once()
+            wallpaper.apply(self.first, 'fit', 'wallpaper')
+            refresh.assert_called_once()
+            wallpaper.apply(self.first, 'fit', 'sage')
+            self.assertEqual(refresh.call_count, 2)
+
+    def test_busy_picker_retries_even_when_palette_is_unchanged(self):
+        css = self.home / '.config/gtk-3.0/gtk.css'
+        with patch.object(subprocess, 'run'), patch.object(wallpaper, 'wait_for_backend'), \
+                patch('scripts.palette.install', side_effect=[{css}, set(), set()]), \
+                patch.object(wallpaper, 'refresh_chooser', side_effect=[' Retry.', '']) as refresh:
+            result = wallpaper.apply(self.first, 'fit', 'sage')
+            self.assertIn('Retry', result['message'])
+            self.assertTrue(wallpaper.load_state()['chooser_pending'])
+            wallpaper.apply(self.first, 'fit', 'sage')
+            self.assertNotIn('chooser_pending', wallpaper.load_state())
+            wallpaper.apply(self.first, 'fit', 'sage')
+            self.assertEqual(refresh.call_count, 2)
+
+    def test_chooser_skips_open_requests_and_retries(self):
+        def result(stdout):
+            return subprocess.CompletedProcess([], 0, stdout, '')
+        with patch.object(subprocess, 'run', side_effect=[
+                result('active'), result('/org/freedesktop/portal/desktop/request/1_2/abc'),
+                result('active'), result('/org/freedesktop/portal/desktop/session/1_2/abc'),
+                result('[]'), result('')]) as run:
+            self.assertIn('Apply', wallpaper.refresh_chooser())
+            self.assertEqual(run.call_count, 2)
+            self.assertEqual(wallpaper.refresh_chooser(), '')
+            self.assertEqual(run.call_args.args[0],
+                             ['systemctl', '--user', 'try-restart', 'xdg-desktop-portal-gtk.service'])
+
+    def test_chooser_inactive_or_unavailable(self):
+        with patch.object(subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, 'inactive\n')) as run:
+            self.assertEqual(wallpaper.refresh_chooser(), '')
+            run.assert_called_once()
+        with patch.object(subprocess, 'run', side_effect=OSError('no bus')):
+            self.assertIn('Apply', wallpaper.refresh_chooser())
+
     def test_serve_replaces_python_with_static_backend(self):
         wallpaper.save_state({'path': str(self.first), 'mode': 'fill'})
         with patch.object(wallpaper.os, 'execv') as execute:

@@ -159,4 +159,4 @@ def install(home, colors):
         for path, before in reversed(done):
             write(path, before)
         raise
-    return home / '.config/hypr/minimal-theme.lua' in changes
+    return set(changes)
