@@ -4,18 +4,23 @@ import importlib.util
 import json
 from pathlib import Path
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 HOME = Path.home()
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+import palette as theme
+colors = theme.current(HOME)
 
 
 def run(*args):
     return subprocess.check_output(args, text=True).strip()
 
 
-for target, source in [('hypr/hypridle.conf', 'hypridle.conf'),
-                       ('kitty/minimal-slate.conf', 'kitty.conf')]:
-    assert (HOME/'.config'/target).read_bytes() == (ROOT/'integration'/source).read_bytes()
+for target in ["hypr/hypridle.conf", "kitty/minimal-slate.conf"]:
+    assert (HOME/'.config'/target).read_bytes() == theme.render(target, colors)
 assert (HOME/'.local/bin/minimal-lock').read_bytes() == (ROOT/'integration/minimal-lock').read_bytes()
 assert run('systemctl', '--user', 'is-active', 'hypridle.service') == 'active'
 assert run('systemctl', '--user', 'is-enabled', 'hypridle.service') == 'enabled'
@@ -53,21 +58,21 @@ for key in ['w', 'p']:
 palette = run('kitty', '+runpy', 'from kitty.config import load_config; import os; '
               'o=load_config(os.path.expanduser("~/.config/kitty/kitty.conf")); '
               'print(o.background, o.foreground)')
-assert palette == 'Color(21, 27, 33) Color(211, 220, 226)', palette
+assert palette == ' '.join('Color' + str(tuple(bytes.fromhex(colors[k]))) for k in ('background', 'text')), palette
 spec = importlib.util.spec_from_file_location('desktop_installer', ROOT/'integration/apply-desktop.py')
 installer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(installer)
 if (HOME/'.zshrc').is_file():
-    assert (HOME/'.config/zsh/minimal-prompt.zsh').read_bytes() == (ROOT/'integration/minimal-prompt.zsh').read_bytes()
+    assert (HOME/'.config/zsh/minimal-prompt.zsh').read_bytes() == theme.render('zsh/minimal-prompt.zsh', colors)
     assert (HOME/'.zshrc').read_bytes().splitlines().count(installer.PROMPT_INCLUDE.encode()) == 1
     run('zsh', '-n', str(HOME/'.zshrc'))
 for module in (ROOT/'config/hypr').glob('*.lua'):
-    assert (HOME/'.config/hypr'/module.name).read_bytes() == module.read_bytes(), module.name
+    assert (HOME/'.config/hypr'/module.name).read_bytes() == theme.render('hypr/' + module.name, colors), module.name
 result = {'passed': ['installed source equality', 'one active enabled Hypridle',
     'managed shell owns org.freedesktop.Notifications', 'active logind sleep delay inhibitor',
     '600/900-second listeners parsed', 'lock-before-sleep mode', 'DPMS dispatcher construction only',
     'error-free compositor config', 'native scrolling, half-width columns, single-column fill and no wrapping',
-    'unique scrolling/lock/monitor bindings', 'real Kitty slate/sage config parser',
+    'unique scrolling/lock/monitor bindings', 'real Kitty theme config parser',
     'active Hyprland config matches version-controlled installed snapshot'],
     'limitations': ['No real lock/unlock, suspend/resume or DPMS-off executed',
         'No new CPU/RAM overhead benchmark claimed']}

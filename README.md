@@ -1,6 +1,6 @@
 # Minimal Slate
 
-A keyboard-first Hyprland desktop with a lightweight Quickshell bar, native scrolling columns and a shared slate and sage palette. [Restore the dotfiles](INSTALL.md) or [browse keyboard shortcuts](integration/WORKFLOW.md).
+A keyboard-first Hyprland desktop with a lightweight Quickshell bar, native scrolling columns and wallpaper-based colors with an optional Sage palette. [Restore the dotfiles](INSTALL.md) or [browse keyboard shortcuts](integration/WORKFLOW.md).
 
 ![Minimal Slate bar and keyboard-driven session menu](docs/screenshots/session.png)
 
@@ -39,8 +39,8 @@ The distribution package in `/usr/bin/` remains unchanged as a fallback. Explici
 - One process, one 32 logical-pixel floating bar per screen, inset 8 pixels from the top and sides with rounded corners. Window space reserves 48 pixels so tiled windows do not touch it. Tested at laptop scale 1.25 and external-display scale 1.
 - The body is opaque; only rounded corner cutouts use a transparent window surface. No blur or shadows. This trades full-surface opacity for the requested rounded shape, so it is not a claim of identical compositor cost to the previous rectangular bar.
 - Bar glyphs, including the notification bell, come from the existing JetBrainsMono Nerd Font. No icon theme, images, new font package or icon subprocess was added to the bar.
-- Shared static slate/sage palette in `Theme.js`, existing JetBrainsMono Nerd Font, consistent focus/hover states, compact workspace pills, thin dividers, flat controls, no shadows or blur.
-- No continuous animation, visualizer, theme generator, weather requests, background wallpaper scanning, or shell-command polling loops.
+- Shared live palette in `Theme.qml`, existing JetBrainsMono Nerd Font, consistent focus/hover states, compact workspace pills, thin dividers, flat controls, no shadows or blur.
+- No continuous animation, visualizer, resident theme generator, weather requests, background wallpaper scanning, or shell-command polling loops.
 - Shared native Hyprland IPC, PipeWire, UPower, Networking services, and one minute-precision clock. CPU/RAM use one shared timer (5 seconds on AC or 15 seconds on battery after the first CPU reading) with native asynchronous reads of `/proc/stat` and `/proc/meminfo`, not subprocess polling. CPU is aggregate busy time since the previous sample (iowait treated as idle); RAM is `(MemTotal - MemAvailable)` in GiB, so reclaimable cache is not mislabeled as used. The first CPU percentage appears after five seconds.
 - One root-owned LazyLoader creates only the active popup. Closing destroys the contents and compositor surface. Qt libraries, allocator and GPU caches can retain memory afterward, so this is not a guarantee that RSS returns to cold-start levels.
 - A chosen wallpaper uses one static `swaybg` process. The short-lived Python helper execs swaybg, leaving no resident Python wrapper. Both shell and wallpaper overhead must be counted.
@@ -94,9 +94,9 @@ Calendar is Monday-first with previous/next month and Today, with no extra timer
 ## Unified dark appearance
 GTK3/GTK4 use Breeze-Dark and prefer-dark, with Papirus-Dark icons. Existing Qt5ct/Qt6ct settings have Fusion/dark palette fallbacks; the current Qt platform theme is GTK3. The modern cursor is Bibata-Modern-Ice at size 24, applied through desktop preferences, cursor defaults, user-manager/UWSM environment and Hyprland. Already-running applications may need restarting; applications with independent appearance controls can still require their own Dark setting. No new packages were installed.
 
-Fuzzel (**Super+Space**) and Thunar (**Super+E**) now share the slate/sage palette. Hyprland uses matching solid focus borders, no blur/shadows, and brief 100–150ms event-driven transitions with no bounce or looping effects. Reapply using `python3 integration/apply-app-themes.py`, then `hyprctl reload config-only`. Existing monitor layout and bindings are preserved. See `integration/APPEARANCE.md` for details and rollback.
+Fuzzel (**Super+Space**) and Thunar (**Super+E**) share the current palette. Hyprland uses matching solid focus borders, no blur/shadows, and brief 100–150ms event-driven transitions with no bounce or looping effects. Reapply the palette through the wallpaper picker. Existing monitor layout and bindings are preserved. See `integration/APPEARANCE.md` for details and rollback.
 
-Hyprlock has a static slate/sage clock, user and password layout without blur or animation. Fastfetch uses a compact text-only layout with sage keys and no ASCII logo. SDDM now uses our original **Minimal Slate** Qt6 theme: static colors, clock, username/password, session selector and confirmed power controls. The theme and selection override were installed with real administrator authorization. SDDM was **not** restarted, and PAM, login sessions and autologin were not modified. The new greeter appears at the next normal login.
+Hyprlock has a matching clock, user and password layout without blur or animation. Fastfetch uses a compact text-only layout with accent keys and no ASCII logo. SDDM now uses our original **Minimal Slate** Qt6 theme: static colors, clock, username/password, session selector and confirmed power controls. The theme and selection override were installed with real administrator authorization. SDDM was **not** restarted, and PAM, login sessions and autologin were not modified. The new greeter appears at the next normal login.
 
 Details, limitations, reapplication and backup/rollback: [`integration/APPEARANCE.md`](integration/APPEARANCE.md).
 
@@ -104,9 +104,9 @@ Details, limitations, reapplication and backup/rollback: [`integration/APPEARANC
 
 Hyprland now uses native horizontal scrolling columns. Super+Left/Right focuses columns, and Super+F toggles fullscreen. Super+Tab returns to the previous workspace. New tiled WordCraft and PdfCraft windows open on workspace 3 and OBS on 5. Edit these rules in `~/.config/hypr/settings.lua`. Super+Alt+Left/Right moves focus between monitors. HDMI and laptop displays split workspaces 1–5 and 6–10. A single active display gets all ten.
 
-Native slate/sage notifications run inside this shell, with no extra notification daemon. Fullscreen on the focused workspace silences ordinary popups automatically. Critical alerts still appear and manual DND stays independent. Click the bell for DND, right-click to dismiss all. The stack unloads when empty. Hypridle is enabled: lock after 10 minutes, screen-off after 15, lock before sleep, no automatic suspend. Super+L and the power-menu Lock action share the same single-instance helper. Real lock/unlock passed on both displays on December 15, 2026. Sleep/resume remains untested.
+Native themed notifications run inside this shell, with no extra notification daemon. Fullscreen on the focused workspace silences ordinary popups automatically. Critical alerts still appear and manual DND stays independent. Click the bell for DND, right-click to dismiss all. The stack unloads when empty. Hypridle is enabled: lock after 10 minutes, screen-off after 15, lock before sleep, no automatic suspend. Super+L and the power-menu Lock action share the same single-instance helper. Real lock/unlock passed on both displays on December 15, 2026. Sleep/resume remains untested.
 
-Open a new Kitty with **Super+Enter** for the matching palette and native Zsh prompt. The prompt shows a short sage path and adds the last exit code in rose if a command fails. Ctrl+Shift+F5 reloads Kitty colors only.
+Open a new Kitty with **Super+Enter** for the matching palette and native Zsh prompt. The prompt shows a short accent-colored path and adds the last exit code in rose if a command fails. Ctrl+Shift+F5 reloads Kitty colors only.
 
 Controls, exact behavior, acceptance evidence, limitations and rollback are in [`integration/DESKTOP.md`](integration/DESKTOP.md).
 
@@ -117,7 +117,13 @@ Print selects a screenshot region, Shift+Print captures the active window rectan
 ## Wallpaper picker
 1. Press **Super+Shift+W**.
 2. Search or scroll images, then click a filename for its preview. Arrow keys navigate the focused list.
-3. Choose Fill/Fit/Center/Stretch, then **Apply**. Double-clicking a row also applies it.
+3. Under **Colors**, pick **Wallpaper** for black backgrounds and an accent from the image, or **Sage** for the original slate palette. Choose a fit mode and press **Apply**. Double-clicking an image applies the current options too.
+
+Quickshell and Hyprland update immediately. Fuzzel and Hyprlock read the new colors next time they open. Start a new terminal for Kitty and Zsh. GTK and Qt apps such as Thunar may need a full quit and reopen. The system login screen stays unchanged.
+
+ImageMagick samples a small thumbnail once per image revision. Gray wallpapers get silver. If sampling fails, the picker reports that it used Sage. The shell reads `~/.local/state/minimal-shell/palette.json` at login. You can clear `~/.cache/minimal-shell/palettes/` to force fresh samples on the next Apply.
+
+The originals in `config/` are the color templates. If a managed file has local edits, Apply stops before overwriting it. Save those edits and reconcile the file with the snapshot before retrying.
 
 Folder: `~/Pictures/Wallpapers`, recursively scanned only when opened or when Refresh is clicked. PNG/JPEG/WebP are supported, with up to 2,000 entries per scan. No files are downloaded, renamed, edited or deleted. Symlinks outside the wallpaper folder are rejected. Paths with spaces, apostrophes and `#` are safely passed as argument arrays and encoded file URLs.
 

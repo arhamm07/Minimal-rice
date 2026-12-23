@@ -5,10 +5,16 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 import time
 
 HOME=Path.home()
 PROJECT=HOME/'.config/quickshell/minimal'
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+import palette as theme
+colors = theme.current(HOME)
+
 
 def run(*args):return subprocess.check_output(args,text=True).strip()
 def ipc(method,*args):return run('qs','ipc','-c','minimal','call','bar',method,*args)
@@ -50,7 +56,7 @@ for version in ['gtk-3.0','gtk-4.0']:
 fetch=run('fastfetch','--config',str(PROJECT/'integration/fastfetch.jsonc'))
 assert 'Arch Linux' in fetch and 'memory' in fetch
 lock=HOME/'.config/hypr/hyprlock.conf'
-assert lock.read_bytes()==(PROJECT/'integration/hyprlock.conf').read_bytes()
+assert lock.read_bytes() == theme.render('hypr/hyprlock.conf', colors)
 # Source-validated installed binary parses config first, then fails against a deliberately nonexistent display.
 locklog=(HOME/'.cache/minimal-hyprlock-validation.log').read_text()
 assert "Couldn't connect to a wayland compositor" in locklog

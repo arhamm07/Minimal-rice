@@ -4,7 +4,6 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
-import "Theme.js" as Theme
 
 ColumnLayout {
     id: picker
@@ -13,11 +12,11 @@ ColumnLayout {
     property string selectedPath: ""
     property string savedPath: ""
     property string message: ""
-    readonly property string helper: Quickshell.env("HOME") + "/.config/quickshell/minimal/scripts/wallpaper.py"
+    readonly property bool busy: scan.running || services.applyingWallpaper
     readonly property var filtered: images.filter(image => image.name.toLowerCase().includes(search.text.toLowerCase()))
     readonly property var selected: images.find(image => image.path === selectedPath)
     readonly property var diagnostics: ({count: images.length, filteredCount: filtered.length,
-        selected: selectedPath, saved: savedPath, busy: scan.running || applyProcess.running,
+        selected: selectedPath, saved: savedPath, busy: picker.busy, theme: paletteMode.currentText,
         previewStatus: preview.status, message: message})
     spacing: 8
 
@@ -29,15 +28,14 @@ ColumnLayout {
     }
     function setSearch(value: string): void { search.text = value; }
     function applySelection(): bool {
-        if (!selectedPath || applyProcess.running) return false;
+        if (!selectedPath || busy) return false;
         message = "Applying wallpaper...";
-        applyProcess.command = ["python3", helper, "apply", selectedPath, "--mode", fit.currentText.toLowerCase()];
-        applyProcess.running = true;
+        services.setWallpaper(selectedPath, fit.currentText.toLowerCase(), paletteMode.currentText.toLowerCase());
         return true;
     }
     Process {
         id: scan
-        command: ["python3", picker.helper, "list"]
+        command: ["python3", picker.services.wallpaperHelper, "list"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
@@ -48,6 +46,7 @@ ColumnLayout {
                     picker.savedPath = data.selected;
                     picker.selectedPath = data.images.some(image => image.path === data.selected)
                         ? data.selected : (data.images.length ? data.images[0].path : "");
+                    paletteMode.currentIndex = data.theme === "sage" ? 1 : 0
                     fit.currentIndex = Math.max(0, ["fill", "fit", "center", "stretch"].indexOf(data.mode));
                     picker.message = data.images.length ? "" : "Add PNG, JPEG, or WebP images to ~/Pictures/Wallpapers.";
                 } catch (error) { picker.message = "Could not read wallpaper folder."; }
@@ -55,18 +54,12 @@ ColumnLayout {
         }
         onExited: (code, status) => { if (code !== 0) picker.message = "Could not scan ~/Pictures/Wallpapers."; }
     }
-    Process {
-        id: applyProcess
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const result = JSON.parse(text);
-                    picker.message = result.error || "Applied. Saved for login.";
-                    if (!result.error) picker.savedPath = result.path;
-                } catch (error) { picker.message = "Wallpaper service returned an unexpected response."; }
-            }
+    Connections {
+        target: picker.services
+        function onWallpaperResult(result) {
+            picker.message = result.error || result.message
+            if (!result.error) picker.savedPath = result.path
         }
-        onExited: (code, status) => { if (code !== 0) picker.message = "Wallpaper failed. Your images have not been changed."; }
     }
     RowLayout {
         Layout.fillWidth: true
@@ -81,7 +74,7 @@ ColumnLayout {
             background: Rectangle { color: Theme.surface; radius: 4; border.color: search.activeFocus ? Theme.accent : Theme.border }
             Keys.onDownPressed: { list.forceActiveFocus(); if (list.currentIndex < 0) list.currentIndex = 0; }
         }
-        FlatButton { text: "Refresh"; enabled: !scan.running; onClicked: scan.running = true }
+        FlatButton { text: "Refresh"; enabled: !picker.busy; onClicked: scan.running = true }
     }
     Rectangle {
         Layout.fillWidth: true
@@ -148,16 +141,30 @@ ColumnLayout {
         Layout.fillWidth: true
         Text {
             Layout.fillWidth: true
-            text: picker.filtered.length + " images  ·  all displays"
+            text: picker.filtered.length + " images"
             color: Theme.muted
             font { family: Theme.font; pixelSize: Theme.smallSize }
         }
-        FlatComboBox { id: fit; model: ["Fill", "Fit", "Center", "Stretch"]; implicitWidth: 90 }
-        FlatButton { text: applyProcess.running ? "Applying…" : "Apply"; enabled: !!picker.selectedPath && !applyProcess.running; onClicked: picker.applySelection() }
+        Rectangle { implicitWidth: 10; implicitHeight: 10; radius: 5; color: Theme.accent }
+        Text {
+            text: "Colors"
+            color: Theme.muted
+            font { family: Theme.font; pixelSize: Theme.fontSize }
+        }
+        FlatComboBox {
+            id: paletteMode
+            Accessible.name: "Colors"
+            model: ["Wallpaper", "Sage"]
+            implicitWidth: 110
+            enabled: !picker.busy
+        }
+        FlatComboBox { id: fit; enabled: !picker.busy; model: ["Fill", "Fit", "Center", "Stretch"]; implicitWidth: 90 }
+        FlatButton { text: picker.services.applyingWallpaper ? "Applying…" : "Apply"; enabled: !!picker.selectedPath && !picker.busy; onClicked: picker.applySelection() }
     }
     Text {
         Layout.fillWidth: true
         visible: picker.message !== ""
+        textFormat: Text.PlainText
         text: picker.message
         wrapMode: Text.Wrap
         color: Theme.accent

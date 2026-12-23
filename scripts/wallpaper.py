@@ -35,7 +35,7 @@ def validate_image(value):
 
 
 def inventory():
-    selected = load_state().get('path', '')
+    state = load_state()
     files = []
     if ROOT.is_dir():
         for candidate in ROOT.rglob('*'):
@@ -49,7 +49,8 @@ def inventory():
                 continue
             files.append({'name': str(candidate.relative_to(ROOT)), 'path': str(image), 'url': image.as_uri()})
     files.sort(key=lambda image: image['name'].casefold())
-    return {'root': str(ROOT), 'selected': selected, 'mode': load_state().get('mode', 'fill'), 'images': files}
+    return {'root': str(ROOT), 'selected': state.get('path', ''), 'mode': state.get('mode', 'fill'),
+            'theme': state.get('theme', 'wallpaper'), 'images': files}
 
 
 def save_state(value):
@@ -75,15 +76,25 @@ def wait_for_backend():
     raise RuntimeError('Static wallpaper backend did not start. Check journalctl --user -u ' + UNIT)
 
 
-def apply(image, mode):
+def apply(image, mode, theme=None):
+    # Keep ImageMagick and palette generation off the login and preview paths.
+    if __name__ == '__main__':
+        import palette
+    else:
+        from scripts import palette
+    theme = theme or load_state().get('theme', 'wallpaper')
     image = validate_image(image)
     previous = STATE.read_bytes() if STATE.exists() else None
-    save_state({'path': str(image), 'mode': mode})
+    home = Path.home()
+    accent = palette.extract(home, image) if theme == 'wallpaper' else None
+    colors = palette.dynamic(accent) if accent else palette.SAGE
+    save_state({'path': str(image), 'mode': mode, 'theme': theme})
     try:
         subprocess.run(['systemctl', '--user', 'enable', UNIT], check=True, capture_output=True, text=True)
         subprocess.run(['systemctl', '--user', 'restart', UNIT], check=True, capture_output=True, text=True)
         wait_for_backend()
-    except (subprocess.CalledProcessError, RuntimeError) as error:
+        reload_hypr = palette.install(home, colors)
+    except (OSError, subprocess.CalledProcessError, RuntimeError) as error:
         if previous is not None:
             STATE.write_bytes(previous)
         elif STATE.exists():
@@ -92,8 +103,16 @@ def apply(image, mode):
             subprocess.run(['systemctl', '--user', 'restart', UNIT], capture_output=True, text=True)
         else:
             subprocess.run(['systemctl', '--user', 'disable', '--now', UNIT], capture_output=True, text=True)
-        raise RuntimeError('Could not start wallpaper service: ' + (getattr(error, 'stderr', '') or str(error))) from error
-    return {'path': str(image), 'mode': mode, 'message': 'Wallpaper applied on all displays and saved for login.'}
+        raise RuntimeError('Could not apply wallpaper: ' + (getattr(error, 'stderr', '') or str(error))) from error
+    message = 'Applied. Saved for login.'
+    if theme == 'wallpaper' and not accent:
+        message = 'Wallpaper applied. Using Sage because color extraction failed.'
+    if reload_hypr:
+        try:
+            subprocess.run(['hyprctl', 'reload', 'config-only'], check=True, capture_output=True, timeout=5)
+        except (OSError, subprocess.SubprocessError):
+            message += ' Reload Hyprland to refresh borders.'
+    return {'path': str(image), 'mode': mode, 'theme': theme, 'message': message}
 
 
 def serve():
@@ -110,6 +129,7 @@ def main():
     parser.add_argument('action', choices=['list', 'apply', 'serve', 'validate'])
     parser.add_argument('path', nargs='?')
     parser.add_argument('--mode', choices=['fill', 'fit', 'center', 'stretch'], default='fill')
+    parser.add_argument('--theme', choices=['wallpaper', 'sage'])
     args = parser.parse_args()
     try:
         if args.action == 'list':
@@ -117,7 +137,7 @@ def main():
         elif args.action == 'apply':
             if not args.path:
                 raise ValueError('No wallpaper selected.')
-            result = apply(args.path, args.mode)
+            result = apply(args.path, args.mode, args.theme)
         elif args.action == 'validate':
             result = {'path': str(validate_image(args.path or ''))}
         else:

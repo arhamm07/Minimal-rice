@@ -8,7 +8,6 @@ import Quickshell.Networking
 import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
-import "Theme.js" as Theme
 
 ColumnLayout {
     id: controls

@@ -3,7 +3,6 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import "Planner.js" as Daily
-import "Theme.js" as Theme
 
 ColumnLayout {
     id: view

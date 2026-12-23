@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
-import "Theme.js" as Theme
 
 ColumnLayout {
     id: calendar

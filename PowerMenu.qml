@@ -3,7 +3,6 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
-import "Theme.js" as Theme
 
 ColumnLayout {
     id: menu

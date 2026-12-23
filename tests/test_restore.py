@@ -59,11 +59,14 @@ class RestoreTests(unittest.TestCase):
             shell.mkdir(parents=True)
             (shell/'shell.qml').write_text('shell')
             (shell/'unrelated.txt').write_text('ignore')
+            palette = home/'.local/state/minimal-shell/palette.json'
+            palette.parent.mkdir(parents=True)
+            palette.write_text('{}')
             archive = restore.archive(home)
             self.assertEqual(archive.stat().st_mode & 0o077, 0)
             with tarfile.open(archive) as tar:
                 self.assertEqual(set(tar.getnames()), {
-                    '.config/hypr/keybinds.lua', '.config/quickshell/minimal/shell.qml'})
+                    '.local/state/minimal-shell/palette.json', '.config/hypr/keybinds.lua', '.config/quickshell/minimal/shell.qml'})
                 self.assertEqual(tar.extractfile('.config/hypr/keybinds.lua').read(), b'custom shortcuts')
 
     def test_snapshot_inventory(self):

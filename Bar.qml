@@ -3,7 +3,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
-import "Theme.js" as Theme
 
 PanelWindow {
     id: bar

@@ -10,6 +10,28 @@ import Quickshell.Services.UPower
 
 ShellRoot {
     id: root
+    // Let an in-flight apply finish even when the picker is dismissed.
+    readonly property string wallpaperHelper: Quickshell.env("HOME") + "/.config/quickshell/minimal/scripts/wallpaper.py"
+    readonly property bool applyingWallpaper: wallpaperProcess.running
+    signal wallpaperResult(var result)
+    function setWallpaper(path: string, fit: string, theme: string): void {
+        if (applyingWallpaper) return
+        wallpaperProcess.command = ["python3", wallpaperHelper, "apply", path, "--mode", fit, "--theme", theme]
+        wallpaperProcess.running = true
+    }
+    Process {
+        id: wallpaperProcess
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let result
+                try { result = JSON.parse(text) }
+                catch (_) { result = {error: "Wallpaper helper returned an unexpected response."} }
+                root.wallpaperResult(result)
+                if (result.error && root.popupMode !== "wallpaper")
+                    Quickshell.execDetached(["notify-send", "--", "Wallpaper", result.error])
+            }
+        }
+    }
     Notifications { id: notifications }
     readonly property var notificationService: notifications
     readonly property var planner: checklist
@@ -164,11 +186,13 @@ ShellRoot {
             if (maximum > 0 && current >= 0 && current <= maximum)
                 root.showLevel("Brightness", Math.round(100 * current / maximum));
         }
+        function setCaffeine(enabled: bool): void { root.caffeineEnabled = enabled; }
         function toggleMute(): void { root.toggleMute(); }
         function adjustVolume(delta: real): void { root.adjustVolume(delta); }
         function activateWorkspace(id: int): bool { return root.activateWorkspace(id); }
         function status(): string {
             return JSON.stringify({
+                accent: Theme.accent, background: Theme.background,
                 caffeineEnabled: root.caffeineEnabled,
                 clock: root.clockText,
                 clockPrecision: clock.precision,

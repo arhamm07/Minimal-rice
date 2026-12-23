@@ -6,7 +6,6 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Services.Notifications
-import "Theme.js" as Theme
 
 Scope {
     id: notices

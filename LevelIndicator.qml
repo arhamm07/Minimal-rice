@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import "Theme.js" as Theme
 
 PanelWindow {
     id: indicator

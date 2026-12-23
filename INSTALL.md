@@ -6,6 +6,7 @@ The repository root is the live Quickshell configuration at `~/.config/quickshel
 
 - Hyprland: `~/.config/hypr/hyprland.lua` loads `monitors.lua`, `settings.lua`, `minimal-theme.lua` and `keybinds.lua`. Hypridle and Hyprlock read their own configuration files.
 - Quickshell: repository root, loaded by `~/.config/systemd/user/minimal-shell.service`.
+- Install `imagemagick` for wallpaper colors. Sage works without it.
 - Wallpaper: `~/Pictures/Wallpapers`, chosen image/mode in `~/.local/state/minimal-shell/wallpaper.json`.
 - Shell and wallpaper services: regular files in `~/.config/systemd/user`, enabled under `graphical-session.target`.
 - Lock helper: `~/.local/bin/minimal-lock`, source in `integration/minimal-lock`.

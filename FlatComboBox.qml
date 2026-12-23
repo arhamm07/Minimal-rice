@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
-import "Theme.js" as Theme
 
 ComboBox {
     id: combo

@@ -4,7 +4,6 @@ import QtQuick.Layouts
 import QtQuick.Controls.Basic
 import Quickshell
 import Quickshell.Io
-import "Theme.js" as Theme
 
 ColumnLayout {
     id: view

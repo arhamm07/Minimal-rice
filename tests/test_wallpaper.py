@@ -19,6 +19,10 @@ class WallpaperTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix='wallpaper-test-', dir=str(Path.home()/'.jcode/scratch'))
         root = Path(self.temp.name)
+        self.home = root
+        self.home_patch = patch.object(Path, 'home', return_value=root)
+        self.home_patch.start()
+        self.addCleanup(self.home_patch.stop)
         self.root = root/'wallpapers'
         self.root.mkdir()
         self.state = root/'state/wallpaper.json'
@@ -58,7 +62,7 @@ class WallpaperTests(unittest.TestCase):
             self.assertEqual(wallpaper.inventory()['images'], [])
 
     def test_atomic_state_and_apply_uses_argument_vectors(self):
-        with patch.object(subprocess, 'run') as run, patch.object(wallpaper, 'wait_for_backend'):
+        with patch('scripts.palette.extract', return_value='9cb8d3'), patch.object(subprocess, 'run') as run, patch.object(wallpaper, 'wait_for_backend'):
             result = wallpaper.apply(str(self.first), 'fit')
         self.assertEqual(result['path'], str(self.first))
         self.assertEqual(wallpaper.load_state()['mode'], 'fit')
@@ -68,10 +72,34 @@ class WallpaperTests(unittest.TestCase):
     def test_failed_apply_restores_previous_selection(self):
         wallpaper.save_state({'path': str(self.second), 'mode': 'fill'})
         old = self.state.read_bytes()
-        with patch.object(subprocess, 'run', side_effect=[subprocess.CompletedProcess([], 0), subprocess.CalledProcessError(1, 'systemctl', stderr='denied'), subprocess.CompletedProcess([], 0)]):
+        with patch('scripts.palette.extract', return_value='9cb8d3'), patch.object(subprocess, 'run', side_effect=[subprocess.CompletedProcess([], 0), subprocess.CalledProcessError(1, 'systemctl', stderr='denied'), subprocess.CompletedProcess([], 0)]):
             with self.assertRaises(RuntimeError):
                 wallpaper.apply(str(self.first), 'fill')
         self.assertEqual(self.state.read_bytes(), old)
+
+    def test_palette_mode_and_fallback(self):
+        from scripts import palette
+        with patch.object(subprocess, 'run'), patch.object(wallpaper, 'wait_for_backend'), \
+                patch.object(palette, 'extract', return_value='9cb8d3') as sample:
+            wallpaper.apply(self.first, 'fill', 'wallpaper')
+            self.assertEqual(palette.current(self.home)['accent'], '9cb8d3')
+            wallpaper.apply(self.first, 'fit', 'sage')
+            self.assertEqual(wallpaper.inventory()['theme'], 'sage')
+            self.assertEqual(palette.current(self.home), palette.SAGE)
+            sample.assert_called_once()
+            sample.return_value = None
+            result = wallpaper.apply(self.first, 'fill', 'wallpaper')
+            self.assertIn('Sage', result['message'])
+            self.assertEqual(palette.current(self.home), palette.SAGE)
+
+    def test_theme_failure_rolls_back_wallpaper(self):
+        old = dict(path=str(self.second), mode='fit')
+        wallpaper.save_state(old)
+        with patch.object(subprocess, 'run'), patch.object(wallpaper, 'wait_for_backend'), \
+                patch('scripts.palette.install', side_effect=OSError('full')):
+            with self.assertRaises(RuntimeError):
+                wallpaper.apply(self.first, 'fill', 'sage')
+        self.assertEqual(wallpaper.load_state(), old)
 
     def test_serve_replaces_python_with_static_backend(self):
         wallpaper.save_state({'path': str(self.first), 'mode': 'fill'})

@@ -4,7 +4,6 @@ import QtQuick.Controls.Basic
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
-import "Theme.js" as Theme
 
 PanelWindow {
     id: panel

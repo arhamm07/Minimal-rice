@@ -3,7 +3,6 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import Quickshell.Bluetooth
-import "Theme.js" as Theme
 
 ColumnLayout {
     id: widget

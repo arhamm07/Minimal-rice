@@ -27,6 +27,7 @@ def archive(home):
     state.mkdir(parents=True, exist_ok=True)
     shell = home / '.config/quickshell/minimal'
     files = [home / rel for rel in sources()]
+    files.append(home / '.local/state/minimal-shell/palette.json')
     for pattern in ('*.qml', '*.js', 'scripts/*.py', 'scripts/logout.sh'):
         files.extend(sorted(shell.glob(pattern)))
     with tempfile.NamedTemporaryFile(dir=state, prefix='desktop-', suffix='.tar.gz',
@@ -64,10 +65,16 @@ def replace(target, data, mode):
 
 
 def restore(home, apply=False):
+    if __name__ == '__main__':
+        import palette
+    else:
+        from scripts import palette
+    colors = palette.current(home)
     changes = {}
     for rel, src in sources().items():
         target = home / rel
-        data = src.read_bytes()
+        name = rel.removeprefix('.config/')
+        data = palette.render(name, colors) if name in palette.TARGETS else src.read_bytes()
         if rel in ('.config/qt5ct/qt5ct.conf', '.config/qt6ct/qt6ct.conf'):
             data = data.replace(b'@HOME@', os.fsencode(home))
         before = fingerprint(target)
