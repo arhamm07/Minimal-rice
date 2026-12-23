@@ -121,6 +121,8 @@ Print selects a screenshot region, Shift+Print captures the active window rectan
 
 Quickshell and Hyprland update immediately. Fuzzel and Hyprlock read the new colors next time they open. Start a new terminal for Kitty and Zsh. The shared GTK file picker refreshes when its colors change. If a dialog is open, close it and press **Apply** again. Apps that draw their own dialogs and existing Thunar windows may need a full quit and reopen. The system login screen stays unchanged.
 
+The folder icons in Papirus-Dark follow the same accent, including Home, Music and Downloads. Selecting **Sage** restores the original folder colors. On a fresh install, run `python3 integration/sage-folders.py` once. The picker updates the local SVG files when colors change and refreshes open Thunar file views. If a window still shows a cached color, press **Ctrl+R** in that folder.
+
 ImageMagick samples a small thumbnail once per image revision. Gray wallpapers get silver. If sampling fails, the picker reports that it used Sage. The shell reads `~/.local/state/minimal-shell/palette.json` at login. You can clear `~/.cache/minimal-shell/palettes/` to force fresh samples on the next Apply.
 
 The originals in `config/` are the color templates. If a managed file has local edits, Apply stops before overwriting it. Save those edits and reconcile the file with the snapshot before retrying.

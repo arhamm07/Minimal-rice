@@ -7,6 +7,7 @@ replaces itself with swaybg. Images are never modified or deleted.
 import argparse
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -76,6 +77,34 @@ def wait_for_backend():
     raise RuntimeError('Static wallpaper backend did not start. Check journalctl --user -u ' + UNIT)
 
 
+def refresh_folders():
+    """Request a normal reload in existing Thunar file views, never the active app by default."""
+    try:
+        clients = subprocess.run(['hyprctl', '-j', 'clients'], check=True, capture_output=True,
+                                 text=True, timeout=3)
+        commands = []
+        for window in json.loads(clients.stdout):
+            address = window.get('address', '')
+            if (window.get('class', '').lower() not in ('thunar', 'org.xfce.thunar')
+                    or not window.get('mapped') or window.get('hidden') or window.get('floating')
+                    or 'Thunar' not in window.get('title', '')
+                    or not re.fullmatch('0x[0-9a-fA-F]+', address)):
+                continue
+            command = 'hl.dsp.send_shortcut({mods="CTRL",key="r",window="address:' + address + '"})'
+            commands.append(['hyprctl', 'dispatch', command])
+        if not commands:
+            return
+        # The first reload invalidates cached icons. Thunar can draw the old
+        # pixbuf for that frame, so repaint the same views once after GTK settles.
+        for command in commands:
+            subprocess.run(command, capture_output=True, timeout=3)
+        time.sleep(.35)
+        for command in commands:
+            subprocess.run(command, capture_output=True, timeout=3)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass  # The saved icons still apply to newly opened windows.
+
+
 def refresh_chooser():
     """GTK reads user CSS at startup. Leave active requests and other portals alone."""
     unit = 'xdg-desktop-portal-gtk.service'
@@ -139,6 +168,8 @@ def apply(image, mode, theme=None):
             subprocess.run(['hyprctl', 'reload', 'config-only'], check=True, capture_output=True, timeout=5)
         except (OSError, subprocess.SubprocessError):
             message += ' Reload Hyprland to refresh borders.'
+    if any(path.is_relative_to(home / palette.ICON_ROOT) for path in changed):
+        refresh_folders()
     if home / '.config/gtk-3.0/gtk.css' in changed or old.get('chooser_pending'):
         warning = refresh_chooser()
         if warning:

@@ -51,7 +51,7 @@ Thunar custom actions and shortcuts stay local so restoring the theme preserves 
 
 ## Optional integrations
 
-- Install Papirus-Dark, then run `python3 integration/sage-folders.py` for sage folder icons. It creates user-local SVG overrides and stops on conflicting files.
+- Install Papirus-Dark, then run `python3 integration/sage-folders.py` to install folder icons in your current accent. The installer defaults to Sage, keeps custom icons and writes only to `~/.local/share/icons/Papirus-Dark/`.
 - Restore the local `qs` and `quickshell` links as described in [RUNTIME.md](integration/RUNTIME.md). For the optional shell prompt, see `integration/apply-desktop.py`.
 - Enable the bar and idle service after checking dependencies. Enable wallpaper support once you have a saved wallpaper selection.
 

@@ -149,6 +149,31 @@ class WallpaperTests(unittest.TestCase):
         with patch.object(subprocess, 'run', side_effect=OSError('no bus')):
             self.assertIn('Apply', wallpaper.refresh_chooser())
 
+    def test_only_refresh_mapped_thunar_file_views(self):
+        window = dict(mapped=True, hidden=False, floating=False, title='Home - Thunar',
+                      address='0x123', **{'class': 'thunar'})
+        windows = [window, dict(window, title='Rename', floating=True),
+                   dict(window, hidden=True), dict(window, mapped=False),
+                   dict(window, title='Preferences'), dict(window, address='not-an-address'),
+                   dict(window, **{'class': 'kitty'})]
+        with patch.object(subprocess, 'run', return_value=subprocess.CompletedProcess(
+                [], 0, json.dumps(windows))) as run:
+            wallpaper.refresh_folders()
+            self.assertEqual(run.call_count, 3)
+            self.assertEqual(run.call_args_list[1], run.call_args_list[2])
+            self.assertEqual(run.call_args.args[0][:2], ['hyprctl', 'dispatch'])
+            self.assertIn('address:0x123', run.call_args.args[0][2])
+
+    def test_refresh_only_after_managed_icon_changes(self):
+        from scripts import palette
+        icon = self.home / palette.ICON_ROOT / '48x48/places/folder.svg'
+        with patch.object(subprocess, 'run'), patch.object(wallpaper, 'wait_for_backend'), \
+                patch.object(palette, 'install', side_effect=[{icon}, set()]), \
+                patch.object(wallpaper, 'refresh_folders') as refresh:
+            wallpaper.apply(self.first, 'fit', 'sage')
+            wallpaper.apply(self.first, 'fit', 'sage')
+            refresh.assert_called_once()
+
     def test_serve_replaces_python_with_static_backend(self):
         wallpaper.save_state({'path': str(self.first), 'mode': 'fill'})
         with patch.object(wallpaper.os, 'execv') as execute:
