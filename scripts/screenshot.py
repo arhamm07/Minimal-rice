@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """On-demand Wayland screenshots. No daemon and no shell command interpolation.
 
-Usage: screenshot.py {region,window,display,focused-display}
+Usage: screenshot.py [--notify] {region,window,display,focused-display}
 JSON on stdout describes saved/cancelled/error status. Cancellation exits 0.
 A clipboard failure exits 1 but preserves the saved image and reports its path.
 """
@@ -123,9 +123,31 @@ def capture(mode):
             os.close(directory)
 
 
+def notify(result):
+    """Bound action lifetime and leave capture status independent of the desktop."""
+    if result['status'] == 'cancelled':
+        return
+    args = ['notify-send', '--app-name=Screenshot', '--expire-time=4500']
+    try:
+        if result['status'] != 'saved':
+            command(args + ['--', 'Screenshot failed', 'Check capture permissions and free disk space.'],
+                    timeout=3)
+            return
+        path = Path(result['path'])
+        summary = 'Screenshot saved' if result['copied'] else 'Screenshot saved, clipboard copy failed'
+        reply = command(args + ['--action', 'open=Open', '--', summary, f'~/Pictures/Screenshots/{path.name}'],
+                        text=True, stdout=subprocess.PIPE, timeout=8)
+        if reply.stdout.strip() == 'open' and path.is_file() and not path.is_symlink():
+            subprocess.Popen(['xdg-open', str(path)], start_new_session=True,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mode', choices=('region', 'window', 'display', 'focused-display'))
+    parser.add_argument('--notify', action='store_true', help='Show a desktop notification with an Open action')
     args = parser.parse_args(argv)
     try:
         result = capture(args.mode)
@@ -133,7 +155,9 @@ def main(argv=None):
         result = {'status': 'cancelled', 'copied': False}
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         result = {'status': 'error', 'copied': False, 'error': str(error)}
-    print(json.dumps(result))
+    print(json.dumps(result), flush=True)
+    if args.notify:
+        notify(result)
     return 1 if 'error' in result else 0
 
 

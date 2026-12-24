@@ -4,7 +4,7 @@ Built on December 14, 2026 from upstream Quickshell `v0.3.2`, commit `4f508be500
 
 Installed runtime: `~/.local/opt/quickshell-0.3.2-qt6.12.1/bin/quickshell`.
 User command symlinks: `~/.local/bin/qs` and `~/.local/bin/quickshell`.
-The service uses the explicit versioned path, not PATH resolution.
+The service uses `~/.local/bin/qs`, which points to this build here. Fresh installs can use the Arch package through the same path.
 
 The old `/usr/bin/qs` and `/usr/bin/quickshell` package files were not overwritten. Explicitly running those still uses the distribution build and may produce its old mismatch warning. The active rice uses the matching local rebuild.
 

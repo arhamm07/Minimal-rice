@@ -1,6 +1,5 @@
 hl.env("XCURSOR_SIZE", "24")
 hl.env("XCURSOR_THEME", "Bibata-Modern-Ice")
-hl.env("GTK_THEME", "Breeze-Dark")
 hl.env("QT_QPA_PLATFORMTHEME", "gtk3")
 hl.env("HYPRCURSOR_SIZE", "24")
 

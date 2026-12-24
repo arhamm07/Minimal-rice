@@ -13,6 +13,11 @@ import subprocess
 import sys
 import time
 
+if __name__ == '__main__':
+    import palette
+else:
+    from scripts import palette
+
 ROOT = Path.home() / 'Pictures/Wallpapers'
 STATE = Path.home() / '.local/state/minimal-shell/wallpaper.json'
 SUFFIXES = {'.png', '.jpg', '.jpeg', '.webp'}
@@ -51,7 +56,7 @@ def inventory():
             files.append({'name': str(candidate.relative_to(ROOT)), 'path': str(image), 'url': image.as_uri()})
     files.sort(key=lambda image: image['name'].casefold())
     return {'root': str(ROOT), 'selected': state.get('path', ''), 'mode': state.get('mode', 'fill'),
-            'theme': state.get('theme', 'wallpaper'), 'images': files}
+            'theme': state.get('theme', 'wallpaper'), 'images': files, 'canUndo': bool(state.get('previous'))}
 
 
 def save_state(value):
@@ -130,20 +135,103 @@ def refresh_chooser():
     return ''
 
 
-def apply(image, mode, theme=None):
-    # Keep ImageMagick and palette generation off the login and preview paths.
-    if __name__ == '__main__':
-        import palette
-    else:
-        from scripts import palette
+def refresh_apps(home, changed):
+    message = ''
+    if home / '.config/kitty/minimal-slate.conf' in changed:
+        # Kitty watches the main config, even when its colors come from an include.
+        config = home / '.config/kitty/kitty.conf'
+        if config.is_file() and not config.is_symlink():
+            try:
+                os.utime(config, None)
+            except OSError:
+                message += ' Reload Kitty to refresh colors.'
+    if any(path.is_relative_to(home / '.local/share/themes') for path in changed):
+        # Switching names makes GTK reload the stylesheet in running clients.
+        schema = 'org.gnome.desktop.interface'
+        try:
+            current = subprocess.run(['gsettings', 'get', schema, 'gtk-theme'], check=True,
+                                     text=True, capture_output=True, timeout=3).stdout.strip().strip("'")
+            a, b = 'Minimal-Slate-A', 'Minimal-Slate-B'
+            if current in (a, b, 'Breeze-Dark'):
+                subprocess.run(['gsettings', 'set', schema, 'gtk-theme', b if current == a else a],
+                               check=True, capture_output=True, timeout=3)
+        except (OSError, subprocess.SubprocessError):
+            message += ' Reopen GTK apps to refresh colors.'
+    return message
+
+
+LOGIN = Path('/usr/share/sddm/themes/minimal-slate/theme.conf.user')
+
+
+def sync_login(colors, target=None):
+    """Only update the dedicated data file provisioned by the SDDM installer."""
+    target = target or LOGIN
+    accent = 'sage' if colors == palette.SAGE else colors['accent']
+    if not re.fullmatch(r'sage|[a-f0-9]{6}', accent):
+        return ' Invalid login accent.'
+    data = f'[General]\nMinimalAccent={accent}\n'.encode()
+    try:
+        fd = os.open(target, os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, 'r+b', buffering=0) as stream:
+            before = stream.read(128)
+            if before == data:
+                return ''
+            if not re.fullmatch(rb'\[General\]\nMinimalAccent=(sage|[a-f0-9]{6})\n', before):
+                return ' Preserved custom login settings.'
+            stream.seek(0)
+            stream.write(data)
+            stream.truncate()
+    except FileNotFoundError:
+        return ''
+    except OSError:
+        return ' Could not sync login colors.'
+    return ''
+
+
+def preview(image, theme):
+    image = validate_image(image)
+    accent = palette.extract(Path.home(), image) if theme == 'wallpaper' else None
+    return dict(path=str(image), accent=accent or palette.SAGE['accent'],
+                fallback=theme == 'wallpaper' and not accent)
+
+
+def undo():
+    saved = load_state().get('previous')
+    if not isinstance(saved, dict):
+        raise ValueError('No previous wallpaper saved.')
+    try:
+        image = validate_image(saved['path'])
+    except (OSError, KeyError, ValueError, TypeError) as error:
+        raise ValueError('Previous wallpaper unavailable. Restore the image first.') from error
+    colors = saved.get('colors')
+    if (saved.get('mode') not in ('fill', 'fit', 'center', 'stretch')
+            or saved.get('theme') not in ('sage', 'wallpaper')
+            or not isinstance(colors, dict)
+            or (colors != palette.SAGE and (not isinstance(colors.get('accent'), str)
+                                            or colors != palette.dynamic(colors['accent'])))):
+        raise ValueError('Invalid previous wallpaper settings.')
+    return apply(image, saved['mode'], saved['theme'], restore_colors=colors)
+
+
+def apply(image, mode, theme=None, *, restore_colors=None):
     old = load_state()
     theme = theme or old.get('theme', 'wallpaper')
     image = validate_image(image)
     previous = STATE.read_bytes() if STATE.exists() else None
     home = Path.home()
-    accent = palette.extract(home, image) if theme == 'wallpaper' else None
-    colors = palette.dynamic(accent) if accent else palette.SAGE
+    if restore_colors is None:
+        result = preview(image, theme)
+        colors = palette.SAGE if theme == 'sage' or result['fallback'] else palette.dynamic(result['accent'])
+    else:
+        colors = restore_colors
     state = {'path': str(image), 'mode': mode, 'theme': theme}
+    if restore_colors is None and old.get('path'):
+        current = dict(path=old['path'], mode=old.get('mode', 'fill'), theme=old.get('theme', 'wallpaper'))
+        current_colors = palette.current(home)
+        if state != current or colors != current_colors:
+            state['previous'] = dict(current, colors=current_colors)
+        elif old.get('previous'):
+            state['previous'] = old['previous']
     save_state(state)
     try:
         subprocess.run(['systemctl', '--user', 'enable', UNIT], check=True, capture_output=True, text=True)
@@ -161,13 +249,16 @@ def apply(image, mode, theme=None):
             subprocess.run(['systemctl', '--user', 'disable', '--now', UNIT], capture_output=True, text=True)
         raise RuntimeError('Could not apply wallpaper: ' + (getattr(error, 'stderr', '') or str(error))) from error
     message = 'Applied. Saved for login.'
-    if theme == 'wallpaper' and not accent:
+    if restore_colors is not None:
+        message = 'Previous wallpaper and colors restored.'
+    elif result['fallback']:
         message = 'Wallpaper applied. Using Sage because color extraction failed.'
     if home / '.config/hypr/minimal-theme.lua' in changed:
         try:
             subprocess.run(['hyprctl', 'reload', 'config-only'], check=True, capture_output=True, timeout=5)
         except (OSError, subprocess.SubprocessError):
             message += ' Reload Hyprland to refresh borders.'
+    message += refresh_apps(home, changed)
     if any(path.is_relative_to(home / palette.ICON_ROOT) for path in changed):
         refresh_folders()
     if home / '.config/gtk-3.0/gtk.css' in changed or old.get('chooser_pending'):
@@ -175,7 +266,8 @@ def apply(image, mode, theme=None):
         if warning:
             message += warning
             save_state(dict(state, chooser_pending=True))
-    return dict(state, message=message)
+    message += sync_login(colors)
+    return dict(state, message=message, canUndo='previous' in state)
 
 
 def serve():
@@ -189,7 +281,7 @@ def serve():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['list', 'apply', 'serve', 'validate'])
+    parser.add_argument('action', choices=['list', 'apply', 'serve', 'validate', 'preview', 'undo'])
     parser.add_argument('path', nargs='?')
     parser.add_argument('--mode', choices=['fill', 'fit', 'center', 'stretch'], default='fill')
     parser.add_argument('--theme', choices=['wallpaper', 'sage'])
@@ -197,6 +289,10 @@ def main():
     try:
         if args.action == 'list':
             result = inventory()
+        elif args.action == 'preview':
+            result = preview(args.path or '', args.theme or 'wallpaper')
+        elif args.action == 'undo':
+            result = undo()
         elif args.action == 'apply':
             if not args.path:
                 raise ValueError('No wallpaper selected.')

@@ -1,0 +1,43 @@
+#!/usr/bin/python3
+"""Extract each selected ZIP into a new sibling directory."""
+from itertools import count
+from pathlib import Path
+from subprocess import run
+from zipfile import ZipFile
+import sys
+
+
+def extract(path):
+    with ZipFile(path) as archive:
+        for entry in archive.infolist():
+            if entry.filename.startswith("/") or ".." in Path(entry.filename).parts:
+                raise ValueError("Unsafe archive path")
+            if entry.flag_bits & 1:
+                raise ValueError("This ZIP needs a password")
+        name = path.name[:-4].strip() or "Archive"
+        for i in count(1):
+            target = path.with_name(name if i == 1 else f"{name} ({i})")
+            try:
+                target.mkdir(mode=0o700)
+            except FileExistsError:
+                continue
+            break
+        try:
+            archive.extractall(target)
+        except Exception as error:
+            raise RuntimeError(f"{error}. Check {target.name} for partial files") from error
+        return target
+
+
+if __name__ == "__main__":
+    failed = False
+    for path in map(Path, sys.argv[1:]):
+        try:
+            extract(path)
+        except Exception as error:
+            failed = True
+            message = f"{path.name}: {error}"
+            print(message, file=sys.stderr)
+            run(["/usr/bin/notify-send", "-a", "Thunar", "-u", "normal",
+                 "--", "ZIP extraction failed", message], check=False)
+    sys.exit(int(failed))

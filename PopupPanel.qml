@@ -14,7 +14,7 @@ PanelWindow {
     readonly property var details: !content.item ? ({}) : mode === "controls" ? content.item.diagnostics
         : mode === "power" ? ({pendingAction: content.item.pendingAction})
         : mode === "calendar" ? ({monthOffset: content.item.monthOffset, month: Qt.formatDateTime(content.item.month, "yyyy-MM")})
-        : ["stats", "wallpaper", "bluetooth", "wifi"].includes(mode) ? content.item.diagnostics : ({})
+        : ["shortcuts", "stats", "wallpaper", "bluetooth", "wifi"].includes(mode) ? content.item.diagnostics : ({})
     function scanWifi(): bool { return mode === "wifi" && content.item ? content.item.startScan() : false; }
     function scanBluetooth(): bool { return mode === "bluetooth" && content.item ? content.item.startScan() : false; }
     function requestPower(action: string): bool {
@@ -30,7 +30,7 @@ PanelWindow {
     property int controlsHeight: 0
     readonly property bool devicePage: mode === "wifi" || mode === "bluetooth"
     readonly property int inset: mode === "power" ? 9 : 14
-    implicitWidth: Math.min(mode === "wallpaper" ? 560 : mode === "power" ? 264 : 400, screen ? screen.width - 16 : 400)
+    implicitWidth: Math.min(mode === "shortcuts" ? 470 : mode === "wallpaper" ? 560 : mode === "power" ? 264 : 400, screen ? screen.width - 16 : 400)
     implicitHeight: Math.min(controlsHeight || (devicePage ? 444 : body.implicitHeight + 2 * inset), screen ? screen.height - 58 : 650)
     WlrLayershell.namespace: "minimal-popup"
     exclusionMode: ExclusionMode.Ignore
@@ -70,7 +70,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 Text {
                     Layout.fillWidth: true
-                    text: panel.mode === "planner" ? "Daily tasks" : panel.mode === "stats" ? "App usage" : panel.mode === "controls" ? "Control center" : panel.mode === "calendar" ? "Calendar" : panel.mode === "wallpaper" ? "Wallpapers" : panel.mode === "bluetooth" ? "Bluetooth" : panel.mode === "wifi" ? "Wi-Fi networks" : "Session"
+                    text: panel.mode === "shortcuts" ? "Keyboard shortcuts" : panel.mode === "planner" ? "Daily tasks" : panel.mode === "stats" ? "App usage" : panel.mode === "controls" ? "Control center" : panel.mode === "calendar" ? "Calendar" : panel.mode === "wallpaper" ? "Wallpapers" : panel.mode === "bluetooth" ? "Bluetooth" : panel.mode === "wifi" ? "Wi-Fi networks" : "Session"
                     color: Theme.accent
                     font { family: Theme.font; pixelSize: Theme.headingSize }
                 }
@@ -81,13 +81,14 @@ PanelWindow {
                 id: content
                 Layout.fillHeight: panel.devicePage
                 onLoaded: viewport.contentY = 0
-                focus: panel.mode === "power" || panel.mode === "planner"
+                focus: panel.mode === "shortcuts" || panel.mode === "power" || panel.mode === "planner"
                 Layout.fillWidth: true
-                sourceComponent: panel.mode === "planner" ? plannerPage : panel.mode === "stats" ? statsPage : panel.mode === "controls" ? controls : panel.mode === "calendar" ? calendar : panel.mode === "wallpaper" ? wallpaper : panel.mode === "bluetooth" ? bluetooth : panel.mode === "wifi" ? wifi : power
+                sourceComponent: panel.mode === "shortcuts" ? shortcutsPage : panel.mode === "planner" ? plannerPage : panel.mode === "stats" ? statsPage : panel.mode === "controls" ? controls : panel.mode === "calendar" ? calendar : panel.mode === "wallpaper" ? wallpaper : panel.mode === "bluetooth" ? bluetooth : panel.mode === "wifi" ? wifi : power
             }
         }
         }
     }
+    Component { id: shortcutsPage; ShortcutView {} }
     Component { id: statsPage; StatsView { services: panel.services } }
     Component { id: controls; QuickControls { services: panel.services } }
     Component { id: plannerPage; PlannerView { planner: panel.services.planner; onEditorRequested: viewport.contentY = 0 } }

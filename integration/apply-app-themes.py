@@ -35,6 +35,8 @@ def apply(home=HOME):
         config / 'hypr/minimal-theme.lua': (SOURCE / 'hyprland-theme.lua').read_bytes(),
         hypr: updated.encode(),
     }
+    if (home / ".local/share/themes/Minimal-Slate-A/gtk-3.0/gtk.css").is_file():
+        targets.pop(config / "gtk-3.0/gtk.css")
     backup = home / ('minimal-app-theme-backup-' + datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
     backup.mkdir()
     manifest = {}

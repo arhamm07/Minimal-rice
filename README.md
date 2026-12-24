@@ -17,17 +17,17 @@ Both previews use the release QML rendered offscreen with sample data.
 
 ## Getting started
 
-Read the [installation and rollback guide](INSTALL.md) before applying the snapshot. The configuration targets Arch Linux, Hyprland with Lua, UWSM and Quickshell. Install JetBrainsMono Nerd Font for both labels and icons. Review the monitor names and the versioned runtime path on other machines.
+Read the [installation and rollback guide](INSTALL.md) before applying the snapshot. The configuration targets Arch Linux, Hyprland with Lua, UWSM and Quickshell. Install JetBrainsMono Nerd Font for both labels and icons. The installer defaults to automatic display detection and uses an existing local qs executable or the Arch package.
 
 Preview the files that would change without installing them.
 
 ```sh
 git clone https://github.com/arhamm07/Minimal-rice.git ~/.config/quickshell/minimal
 cd ~/.config/quickshell/minimal
-python3 scripts/restore.py
+python3 scripts/install.py
 ```
 
-If the checkout already exists, skip the clone command. Clipboard history is optional. Read the [privacy notes](integration/WORKFLOW.md) before enabling it.
+Skip the clone if the checkout already exists. On a fresh system, review the preview and run `python3 scripts/install.py --apply`. Clipboard history is optional. Read the [privacy notes](integration/WORKFLOW.md) before enabling it.
 
 ## Runtime compatibility
 
@@ -56,6 +56,7 @@ The distribution package in `/usr/bin/` remains unchanged as a fallback. Explici
 | Volume | Left-click mute, scroll for 5% volume steps capped at 100%, right-click quick controls. |
 | Battery | Percentage/AC, highlighted at 15% or below. Click quick controls. Hidden when absent. |
 | CPU / RAM | Click CPU or RAM to rank your running apps by that metric. Click either column heading to change the sort order. |
+| Super+/ | Search shortcut names and keys. Escape closes the panel. |
 | Super+Shift+W | Toggle wallpaper picker on the focused display. No wallpaper button on the bar. |
 | Power icon | Open lock/logout/reboot/shutdown menu. |
 
@@ -96,7 +97,7 @@ GTK3/GTK4 use Breeze-Dark and prefer-dark, with Papirus-Dark icons. Existing Qt5
 
 Fuzzel (**Super+Space**) and Thunar (**Super+E**) share the current palette. Hyprland uses matching solid focus borders, no blur/shadows, and brief 100–150ms event-driven transitions with no bounce or looping effects. Reapply the palette through the wallpaper picker. Existing monitor layout and bindings are preserved. See `integration/APPEARANCE.md` for details and rollback.
 
-Hyprlock has a matching clock, user and password layout without blur or animation. Fastfetch uses a compact text-only layout with accent keys and no ASCII logo. SDDM now uses our original **Minimal Slate** Qt6 theme: static colors, clock, username/password, session selector and confirmed power controls. The theme and selection override were installed with real administrator authorization. SDDM was **not** restarted, and PAM, login sessions and autologin were not modified. The new greeter appears at the next normal login.
+Hyprlock has a matching clock, user and password layout without blur or animation. Fastfetch uses a compact text-only layout with accent keys and no ASCII logo. The **Minimal Slate** Qt6 login theme follows the last applied palette when login colors are installed. The theme and selection override were installed with real administrator authorization. SDDM was **not** restarted, and PAM, login sessions and autologin were not modified. The new greeter appears at the next normal login.
 
 Details, limitations, reapplication and backup/rollback: [`integration/APPEARANCE.md`](integration/APPEARANCE.md).
 
@@ -112,14 +113,19 @@ Controls, exact behavior, acceptance evidence, limitations and rollback are in [
 
 ## Workflow shortcuts
 
-Print selects a screenshot region, Shift+Print captures the active window rectangle, and Super+Print captures the focused display. Super+H searches session-only clipboard history, Super+Shift+H clears it with confirmation, Super+N opens notification history, and Super+Shift+N toggles DND. No media controls were added. See `integration/WORKFLOW.md` for privacy limitations, dependencies and disabling clipboard capture. Shift+Delete removes one highlighted history entry. Volume and brightness indicators disappear after one second.
+Print selects a screenshot region, Shift+Print captures the active window rectangle, and Super+Print captures the focused display. The saved notification has an **Open** button. Cancelling the selection stays silent. Super+H searches session-only clipboard history, Super+Shift+H clears it with confirmation, Super+N opens notification history, and Super+Shift+N toggles DND. No media controls were added. See `integration/WORKFLOW.md` for privacy limitations, dependencies and disabling clipboard capture. Shift+Delete removes one highlighted history entry. Volume and brightness indicators disappear after one second.
+
+## Shortcut reference
+
+**Super + /** reads labeled bindings from `~/.config/hypr/keybinds.lua` each time it opens. Keep a trailing Lua comment such as `-- Open terminal` on each single-line binding. Search by key, group or action. Numbered workspaces share one row per action. After editing bindings, run `hyprctl reload config-only`.
 
 ## Wallpaper picker
 1. Press **Super+Shift+W**.
-2. Search or scroll images, then click a filename for its preview. Arrow keys navigate the focused list.
+2. Select an image to preview its accent swatch and hex code. Only the selected image is sampled after you pause. Arrow keys navigate the focused list.
 3. Under **Colors**, pick **Wallpaper** for black backgrounds and an accent from the image, or **Sage** for the original slate palette. Choose a fit mode and press **Apply**. Double-clicking an image applies the current options too.
+4. **Undo** restores the previous image, fit and exact palette once. Keep the original file in place. Repeating the same choice preserves Undo.
 
-Quickshell and Hyprland update immediately. Fuzzel and Hyprlock read the new colors next time they open. Start a new terminal for Kitty and Zsh. The shared GTK file picker refreshes when its colors change. If a dialog is open, close it and press **Apply** again. Apps that draw their own dialogs and existing Thunar windows may need a full quit and reopen. The system login screen stays unchanged.
+Quickshell and Hyprland update immediately. Fuzzel and Hyprlock read the new colors next time they open. Kitty reloads the included palette and the native Zsh prompt uses terminal colors. Supported GTK apps and file pickers follow the active theme. After upgrading, sign out once to clear the old GTK_THEME override. Apps with independent themes may still need reopening. The optional [SDDM setup](INSTALL.md#login-colors) updates the next login screen too.
 
 The folder icons in Papirus-Dark follow the same accent, including Home, Music and Downloads. Selecting **Sage** restores the original folder colors. On a fresh install, run `python3 integration/sage-folders.py` once. The picker updates the local SVG files when colors change and refreshes open Thunar file views. If a window still shows a cached color, press **Ctrl+R** in that folder.
 

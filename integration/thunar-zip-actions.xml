@@ -1,0 +1,33 @@
+<actions>
+  <action>
+    <icon>package-x-generic</icon>
+    <name>Compress to ZIP</name>
+    <submenu />
+    <unique-id>1797347000000000-1</unique-id>
+    <command>sh -c 'cd -- "$1" || exit 1
+out="./$2.zip"
+i=1
+while [ -e "$out" ] || [ -L "$out" ]; do
+    i=$((i+1))
+    out="./$2 ($i).zip"
+done
+umask 077
+set -C
+zip -qry - "./$2" &gt; "$out" || { notify-send -a Thunar "ZIP compression failed" "Check the output file and free space."; exit 1; }' _ %d %n</command>
+    <description>Create a ZIP archive of the selected folder</description>
+    <range />
+    <patterns>*</patterns>
+    <directories />
+  </action>
+  <action>
+    <icon>archive-extract</icon>
+    <name>Extract Here</name>
+    <submenu />
+    <unique-id>1797500000000000-1</unique-id>
+    <command>sh -c 'exec "$HOME/.local/bin/thunar-extract-zip" "$@"' _ %F</command>
+    <description>Extract each ZIP into a new folder next to the archive</description>
+    <range />
+    <patterns>*.zip;*.ziP;*.zIp;*.zIP;*.Zip;*.ZiP;*.ZIp;*.ZIP</patterns>
+    <other-files />
+  </action>
+</actions>

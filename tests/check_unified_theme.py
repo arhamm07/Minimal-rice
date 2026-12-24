@@ -52,7 +52,7 @@ assert run('gsettings','get','org.gnome.desktop.interface','cursor-theme')=="'Bi
 for version in ['gtk-3.0','gtk-4.0']:
     config=configparser.ConfigParser();config.read(HOME/'.config'/version/'settings.ini')
     assert config['Settings']['gtk-application-prefer-dark-theme']=='1'
-    assert config['Settings']['gtk-theme-name']=='Breeze-Dark'
+    assert config['Settings']['gtk-theme-name']==('Minimal-Slate-A' if theme.live_gtk(HOME) else 'Breeze-Dark')
 fetch=run('fastfetch','--config',str(PROJECT/'integration/fastfetch.jsonc'))
 assert 'Arch Linux' in fetch and 'memory' in fetch
 lock=HOME/'.config/hypr/hyprlock.conf'

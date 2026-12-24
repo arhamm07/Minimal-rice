@@ -31,9 +31,11 @@ def ini(path,section,values):
     with path.open('w') as stream:parser.write(stream,space_around_delimiters=False)
 
 (backup/'gnome-interface.dconf').write_text(subprocess.check_output(['dconf','dump','/org/gnome/desktop/interface/'],text=True))
+live=(HOME/'.local/share/themes/Minimal-Slate-A/gtk-3.0/gtk.css').is_file()
+theme='Minimal-Slate-A' if live else 'Breeze-Dark'
 for version in ['gtk-3.0','gtk-4.0']:
     ini(HOME/'.config'/version/'settings.ini','Settings',{
-        'gtk-theme-name':'Breeze-Dark','gtk-application-prefer-dark-theme':'1','gtk-icon-theme-name':'Papirus-Dark',
+        'gtk-theme-name':theme,'gtk-application-prefer-dark-theme':'1','gtk-icon-theme-name':'Papirus-Dark',
         'gtk-font-name':'JetBrainsMono Nerd Font 10','gtk-cursor-theme-name':'Bibata-Modern-Ice','gtk-cursor-theme-size':'24'})
 # Replace the user link itself when GTK 4 points to a packaged stylesheet.
 snapshot=Path(__file__).resolve().parents[1]/'config'
@@ -45,7 +47,7 @@ def install_palette(relative):
     shutil.copyfile(snapshot/relative,target)
     return str(target)
 
-install_palette('gtk-4.0/gtk.css')
+if not live:install_palette('gtk-4.0/gtk.css')
 install_palette('fontconfig/conf.d/55-minimal-slate.conf')
 for version in ['qt5ct','qt6ct']:
     palette=install_palette(version+'/colors/minimal-slate.conf')
@@ -60,7 +62,7 @@ for relative in ['.local/share/icons/default/index.theme','.icons/default/index.
 for source,destination in [('integration/hyprlock.conf','.config/hypr/hyprlock.conf'),('integration/fastfetch.jsonc','.config/fastfetch/config.jsonc')]:
     target=HOME/destination;preserve(target);target.parent.mkdir(parents=True,exist_ok=True)
     shutil.copy2(PROJECT/source,target)
-settings={'XCURSOR_THEME':'Bibata-Modern-Ice','XCURSOR_SIZE':'24','GTK_THEME':'Breeze-Dark','QT_QPA_PLATFORMTHEME':'gtk3'}
+settings={'XCURSOR_THEME':'Bibata-Modern-Ice','XCURSOR_SIZE':'24','QT_QPA_PLATFORMTHEME':'gtk3'}
 for relative,prefix in [('.config/environment.d/60-minimal-appearance.conf',''),('.config/uwsm/env','export ')]:
     path=HOME/relative;preserve(path);path.parent.mkdir(parents=True,exist_ok=True)
     # Keep existing uwsm exports outside our managed block.
@@ -70,7 +72,7 @@ for relative,prefix in [('.config/environment.d/60-minimal-appearance.conf',''),
         first,rest=existing.split(start,1);existing=first+rest.split(end,1)[1]
     block=start+''.join(prefix+key+'='+value+'\n' for key,value in settings.items())+end
     path.write_text(existing.rstrip()+'\n'+block)
-for key,value in [('font-name','JetBrainsMono Nerd Font 10'),('monospace-font-name','JetBrainsMono Nerd Font 11'),('document-font-name','JetBrainsMono Nerd Font 11'),('color-scheme','prefer-dark'),('gtk-theme','Breeze-Dark'),('icon-theme','Papirus-Dark'),('cursor-theme','Bibata-Modern-Ice'),('cursor-size','24')]:
+for key,value in [('font-name','JetBrainsMono Nerd Font 10'),('monospace-font-name','JetBrainsMono Nerd Font 11'),('document-font-name','JetBrainsMono Nerd Font 11'),('color-scheme','prefer-dark'),('gtk-theme',theme),('icon-theme','Papirus-Dark'),('cursor-theme','Bibata-Modern-Ice'),('cursor-size','24')]:
     subprocess.run(['gsettings','set','org.gnome.desktop.interface',key,value],check=True)
 subprocess.run(['systemctl','--user','set-environment',*[key+'='+value for key,value in settings.items()]],check=True)
 subprocess.run(['hyprctl','setcursor','Bibata-Modern-Ice','24'],check=True)

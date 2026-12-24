@@ -63,9 +63,10 @@ class DesktopTests(unittest.TestCase):
             script = setup + 'source "$1"; print -Pr -- "$PROMPT"; false; print -Pr -- "$PROMPT"'
             return subprocess.check_output(['zsh', '-ifc', script, 'test', str(prompt)],
                 stdin=subprocess.DEVNULL, text=True, cwd=ROOT,
-                env={**os.environ, 'TERM': 'xterm-kitty', 'SSH_CONNECTION': '', 'NO_COLOR': '', **env})
+                env={**os.environ, 'TERM': 'xterm-kitty', 'SSH_CONNECTION': '', 'NO_COLOR': '', 'KITTY_WINDOW_ID': '', **env})
 
         good, bad = render().splitlines()
+        self.assertIn('F{2}', render('setopt nopromptpercent; ', KITTY_WINDOW_ID='2'))
         self.assertIn('\x1b[38;2;173;215;199m', good)
         self.assertIn(ROOT.name, good)
         self.assertIn('\x1b[38;2;141;157;168m›', good)

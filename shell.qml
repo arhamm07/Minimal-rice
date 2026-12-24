@@ -14,6 +14,11 @@ ShellRoot {
     readonly property string wallpaperHelper: Quickshell.env("HOME") + "/.config/quickshell/minimal/scripts/wallpaper.py"
     readonly property bool applyingWallpaper: wallpaperProcess.running
     signal wallpaperResult(var result)
+    function undoWallpaper(): void {
+        if (applyingWallpaper) return
+        wallpaperProcess.command = ["python3", wallpaperHelper, "undo"]
+        wallpaperProcess.running = true
+    }
     function setWallpaper(path: string, fit: string, theme: string): void {
         if (applyingWallpaper) return
         wallpaperProcess.command = ["python3", wallpaperHelper, "apply", path, "--mode", fit, "--theme", theme]
@@ -57,7 +62,7 @@ ShellRoot {
     property var popupScreen: null
     readonly property bool popupLoaded: popup.active
     function openPopup(mode: string, targetScreen: var): bool {
-        if (!["controls", "calendar", "power", "wallpaper", "bluetooth", "wifi", "stats", "planner"].includes(mode)) return false;
+        if (!["controls", "calendar", "power", "wallpaper", "bluetooth", "wifi", "stats", "planner", "shortcuts"].includes(mode)) return false;
         if (popupMode === mode && popupScreen === targetScreen) { closePopup(); return true; }
         const destination = targetScreen || Quickshell.screens[0];
         const pages = ["controls", "wifi", "bluetooth"];

@@ -17,14 +17,59 @@ ColumnLayout {
     readonly property var selected: images.find(image => image.path === selectedPath)
     readonly property var diagnostics: ({count: images.length, filteredCount: filtered.length,
         selected: selectedPath, saved: savedPath, busy: picker.busy, theme: paletteMode.currentText,
-        previewStatus: preview.status, message: message})
+        accent: previewAccent, canUndo: canUndo, previewStatus: preview.status, message: message})
     spacing: 8
 
+    property bool canUndo: false
+    property string previewAccent: ""
+    property bool fallback: false
+    property int revision: 0
+    property string scanError: ""
+    property bool rescan: false
+    function queuePreview(): void {
+        revision++
+        previewAccent = ""
+        fallback = false
+        delay.stop()
+        if (paletteMode.currentText === "Sage") previewAccent = "#add7c7"
+        else if (selectedPath) delay.restart()
+    }
+    onSelectedPathChanged: queuePreview()
+    Timer {
+        id: delay
+        interval: 180
+        onTriggered: {
+            if (sample.running) { restart(); return }
+            sample.revision = picker.revision
+            sample.command = ["python3", picker.services.wallpaperHelper, "preview", picker.selectedPath]
+            sample.running = true
+        }
+    }
+    Process {
+        id: sample
+        property int revision: -1
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (sample.revision !== picker.revision || sample.command[3] !== picker.selectedPath || paletteMode.currentText === "Sage") return
+                try {
+                    const data = JSON.parse(text)
+                    if (data.error) { picker.message = data.error; return }
+                    picker.previewAccent = "#" + data.accent
+                    picker.fallback = data.fallback
+                } catch (_) { picker.message = "Could not preview colors." }
+            }
+        }
+    }
     function selectIndex(index: int): bool {
         if (index < 0 || index >= filtered.length) return false;
         selectedPath = filtered[index].path;
         list.currentIndex = index;
         return true;
+    }
+    function refresh(error: string): void {
+        scanError = error
+        if (scan.running) rescan = true
+        else scan.running = true
     }
     function setSearch(value: string): void { search.text = value; }
     function applySelection(): bool {
@@ -43,22 +88,40 @@ ColumnLayout {
                     const data = JSON.parse(text);
                     if (data.error) { picker.message = data.error; return; }
                     picker.images = data.images;
+                    picker.canUndo = data.canUndo
                     picker.savedPath = data.selected;
                     picker.selectedPath = data.images.some(image => image.path === data.selected)
                         ? data.selected : (data.images.length ? data.images[0].path : "");
                     paletteMode.currentIndex = data.theme === "sage" ? 1 : 0
                     fit.currentIndex = Math.max(0, ["fill", "fit", "center", "stretch"].indexOf(data.mode));
-                    picker.message = data.images.length ? "" : "Add PNG, JPEG, or WebP images to ~/Pictures/Wallpapers.";
+                    picker.queuePreview()
+                    picker.message = picker.scanError || (data.images.length ? "" : "Add PNG, JPEG, or WebP images to ~/Pictures/Wallpapers.")
                 } catch (error) { picker.message = "Could not read wallpaper folder."; }
             }
         }
-        onExited: (code, status) => { if (code !== 0) picker.message = "Could not scan ~/Pictures/Wallpapers."; }
+        onExited: (code, status) => {
+            if (picker.rescan) {
+                picker.rescan = false
+                Qt.callLater(() => scan.running = true)
+            } else if (code !== 0) picker.message = "Could not scan ~/Pictures/Wallpapers."
+        }
     }
     Connections {
         target: picker.services
         function onWallpaperResult(result) {
             picker.message = result.error || result.message
-            if (!result.error) picker.savedPath = result.path
+            if (result.error || scan.running) {
+                picker.refresh(result.error || result.message)
+            } else {
+                picker.canUndo = result.canUndo
+                picker.savedPath = result.path
+                picker.selectedPath = result.path
+                paletteMode.currentIndex = result.theme === "sage" ? 1 : 0
+                fit.currentIndex = ["fill", "fit", "center", "stretch"].indexOf(result.mode)
+                search.clear()
+                list.currentIndex = picker.images.findIndex(image => image.path === result.path)
+                list.positionViewAtIndex(list.currentIndex, ListView.Contain)
+            }
         }
     }
     RowLayout {
@@ -74,7 +137,7 @@ ColumnLayout {
             background: Rectangle { color: Theme.surface; radius: 4; border.color: search.activeFocus ? Theme.accent : Theme.border }
             Keys.onDownPressed: { list.forceActiveFocus(); if (list.currentIndex < 0) list.currentIndex = 0; }
         }
-        FlatButton { text: "Refresh"; enabled: !picker.busy; onClicked: scan.running = true }
+        FlatButton { text: "Refresh"; enabled: !picker.busy; onClicked: picker.refresh("") }
     }
     Rectangle {
         Layout.fillWidth: true
@@ -145,20 +208,30 @@ ColumnLayout {
             color: Theme.muted
             font { family: Theme.font; pixelSize: Theme.smallSize }
         }
-        Rectangle { implicitWidth: 10; implicitHeight: 10; radius: 5; color: Theme.accent }
+        Rectangle {
+            implicitWidth: 14; implicitHeight: 14; radius: 3
+            color: picker.previewAccent || Theme.border
+        }
         Text {
-            text: "Colors"
+            text: picker.fallback ? "Sage" : picker.previewAccent || "…"
             color: Theme.muted
             font { family: Theme.font; pixelSize: Theme.fontSize }
         }
         FlatComboBox {
             id: paletteMode
+            onCurrentTextChanged: picker.queuePreview()
             Accessible.name: "Colors"
             model: ["Wallpaper", "Sage"]
             implicitWidth: 110
             enabled: !picker.busy
         }
         FlatComboBox { id: fit; enabled: !picker.busy; model: ["Fill", "Fit", "Center", "Stretch"]; implicitWidth: 90 }
+        FlatButton {
+            text: "Undo"
+            visible: picker.canUndo
+            enabled: !picker.busy
+            onClicked: picker.services.undoWallpaper()
+        }
         FlatButton { text: picker.services.applyingWallpaper ? "Applying…" : "Apply"; enabled: !!picker.selectedPath && !picker.busy; onClicked: picker.applySelection() }
     }
     Text {

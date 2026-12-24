@@ -37,6 +37,8 @@ class ScreenshotTests(unittest.TestCase):
         self.clipboard_error = None
         self.capture_bytes = PNG
         self.copied = None
+        self.action = ''
+        self.notify_error = None
         # Patch every subprocess globally within the helper so tests cannot capture a screen.
         self.run_patch = patch.object(screenshot.subprocess, 'run', side_effect=self.run_command)
         self.run_patch.start()
@@ -63,13 +65,45 @@ class ScreenshotTests(unittest.TestCase):
             # Read raw fd just like a child process, detecting buffered-offset bugs.
             self.copied = os.read(kwargs['stdin'].fileno(), 100000)
             return subprocess.CompletedProcess(args, 0, None, b'')
+        if args[0] == 'notify-send':
+            if self.notify_error:
+                raise self.notify_error
+            return subprocess.CompletedProcess(args, 0, self.action, '')
         self.fail(f'Unexpected command: {args}')
 
-    def cli(self, mode):
+    def cli(self, mode, *flags):
         output = io.StringIO()
         with redirect_stdout(output):
-            code = screenshot.main([mode])
+            code = screenshot.main([mode, *flags])
         return code, json.loads(output.getvalue())
+
+    def test_notification_opens_only_saved_path(self):
+        self.action = 'open\n'
+        with patch.object(subprocess, 'Popen') as launch:
+            code, result = self.cli('region', '--notify')
+        self.assertEqual(code, 0)
+        self.assertIn('open=Open', self.commands[-1])
+        self.assertIn(Path(result['path']).name, self.commands[-1][-1])
+        self.assertEqual(launch.call_args.args[0], ['xdg-open', result['path']])
+
+    def test_notification_failure_does_not_change_save(self):
+        for error in (FileNotFoundError(), subprocess.TimeoutExpired('notify-send', 8)):
+            self.notify_error = error
+            code, result = self.cli('display', '--notify')
+            self.assertEqual(code, 0)
+            self.assertTrue(Path(result['path']).is_file())
+
+    def test_notify_cancel_and_partial_failure(self):
+        self.select_code = 1
+        self.cli('region', '--notify')
+        self.assertEqual(len(self.commands), 1)
+        self.clipboard_error = OSError()
+        self.assertEqual(self.cli('window', '--notify')[0], 1)
+        self.assertIn('clipboard', self.commands[-1][-2])
+        self.capture_error = OSError()
+        self.assertEqual(self.cli('window', '--notify')[0], 1)
+        self.assertIn('Screenshot failed', self.commands[-1])
+        self.assertNotIn('open=Open', self.commands[-1])
 
     def test_region_saves_png_and_copies_exact_bytes(self):
         code, result = self.cli('region')

@@ -20,6 +20,9 @@ class WallpaperTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix='wallpaper-test-', dir=str(Path.home()/'.jcode/scratch'))
         root = Path(self.temp.name)
         self.home = root
+        login = patch.object(wallpaper, 'LOGIN', root/'theme.conf.user')
+        login.start()
+        self.addCleanup(login.stop)
         self.home_patch = patch.object(Path, 'home', return_value=root)
         self.home_patch.start()
         self.addCleanup(self.home_patch.stop)
@@ -181,6 +184,52 @@ class WallpaperTests(unittest.TestCase):
         self.assertEqual(execute.call_args.args[0], '/usr/bin/swaybg')
         self.assertIn(str(self.first), execute.call_args.args[1])
         self.assertEqual(execute.call_args.args[1][:3], ['swaybg','--output','*'])
+
+    @patch('scripts.palette.extract', return_value='9cb8d3')
+    def test_preview_is_read_only(self, extract):
+        self.assertEqual(wallpaper.preview(self.first, 'wallpaper')['accent'], '9cb8d3')
+        self.assertEqual(wallpaper.preview(self.first, 'sage')['accent'], 'add7c7')
+        self.assertFalse(self.state.exists())
+        extract.assert_called_once()
+
+    @patch.object(wallpaper, 'wait_for_backend')
+    @patch.object(subprocess, 'run')
+    def test_undo_restores_exact_palette_and_fit(self, run, wait):
+        from scripts import palette
+        with patch.object(palette, 'extract', return_value='9cb8d3') as extract:
+            wallpaper.apply(self.first, 'fit', 'wallpaper')
+            wallpaper.apply(self.second, 'fill', 'sage')
+            wallpaper.apply(self.second, 'fill', 'sage')
+            extract.return_value = 'ffaabc'
+            result = wallpaper.undo()
+            self.assertEqual((result['path'], result['mode']), (str(self.first), 'fit'))
+            self.assertEqual(palette.current(self.home)['accent'], '9cb8d3')
+            self.assertFalse(wallpaper.inventory()['canUndo'])
+            extract.assert_called_once()
+
+    @patch.object(wallpaper, 'wait_for_backend')
+    @patch.object(subprocess, 'run')
+    def test_missing_undo_image_preserves_state(self, run, wait):
+        wallpaper.apply(self.first, 'fit', 'sage')
+        wallpaper.apply(self.second, 'fill', 'sage')
+        self.first.unlink()
+        before = self.state.read_bytes()
+        with self.assertRaises(ValueError):
+            wallpaper.undo()
+        self.assertEqual(self.state.read_bytes(), before)
+
+    def test_login_file_is_opt_in_and_data_only(self):
+        from scripts import palette
+        target = self.home/'theme.conf.user'
+        wallpaper.sync_login(palette.SAGE, target)
+        self.assertFalse(target.exists())
+        target.write_text('[General]\nMinimalAccent=sage\n')
+        wallpaper.sync_login(palette.dynamic('9cb8d3'), target)
+        self.assertEqual(target.read_text(), '[General]\nMinimalAccent=9cb8d3\n')
+        custom = '[General]\nBackground=mine\n'
+        target.write_text(custom)
+        wallpaper.sync_login(palette.SAGE, target)
+        self.assertEqual(target.read_text(), custom)
 
 if __name__ == '__main__':
     unittest.main()

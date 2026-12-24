@@ -6,7 +6,18 @@ Rectangle {
     id: root
     width: 1280
     height: 720
-    color: "#151b21"
+    // Only the color token is configurable. Keep Sage as the recovery theme.
+    readonly property string token: config.stringValue("MinimalAccent")
+    readonly property bool dynamicColors: /^[a-f0-9]{6}$/.test(token)
+    readonly property color accent: dynamicColors ? "#" + token : "#add7c7"
+    readonly property color backgroundColor: dynamicColors ? "#000000" : "#151b21"
+    readonly property color surface: dynamicColors ? "#0d0d0d" : "#1e2730"
+    readonly property color borderColor: dynamicColors ? "#262626" : "#34434d"
+    readonly property color selected: dynamicColors ? Qt.rgba(accent.r * .21, accent.g * .21, accent.b * .21, 1) : "#263e3c"
+    readonly property color muted: dynamicColors ? "#999999" : "#8d9da8"
+    readonly property color secondary: dynamicColors ? "#bbbbbb" : "#a6b5bf"
+    readonly property color foreground: dynamicColors ? "#e5e5e5" : "#d3dce2"
+    color: root.backgroundColor
     readonly property string mono: "JetBrainsMono Nerd Font"
     property bool authenticating: false
     property string errorMessage: ""
@@ -44,13 +55,13 @@ Rectangle {
         contentItem: Text {
             text: button.text
             font: button.font
-            color: button.activeFocus || button.hovered ? "#add7c7" : "#a6b5bf"
+            color: button.activeFocus || button.hovered ? root.accent : root.secondary
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
         }
         background: Rectangle {
             radius: 4
-            color: button.activeFocus || button.hovered ? "#263e3c" : "transparent"
+            color: button.activeFocus || button.hovered ? root.selected : "transparent"
         }
     }
     Column {
@@ -63,14 +74,14 @@ Rectangle {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             text: Qt.formatTime(root.now, "h:mm AP")
-            color: "#add7c7"
+            color: root.accent
             font { family: root.mono; pixelSize: 58; weight: Font.Light }
         }
         Text {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             text: Qt.formatDate(root.now, "dddd, d MMMM")
-            color: "#8d9da8"
+            color: root.muted
             font { family: root.mono; pixelSize: 14 }
         }
         Item { width: 1; height: 26 }
@@ -84,10 +95,10 @@ Rectangle {
             horizontalAlignment: Text.AlignHCenter
             selectByMouse: true
             enabled: !root.authenticating
-            color: "#d3dce2"
-            placeholderTextColor: "#8d9da8"
+            color: root.foreground
+            placeholderTextColor: root.muted
             font { family: root.mono; pixelSize: 16 }
-            background: Rectangle { radius: 4; color: username.activeFocus || username.hovered ? "#1e2730" : "transparent" }
+            background: Rectangle { radius: 4; color: username.activeFocus || username.hovered ? root.surface : "transparent" }
             onAccepted: password.forceActiveFocus()
             onTextEdited: { password.clear(); root.errorMessage = ""; }
         }
@@ -96,15 +107,15 @@ Rectangle {
             width: parent.width
             height: 44
             radius: 5
-            color: "#1e2730"
-            border.color: password.activeFocus ? "#add7c7" : "#34434d"
+            color: root.surface
+            border.color: password.activeFocus ? root.accent : root.borderColor
             TextField {
                 id: password
                 anchors { left: parent.left; right: loginButton.left; top: parent.top; bottom: parent.bottom }
                 leftPadding: 14
                 background: null
-                color: "#d3dce2"
-                placeholderTextColor: "#8d9da8"
+                color: root.foreground
+                placeholderTextColor: root.muted
                 placeholderText: root.authenticating ? "Signing in…" : "Password"
                 Accessible.name: "Password"
                 echoMode: TextInput.Password
@@ -150,11 +161,11 @@ Rectangle {
             font { family: root.mono; pixelSize: 13 }
             hoverEnabled: true
             indicator: Item {}
-            background: Rectangle { radius: 4; color: session.activeFocus || session.hovered ? "#263e3c" : "transparent" }
+            background: Rectangle { radius: 4; color: session.activeFocus || session.hovered ? root.selected : "transparent" }
             contentItem: Text {
                 text: session.displayText + "  ▴"
                 font: session.font
-                color: session.activeFocus || session.hovered ? "#add7c7" : "#a6b5bf"
+                color: session.activeFocus || session.hovered ? root.accent : root.secondary
                 elide: Text.ElideRight
                 verticalAlignment: Text.AlignVCenter
             }
@@ -164,15 +175,15 @@ Rectangle {
                 width: session.width
                 text: session.textAt(index)
                 highlighted: session.highlightedIndex === index
-                background: Rectangle { color: option.highlighted ? "#263e3c" : "#1e2730" }
-                contentItem: Text { text: option.text; color: "#d3dce2"; font: session.font; elide: Text.ElideRight }
+                background: Rectangle { color: option.highlighted ? root.selected : root.surface }
+                contentItem: Text { text: option.text; color: root.foreground; font: session.font; elide: Text.ElideRight }
             }
             popup: Popup {
                 y: -height - 4
                 width: session.width
                 padding: 1
                 implicitHeight: Math.min(contentItem.implicitHeight+2, 180)
-                background: Rectangle { color: "#1e2730"; border.color: "#34434d" }
+                background: Rectangle { color: root.surface; border.color: root.borderColor }
                 contentItem: ListView {
                     clip: true
                     implicitHeight: contentHeight

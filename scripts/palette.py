@@ -1,4 +1,4 @@
-"""On-demand wallpaper colors. No sampling on login or on picker preview."""
+"""On-demand wallpaper colors. Preview and Apply share a cache. No sampling on login."""
 import colorsys
 import hashlib
 import json
@@ -179,22 +179,61 @@ def folder_changes(root, previous, colors):
     return changes
 
 
+GTK_STUB = b'/* Minimal Slate colors follow the active GTK theme. */\n'
+GTK_NAMES = ('gtk-3.0/gtk.css', 'gtk-4.0/gtk.css')
+
+
+def live_gtk(home):
+    path = home / '.config' / GTK_NAMES[0]
+    return path.is_file() and path.read_bytes() == GTK_STUB
+
+
+def gtk_files(colors):
+    files = {}
+    for name in GTK_NAMES:
+        files['.config/' + name] = GTK_STUB
+        css = render(name, colors)
+        if name.startswith('gtk-3'):
+            css = b'@import url("file:///usr/share/themes/Breeze-Dark/gtk-3.0/gtk.css");\n' + css
+        for slot in ('A', 'B'):
+            path = f'.local/share/themes/Minimal-Slate-{slot}/{name}'
+            files[path] = css
+            files[path.replace('gtk.css', 'gtk-dark.css')] = css
+    return files
+
+
+def themed_files(colors, live):
+    files = {'.config/' + name: render(name, colors) for name in TARGETS
+             if not live or name not in GTK_NAMES}
+    if live:
+        files.update(gtk_files(colors))
+    return files
+
+
 def install(home, colors, *, folders_only=False):
     previous = current(home)
     changes = {}
-    for name in (() if folders_only else TARGETS):
-        path = home / '.config' / name
-        if path.is_symlink():
-            raise RuntimeError(f'Preserving linked file: {name}')
-        if not path.exists():
-            continue
-        before = path.read_bytes()
-        after = render(name, colors)
-        if before == after:
-            continue
-        if before not in (render(name, previous), render(name, SAGE)):
-            raise RuntimeError(f'Preserving local edits in {name}. Check your theme files.')
-        changes[path] = (before, after)
+    if not folders_only:
+        live = live_gtk(home)
+        old = themed_files(previous, live)
+        sage = themed_files(SAGE, live)
+        for name, after in themed_files(colors, live).items():
+            path = home / name
+            if path.is_symlink():
+                raise RuntimeError(f'Preserving linked file: {name}')
+            if not path.exists() and not (live and name.startswith('.local/share/themes/')):
+                continue
+            before = path.read_bytes() if path.exists() else None
+            if before == after:
+                continue
+            accepted = [old[name], sage[name]]
+            if name == '.config/zsh/minimal-prompt.zsh':
+                # Before Kitty support, the file ended after the truecolor assignment.
+                accepted += [data.split(b'  if [[ $TERM == xterm-kitty')[0] + b'fi\n'
+                             for data in accepted]
+            if before is not None and before not in accepted:
+                raise RuntimeError(f'Preserving local edits in {name}. Check your theme files.')
+            changes[path] = (before, after)
 
     icons = home / ICON_ROOT
     folders = {}

@@ -18,7 +18,9 @@ def run(*args):
     return subprocess.check_output(args, text=True).strip()
 
 
-for target in [*theme.TARGETS, "xfce4/xfconf/xfce-perchannel-xml/thunar.xml"]:
+for rel, data in theme.themed_files(colors, theme.live_gtk(HOME)).items():
+    assert (HOME/rel).read_bytes() == data, rel
+for target in ["xfce4/xfconf/xfce-perchannel-xml/thunar.xml"]:
     assert (HOME/'.config'/target).read_bytes() == theme.render(target, colors)
 subprocess.run(['fuzzel', '--check-config'], check=True)
 subprocess.run(['luac', '-p', str(HOME/'.config/hypr/minimal-theme.lua')], check=True)

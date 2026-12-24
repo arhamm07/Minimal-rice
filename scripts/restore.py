@@ -3,12 +3,19 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import tarfile
 import tempfile
 
+if __name__ == '__main__':
+    import palette
+else:
+    from scripts import palette
+
 ROOT = Path(__file__).resolve().parents[1]
+ZIP_FILES = {'.config/Thunar/uca.xml', '.local/bin/thunar-extract-zip'}
 
 
 def sources():
@@ -26,7 +33,7 @@ def archive(home):
     state = home / '.local/state/minimal-slate'
     state.mkdir(parents=True, exist_ok=True)
     shell = home / '.config/quickshell/minimal'
-    files = [home / rel for rel in sources()]
+    files = [home / rel for rel in ZIP_FILES | sources().keys() | palette.gtk_files(palette.SAGE).keys()]
     files.append(home / '.local/state/minimal-shell/palette.json')
     for pattern in ('*.qml', '*.js', 'scripts/*.py', 'scripts/logout.sh'):
         files.extend(sorted(shell.glob(pattern)))
@@ -64,32 +71,48 @@ def replace(target, data, mode):
         Path(tmp.name).unlink(missing_ok=True)
 
 
-def restore(home, apply=False):
-    if __name__ == '__main__':
-        import palette
-    else:
-        from scripts import palette
+def snapshot(home, *, live=False):
     colors = palette.current(home)
+    files = {rel: src.read_bytes() for rel, src in sources().items()}
+    live = live or palette.live_gtk(home)
+    files.update(palette.themed_files(colors, live))
+    if live:
+        for rel in ('.config/gtk-3.0/settings.ini', '.config/gtk-4.0/settings.ini'):
+            files[rel] = files[rel].replace(b'gtk-theme-name=Breeze-Dark', b'gtk-theme-name=Minimal-Slate-A')
+    for rel in ('.config/qt5ct/qt5ct.conf', '.config/qt6ct/qt6ct.conf'):
+        files[rel] = files[rel].replace(b'@HOME@', os.fsencode(home))
+    return files
+
+
+def restore(home, apply=False):
+    return apply_files(home, snapshot(home), apply)
+
+
+def apply_files(home, files, apply=False, *, replace_existing=True):
     changes = {}
-    for rel, src in sources().items():
+    for rel, data in files.items():
         target = home / rel
-        name = rel.removeprefix('.config/')
-        data = palette.render(name, colors) if name in palette.TARGETS else src.read_bytes()
-        if rel in ('.config/qt5ct/qt5ct.conf', '.config/qt6ct/qt6ct.conf'):
-            data = data.replace(b'@HOME@', os.fsencode(home))
+        if not target.parent.resolve().is_relative_to(home.resolve()):
+            raise ValueError(f'Outside home: {rel}')
         before = fingerprint(target)
         after = hashlib.sha256(data).hexdigest()
-        executable = rel == '.local/bin/minimal-lock'
+        executable = rel in ('.local/bin/minimal-lock', '.local/bin/qs', '.local/bin/thunar-extract-zip')
         if before == after and (not executable or os.access(target, os.X_OK)):
             continue
-        print('create' if before is None else 'replace', rel)
+        if not rel.startswith(palette.ICON_ROOT + '/'):
+            print('create' if before is None else 'replace', rel)
         changes[rel] = (data, 0o755 if executable else 0o600, before, after)
+    icons = sum(rel.startswith(palette.ICON_ROOT + '/') for rel in changes)
+    if icons:
+        print('Papirus folder icons to install or update:', icons)
     if not changes:
         print('Snapshot matches.')
         return
     if not apply:
         print('Preview only. Use --apply to install.')
         return
+    if not replace_existing and any(item[2] is not None for item in changes.values()):
+        raise RuntimeError('Existing files differ. Review the preview before using --replace.')
     state = home / '.local/state/minimal-slate'
     state.mkdir(parents=True, exist_ok=True)
     backup = Path(tempfile.mkdtemp(prefix='restore-', dir=state))
@@ -112,9 +135,19 @@ def undo(home, backup):
     if backup.resolve().parent != (home / '.local/state/minimal-slate').resolve():
         raise ValueError('Expected a local restore backup')
     entries = json.loads((backup / 'manifest.json').read_text())
-    if not entries.keys() <= sources().keys():
+    allowed = ZIP_FILES | sources().keys() | palette.gtk_files(palette.SAGE).keys() | {'.local/bin/qs', '.zshrc'}
+    for rel in entries.keys() - allowed:
+        path = Path(rel)
+        if (path.parent.parent.parent == Path(palette.ICON_ROOT)
+                and path.parent.name == 'places'
+                and re.fullmatch(r'\d+x\d+(?:@\d+x)?', path.parent.parent.name)
+                and path.name in {name + '.svg' for name in palette.FOLDERS}):
+            allowed.add(rel)
+    if not entries.keys() <= allowed:
         raise ValueError('Unknown restore paths')
     for rel, (before, after) in entries.items():
+        if not (home / rel).parent.resolve().is_relative_to(home.resolve()):
+            raise ValueError(f'Outside home: {rel}')
         if fingerprint(home / rel) not in (before, after):
             raise RuntimeError(f'Preserving newer edits in {rel}. Rollback cancelled.')
         if fingerprint(backup / rel) != before:
