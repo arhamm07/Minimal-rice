@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import shutil
 import subprocess
 import sys
 
@@ -20,7 +21,7 @@ PNG_SIGNATURE = b'\x89PNG\r\n\x1a\n'
 
 
 class Cancelled(Exception):
-    """User dismissed the region selector without taking a screenshot."""
+    """User dismissed the selector or preview."""
 
 
 def command(args, **kwargs):
@@ -77,71 +78,141 @@ def capture_args(mode):
     raise ValueError('Unknown screenshot mode.')
 
 
-def capture(mode):
-    args = capture_args(mode)  # Cancel before creating any files or directories.
+def png_name(name):
+    name = name.strip()
+    if name.lower().endswith('.png'):
+        name = name[:-4].strip()
+    if name in ('', '.', '..') or '/' in name or any(ord(c) < 32 for c in name):
+        raise ValueError('Enter a filename without a folder path.')
+    if len(os.fsencode(name)) > 251:
+        raise ValueError('Choose a shorter filename.')
+    return name + '.png'
+
+
+def save(image, name):
+    filename = png_name(name)
     ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
     directory = os.open(ROOT, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-    filename = None
-    saved = False
     try:
         if os.fstat(directory).st_uid != os.getuid():
             raise ValueError('Screenshot directory must be owned by the current user.')
         os.fchmod(directory, 0o700)
-        for _ in range(10):
-            candidate = f'Screenshot-{datetime.now():%Y%m%d-%H%M%S}-{secrets.token_hex(6)}.png'
-            try:
-                descriptor = os.open(candidate, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
-                                     0o600, dir_fd=directory)
-                filename = candidate
-                break
-            except FileExistsError:
-                continue
-        else:
-            raise FileExistsError('Could not allocate a unique screenshot filename.')
-        with os.fdopen(descriptor, 'w+b', buffering=0) as image:
-            command(['grim', '-t', 'png', *args, '-'], stdout=image, timeout=30)
-            image.seek(0)
-            if image.read(len(PNG_SIGNATURE)) != PNG_SIGNATURE:
-                raise ValueError('Capture did not produce a PNG image.')
-            image.flush()
-            os.fsync(image.fileno())
-            saved = True
-            image.seek(0)
-            path = str(ROOT / filename)
-            try:
-                command(['wl-copy', '--type', 'image/png'], stdin=image,
-                        stdout=subprocess.DEVNULL, timeout=10)
-            except (OSError, subprocess.SubprocessError) as error:
-                return {'status': 'saved', 'path': path, 'copied': False,
-                        'error': f'Screenshot saved, but clipboard copy failed: {error}'}
-        return {'status': 'saved', 'path': path, 'copied': True}
-    finally:
+        fd = os.open(filename, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                     0o600, dir_fd=directory)
         try:
-            if filename is not None and not saved:
-                os.unlink(filename, dir_fd=directory)
-        finally:
-            os.close(directory)
+            with os.fdopen(fd, 'wb') as output:
+                image.seek(0)
+                shutil.copyfileobj(image, output)
+                output.flush()
+                os.fsync(output.fileno())
+        except BaseException:
+            os.unlink(filename, dir_fd=directory)
+            raise
+        return ROOT / filename
+    finally:
+        os.close(directory)
 
 
-def notify(result):
-    """Bound action lifetime and leave capture status independent of the desktop."""
-    if result['status'] == 'cancelled':
-        return
-    args = ['notify-send', '--app-name=Screenshot', '--expire-time=4500']
+def preview(image, name):
+    # Decode a scaled preview from the anonymous file. Save the original bytes.
     try:
-        if result['status'] != 'saved':
-            command(args + ['--', 'Screenshot failed', 'Check capture permissions and free disk space.'],
-                    timeout=3)
-            return
-        path = Path(result['path'])
-        summary = 'Screenshot saved' if result['copied'] else 'Screenshot saved, clipboard copy failed'
-        reply = command(args + ['--action', 'open=Open', '--', summary, f'~/Pictures/Screenshots/{path.name}'],
-                        text=True, stdout=subprocess.PIPE, timeout=8)
-        if reply.stdout.strip() == 'open' and path.is_file() and not path.is_symlink():
+        import gi
+        gi.require_version('Gtk', '3.0')
+        from gi.repository import GdkPixbuf, GLib, Gtk
+    except ImportError as error:
+        raise ValueError('Screenshot preview requires python-gobject and gtk3.') from error
+    if not Gtk.init_check()[0]:
+        raise ValueError('Cannot open the screenshot preview.')
+    GLib.set_prgname('minimal-screenshot')
+    source = f'/proc/self/fd/{image.fileno()}'
+    try:
+        pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(source, 680, 390, True)
+    except GLib.Error as error:
+        raise ValueError('Cannot preview the captured image.') from error
+
+    dialog = Gtk.Dialog(title='Screenshot', modal=True, resizable=False)
+    dialog.add_buttons('Cancel', Gtk.ResponseType.CANCEL, 'Save', Gtk.ResponseType.ACCEPT)
+    dialog.set_default_response(Gtk.ResponseType.ACCEPT)
+    dialog.get_widget_for_response(Gtk.ResponseType.ACCEPT).get_style_context().add_class('suggested-action')
+    box = dialog.get_content_area()
+    box.set_border_width(14)
+    box.set_spacing(12)
+    box.add(Gtk.Image.new_from_pixbuf(pixbuf))
+    row = Gtk.Box(spacing=8)
+    row.add(Gtk.Label(label='~/Pictures/Screenshots/'))
+    entry = Gtk.Entry(text=name, activates_default=True, hexpand=True, width_chars=32)
+    entry.get_accessible().set_name('Screenshot filename')
+    row.add(entry)
+    box.add(row)
+    warning = Gtk.Label(xalign=0)
+    warning.get_style_context().add_class('error')
+    warning.set_no_show_all(True)
+    box.add(warning)
+    dialog.show_all()
+    entry.grab_focus()
+    entry.select_region(0, len(name) - 4)
+    try:
+        while dialog.run() == Gtk.ResponseType.ACCEPT:
+            try:
+                return save(image, entry.get_text())
+            except FileExistsError:
+                warning.set_text('That filename exists. Choose another name.')
+            except ValueError as error:
+                warning.set_text(str(error))
+            except OSError as error:
+                warning.set_text('Could not save the screenshot. ' + (error.strerror or 'Check folder permissions.'))
+            warning.show()
+            entry.grab_focus()
+        raise Cancelled()
+    finally:
+        dialog.destroy()
+        dialog.get_display().flush()
+
+
+NOTIFY = ['notify-send', '--app-name=Screenshot', '--expire-time=4500']
+
+
+def start_notification(path):
+    try:
+        return subprocess.Popen(NOTIFY + ['--action', 'open=Open', '--', 'Screenshot saved',
+                                          f'~/Pictures/Screenshots/{path.name}'],
+                                text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    except OSError:
+        return None
+
+
+def handle_open(process, path):
+    try:
+        reply, _ = process.communicate(timeout=8)
+        if reply.strip() == 'open' and path.is_file() and not path.is_symlink():
             subprocess.Popen(['xdg-open', str(path)], start_new_session=True,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait()
     except (OSError, subprocess.SubprocessError):
         pass
+
+
+def capture(mode, notify=False):
+    args = capture_args(mode)
+    with os.fdopen(os.memfd_create('screenshot'), 'w+b', buffering=0) as image:
+        command(['grim', '-t', 'png', '-l', '1', *args, '-'], stdout=image, timeout=30)
+        image.seek(0)
+        if image.read(len(PNG_SIGNATURE)) != PNG_SIGNATURE:
+            raise ValueError('Capture did not produce a PNG image.')
+        name = f'Screenshot-{datetime.now():%Y%m%d-%H%M%S}-{secrets.token_hex(6)}.png'
+        path = preview(image, name)
+        process = start_notification(path) if notify else None
+        result = {'status': 'saved', 'path': str(path), 'copied': True}
+        image.seek(0)
+        try:
+            # wl-copy forks a clipboard owner. No captured pipes should outlive its parent.
+            subprocess.run(['wl-copy', '--type', 'image/png'], stdin=image, check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+        except (OSError, subprocess.SubprocessError) as error:
+            result.update(copied=False, error=f'Screenshot saved, but clipboard copy failed: {error}')
+    return result, process
 
 
 def main(argv=None):
@@ -149,15 +220,23 @@ def main(argv=None):
     parser.add_argument('mode', choices=('region', 'window', 'display', 'focused-display'))
     parser.add_argument('--notify', action='store_true', help='Show a desktop notification with an Open action')
     args = parser.parse_args(argv)
+    process = None
     try:
-        result = capture(args.mode)
+        result, process = capture(args.mode, args.notify)
     except (Cancelled, KeyboardInterrupt):
         result = {'status': 'cancelled', 'copied': False}
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         result = {'status': 'error', 'copied': False, 'error': str(error)}
     print(json.dumps(result), flush=True)
-    if args.notify:
-        notify(result)
+    if args.notify and 'error' in result:
+        message = (['Screenshot saved, clipboard copy failed', 'The PNG is in ~/Pictures/Screenshots.']
+                   if result['status'] == 'saved' else ['Screenshot failed', 'Check capture permissions.'])
+        try:
+            command(NOTIFY + ['--', *message], timeout=3)
+        except (OSError, subprocess.SubprocessError):
+            pass
+    if process is not None:
+        handle_open(process, Path(result['path']))
     return 1 if 'error' in result else 0
 
 

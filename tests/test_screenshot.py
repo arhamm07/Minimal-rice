@@ -26,6 +26,9 @@ class ScreenshotTests(unittest.TestCase):
         self.root_patch = patch.object(screenshot, 'ROOT', self.root)
         self.root_patch.start()
         self.addCleanup(self.root_patch.stop)
+        preview = patch.object(screenshot, 'preview', side_effect=lambda image, name: screenshot.save(image, name))
+        self.preview = preview.start()
+        self.addCleanup(preview.stop)
         self.commands = []
         self.window = {'address': '0x1234', 'mapped': True, 'hidden': False,
                        'at': [-1920, 20], 'size': [800, 600]}
@@ -37,8 +40,10 @@ class ScreenshotTests(unittest.TestCase):
         self.clipboard_error = None
         self.capture_bytes = PNG
         self.copied = None
-        self.action = ''
-        self.notify_error = None
+        self.launch = patch.object(subprocess, 'Popen')
+        self.popen = self.launch.start()
+        self.addCleanup(self.launch.stop)
+        self.popen.return_value.communicate.return_value = ('', None)
         # Patch every subprocess globally within the helper so tests cannot capture a screen.
         self.run_patch = patch.object(screenshot.subprocess, 'run', side_effect=self.run_command)
         self.run_patch.start()
@@ -60,15 +65,14 @@ class ScreenshotTests(unittest.TestCase):
                 raise self.capture_error
             return subprocess.CompletedProcess(args, 0, None, b'')
         if args[0] == 'wl-copy':
+            self.assertEqual(kwargs["stderr"], subprocess.DEVNULL)
             if self.clipboard_error:
                 raise self.clipboard_error
             # Read raw fd just like a child process, detecting buffered-offset bugs.
             self.copied = os.read(kwargs['stdin'].fileno(), 100000)
             return subprocess.CompletedProcess(args, 0, None, b'')
         if args[0] == 'notify-send':
-            if self.notify_error:
-                raise self.notify_error
-            return subprocess.CompletedProcess(args, 0, self.action, '')
+            return subprocess.CompletedProcess(args, 0, None, '')
         self.fail(f'Unexpected command: {args}')
 
     def cli(self, mode, *flags):
@@ -77,21 +81,53 @@ class ScreenshotTests(unittest.TestCase):
             code = screenshot.main([mode, *flags])
         return code, json.loads(output.getvalue())
 
+    def test_preview_cancel_discards_everything(self):
+        self.preview.side_effect = screenshot.Cancelled()
+        for mode in ('region', 'window', 'display'):
+            self.assertEqual(self.cli(mode, '--notify'), (0, {'status': 'cancelled', 'copied': False}))
+            self.assertFalse(self.root.exists())
+        self.assertIsNone(self.copied)
+        self.popen.assert_not_called()
+        self.assertNotIn('notify-send', [args[0] for args in self.commands])
+
+    def test_rename_before_save(self):
+        def rename(image, name):
+            self.assertFalse(self.root.exists())
+            self.assertIsNone(self.copied)
+            return screenshot.save(image, "Project's UI.png")
+        self.preview.side_effect = rename
+        _, result = self.cli('window')
+        self.assertEqual(Path(result['path']), self.root/"Project's UI.png")
+        self.assertEqual(self.copied, PNG)
+
+    def test_unsafe_names(self):
+        for name in ('  ', '.png', '..', '../outside', '/absolute.png', 'x\ny', 'a'*256):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                screenshot.png_name(name)
+
+    def test_notification_starts_before_copy(self):
+        with patch.object(screenshot, 'start_notification', side_effect=lambda path: self.commands.append(['started'])):
+            self.cli('display', '--notify')
+        names = [args[0] for args in self.commands]
+        self.assertLess(names.index('started'), names.index('wl-copy'))
+
     def test_notification_opens_only_saved_path(self):
-        self.action = 'open\n'
-        with patch.object(subprocess, 'Popen') as launch:
-            code, result = self.cli('region', '--notify')
+        self.popen.return_value.communicate.return_value = ('open\n', None)
+        code, result = self.cli('region', '--notify')
         self.assertEqual(code, 0)
-        self.assertIn('open=Open', self.commands[-1])
-        self.assertIn(Path(result['path']).name, self.commands[-1][-1])
-        self.assertEqual(launch.call_args.args[0], ['xdg-open', result['path']])
+        notice = self.popen.call_args_list[0].args[0]
+        self.assertIn('open=Open', notice)
+        self.assertIn(Path(result['path']).name, notice[-1])
+        self.assertEqual(self.popen.call_args.args[0], ['xdg-open', result['path']])
 
     def test_notification_failure_does_not_change_save(self):
-        for error in (FileNotFoundError(), subprocess.TimeoutExpired('notify-send', 8)):
-            self.notify_error = error
-            code, result = self.cli('display', '--notify')
-            self.assertEqual(code, 0)
-            self.assertTrue(Path(result['path']).is_file())
+        self.popen.return_value.communicate.side_effect = subprocess.TimeoutExpired('notify-send', 8)
+        code, result = self.cli('display', '--notify')
+        self.popen.return_value.kill.assert_called_once()
+        self.assertEqual(code, 0)
+        self.assertTrue(Path(result['path']).is_file())
+        self.popen.side_effect = FileNotFoundError()
+        self.assertEqual(self.cli('display', '--notify')[0], 0)
 
     def test_notify_cancel_and_partial_failure(self):
         self.select_code = 1
@@ -112,21 +148,21 @@ class ScreenshotTests(unittest.TestCase):
         self.assertTrue(result['copied'])
         self.assertEqual(Path(result['path']).read_bytes(), PNG)
         self.assertEqual(self.copied, PNG)
-        self.assertIn(['grim', '-t', 'png', '-g', '-10,20 300x200', '-'], self.commands)
+        self.assertIn(['grim', '-t', 'png', '-l', '1', '-g', '-10,20 300x200', '-'], self.commands)
         self.assertIn(['wl-copy', '--type', 'image/png'], self.commands)
         self.assertEqual(stat.S_IMODE(self.root.stat().st_mode), 0o700)
         self.assertEqual(stat.S_IMODE(Path(result['path']).stat().st_mode), 0o600)
 
     def test_window_uses_logical_negative_coordinates(self):
         self.assertEqual(self.cli('window')[0], 0)
-        self.assertIn(['grim', '-t', 'png', '-g', '-1920,20 800x600', '-'], self.commands)
+        self.assertIn(['grim', '-t', 'png', '-l', '1', '-g', '-1920,20 800x600', '-'], self.commands)
         self.assertNotIn('slurp', [args[0] for args in self.commands])
 
     def test_focused_display_delegates_scale_and_transform_to_grim(self):
         for mode in ('display', 'focused-display'):
             with self.subTest(mode=mode):
                 self.assertEqual(self.cli(mode)[0], 0)
-                self.assertIn(['grim', '-t', 'png', '-o', 'DP-2', '-'], self.commands)
+                self.assertIn(['grim', '-t', 'png', '-l', '1', '-o', 'DP-2', '-'], self.commands)
 
     def test_cancel_does_not_create_files_or_copy(self):
         for code, selection in ((1, ''), (0, '')):
@@ -166,7 +202,7 @@ class ScreenshotTests(unittest.TestCase):
     def test_command_arguments_not_shell_interpolated(self):
         self.monitors = [{'name': 'DP-1; $(touch /bad)', 'focused': True}]
         self.assertEqual(self.cli('display')[0], 0)
-        self.assertIn(['grim', '-t', 'png', '-o', 'DP-1; $(touch /bad)', '-'], self.commands)
+        self.assertIn(['grim', '-t', 'png', '-l', '1', '-o', 'DP-1; $(touch /bad)', '-'], self.commands)
 
     def test_capture_failure_removes_partial_file(self):
         for error in (subprocess.CalledProcessError(1, ['grim']),
@@ -174,13 +210,13 @@ class ScreenshotTests(unittest.TestCase):
             with self.subTest(error=error):
                 self.capture_error = error
                 self.assertEqual(self.cli('display')[0], 1)
-                self.assertEqual(list(self.root.iterdir()), [])
+                self.assertFalse(self.root.exists())
         self.assertIsNone(self.copied)
 
     def test_invalid_png_removed(self):
         self.capture_bytes = b'not a png'
         self.assertEqual(self.cli('window')[0], 1)
-        self.assertEqual(list(self.root.iterdir()), [])
+        self.assertFalse(self.root.exists())
         self.assertIsNone(self.copied)
 
     def test_clipboard_failure_preserves_saved_image(self):
@@ -217,7 +253,7 @@ class ScreenshotTests(unittest.TestCase):
     def test_keyboard_interrupt_cleans_partial_capture(self):
         self.capture_error = KeyboardInterrupt()
         self.assertEqual(self.cli('display')[1]['status'], 'cancelled')
-        self.assertEqual(list(self.root.iterdir()), [])
+        self.assertFalse(self.root.exists())
 
     def test_existing_directory_permissions_are_private(self):
         self.root.mkdir(parents=True, mode=0o755)

@@ -113,7 +113,7 @@ Controls, exact behavior, acceptance evidence, limitations and rollback are in [
 
 ## Workflow shortcuts
 
-Print selects a screenshot region, Shift+Print captures the active window rectangle, and Super+Print captures the focused display. The saved notification has an **Open** button. Cancelling the selection stays silent. Super+H searches session-only clipboard history, Super+Shift+H clears it with confirmation, Super+N opens notification history, and Super+Shift+N toggles DND. No media controls were added. See `integration/WORKFLOW.md` for privacy limitations, dependencies and disabling clipboard capture. Shift+Delete removes one highlighted history entry. Volume and brightness indicators disappear after one second.
+Print selects a screenshot region, Shift+Print captures the active window rectangle, and Super+Print captures the focused display. Review the preview, edit the filename and press Enter or Save. Escape, Cancel or closing the preview discards the capture without changing the clipboard. The saved notification has an **Open** button. Cancelling the selection stays silent. Super+H searches session-only clipboard history, Super+Shift+H clears it with confirmation, Super+N opens notification history, and Super+Shift+N toggles DND. No media controls were added. See `integration/WORKFLOW.md` for privacy limitations, dependencies and disabling clipboard capture. Shift+Delete removes one highlighted history entry. Volume and brightness indicators disappear after one second.
 
 ## Shortcut reference
 

@@ -13,7 +13,7 @@ from scripts import palette, restore
 
 REQUIRED = """python hyprland hypridle hyprlock uwsm kitty fuzzel thunar zip hyprpolkitagent
 xdg-desktop-portal-gtk xdg-desktop-portal-hyprland wl-clipboard libnotify
-xdg-utils grim slurp swaybg imagemagick playerctl wireplumber pipewire
+xdg-utils grim slurp python-gobject gtk3 swaybg imagemagick playerctl wireplumber pipewire
 brightnessctl bluez bluez-utils networkmanager upower ttf-jetbrains-mono-nerd
 papirus-icon-theme breeze-gtk qt5ct qt6ct dconf gsettings-desktop-schemas
 adwaita-icon-theme""".split()
