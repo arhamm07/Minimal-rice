@@ -36,8 +36,8 @@ The active service runs upstream Quickshell 0.3.2 rebuilt against the installed 
 The distribution package in `/usr/bin/` remains unchanged as a fallback. Explicitly running that old binary can still show its original warning. **Rebuild the local runtime after future Qt updates.** This is user-local software, not an automatically updated pacman replacement. Build provenance, flags, isolated tooling and rollback are in `integration/RUNTIME.md`.
 
 ## Design and overhead
-- One process, one 32 logical-pixel floating bar per screen, inset 8 pixels from the top and sides with rounded corners. Window space reserves 48 pixels so tiled windows do not touch it. Tested at laptop scale 1.25 and external-display scale 1.
-- The body is opaque; only rounded corner cutouts use a transparent window surface. No blur or shadows. This trades full-surface opacity for the requested rounded shape, so it is not a claim of identical compositor cost to the previous rectangular bar.
+- Split is the default. Each display uses one 30-pixel layer surface with three opaque groups and 6-pixel outer gaps. The groups share 42 logical pixels of reserved height, including the space below. Clicks pass through the gaps. The clock stays centered as status indicators appear.
+- To restore the original continuous bar, set `readonly property bool splitBar: false` in `Theme.qml`. Set it back to `true` for Split. Both layouts use the same widgets, services and wallpaper palette.
 - Bar glyphs, including the notification bell, come from the existing JetBrainsMono Nerd Font. No icon theme, images, new font package or icon subprocess was added to the bar.
 - Shared live palette in `Theme.qml`, existing JetBrainsMono Nerd Font, consistent focus/hover states, compact workspace pills, thin dividers, flat controls, no shadows or blur.
 - No continuous animation, visualizer, resident theme generator, weather requests, background wallpaper scanning, or shell-command polling loops.

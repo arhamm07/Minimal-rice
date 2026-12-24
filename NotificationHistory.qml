@@ -10,7 +10,7 @@ PanelWindow {
     required property var service
     property bool confirmClear: false
     anchors { top: true; right: true }
-    margins { top: 48; right: 8 }
+    margins { top: Theme.barSpace; right: Theme.barGap }
     implicitWidth: Math.min(420, screen ? screen.width - 16 : 420)
     implicitHeight: Math.min(560, screen ? screen.height - 64 : 560)
     exclusionMode: ExclusionMode.Ignore

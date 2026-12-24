@@ -36,6 +36,9 @@ Singleton {
     readonly property int labelSize: 13
     readonly property int headingSize: 14
     readonly property int iconSize: 14
-    readonly property int barHeight: 32
-    readonly property int barGap: 8
+    // Set false for the original continuous bar.
+    readonly property bool splitBar: true
+    readonly property int barHeight: splitBar ? 30 : 32
+    readonly property int barGap: splitBar ? 6 : 8
+    readonly property int barSpace: barHeight + 2 * barGap
 }

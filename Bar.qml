@@ -12,15 +12,38 @@ PanelWindow {
     margins { top: Theme.barGap; left: Theme.barGap; right: Theme.barGap }
     implicitHeight: Theme.barHeight
     exclusiveZone: Theme.barHeight + Theme.barGap
-    // Only the rounded corner cutouts are transparent. The bar itself is opaque.
     color: "transparent"
 
+    // Keep a single layer surface. Only the painted groups accept input.
+    mask: Region {
+        Region { item: leftPlate; radius: leftPlate.radius }
+        Region { item: clockPlate; radius: clockPlate.radius }
+        Region { item: rightPlate; radius: rightPlate.radius }
+    }
     Rectangle {
-        anchors.fill: parent
-        radius: 8
+        id: leftPlate
+        height: bar.height
         color: Theme.background
-        border.width: 1
+        width: Theme.splitBar ? Math.ceil(leftGroup.width) + 12 : bar.width
+        radius: Theme.splitBar ? 5 : 8
+        border.width: Theme.splitBar ? 0 : 1
         border.color: Theme.border
+    }
+    Rectangle {
+        id: clockPlate
+        height: bar.height
+        color: Theme.background
+        radius: 5
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Theme.splitBar ? Math.ceil(clock.width) + 14 : 0
+    }
+    Rectangle {
+        id: rightPlate
+        height: bar.height
+        color: Theme.background
+        radius: 5
+        anchors.right: parent.right
+        width: Theme.splitBar ? Math.ceil(rightGroup.width) + 12 : 0
     }
 
     // Keep the inhibitor on a persistent surface when the controls close.
@@ -40,10 +63,12 @@ PanelWindow {
         property color textColor: Theme.text
         property bool selected: false
         property bool separateHighlight: false
+        readonly property color foreground: !selected ? textColor
+            : Theme.splitBar && separateHighlight ? "#000000" : Theme.accent
         property int labelColumns: 0
         signal clicked(int button)
         signal scrolled(int direction)
-        width: Math.max(28, content.implicitWidth + 14)
+        width: Math.max(Theme.splitBar ? 26 : 28, content.implicitWidth + 14)
         height: 24
         radius: 4
         color: selected ? (separateHighlight ? "transparent" : Theme.selected) : hit.containsMouse ? Theme.hover : "transparent"
@@ -55,7 +80,7 @@ PanelWindow {
                 id: glyph
                 visible: text !== ""
                 anchors.verticalCenter: parent.verticalCenter
-                color: button.selected ? Theme.accent : button.textColor
+                color: button.foreground
                 font { family: Theme.iconFont; pixelSize: Theme.iconSize }
                 renderType: Text.NativeRendering
             }
@@ -65,7 +90,7 @@ PanelWindow {
                 horizontalAlignment: Text.AlignRight
                 visible: text !== ""
                 anchors.verticalCenter: parent.verticalCenter
-                color: button.selected ? Theme.accent : button.textColor
+                color: button.foreground
                 font { family: Theme.font; pixelSize: Theme.fontSize }
                 renderType: Text.NativeRendering
             }
@@ -85,7 +110,8 @@ PanelWindow {
     }
 
     Row {
-        anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
+        id: leftGroup
+        anchors { left: parent.left; leftMargin: Theme.splitBar ? 6 : 8; verticalCenter: parent.verticalCenter }
         spacing: 4
         Item {
             id: workspaceStrip
@@ -98,14 +124,14 @@ PanelWindow {
                 width: workspaceStrip.current?.width ?? 0
                 height: parent.height
                 radius: 4
-                color: Theme.selected
+                color: Theme.splitBar ? Theme.accent : Theme.selected
                 Behavior on x {
                     NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
                 }
             }
             Row {
                 id: workspaceRow
-                spacing: 4
+                spacing: Theme.splitBar ? 1 : 4
                 Repeater {
                     model: Hyprland.workspaces.values.filter(w => w.id > 0 && w.monitor === bar.monitor).sort((a,b) => a.id-b.id)
                     delegate: BarButton {
@@ -122,30 +148,34 @@ PanelWindow {
         Rectangle { width: 1; height: 12; anchors.verticalCenter: parent.verticalCenter; color: Theme.border }
         BarButton {
             icon: "\uf2db"
-            labelColumns: 8
-            text: bar.services.systemStats.cpuText
+            labelColumns: Theme.splitBar ? 4 : 8
+            text: Theme.splitBar ? bar.services.systemStats.cpuText.slice(4).trim() : bar.services.systemStats.cpuText
+            Accessible.name: bar.services.systemStats.cpuText
             selected: bar.services.popupMode === "stats" && bar.services.popupScreen === bar.screen && bar.services.usageSort === "cpu"
             onClicked: bar.services.openUsage("cpu", bar.screen)
             textColor: Theme.muted
         }
         BarButton {
             icon: "\uefc5"
-            labelColumns: 9
-            text: bar.services.systemStats.memoryText
+            labelColumns: Theme.splitBar ? 5 : 9
+            text: Theme.splitBar ? bar.services.systemStats.memoryText.slice(4).trim() : bar.services.systemStats.memoryText
+            Accessible.name: bar.services.systemStats.memoryText
             selected: bar.services.popupMode === "stats" && bar.services.popupScreen === bar.screen && bar.services.usageSort === "ram"
             onClicked: bar.services.openUsage("ram", bar.screen)
             textColor: Theme.muted
         }
     }
     BarButton {
+        id: clock
         anchors.centerIn: parent
-        icon: "\uf017"
+        icon: Theme.splitBar ? "" : "\uf017"
         text: bar.services.clockText
         selected: bar.services.popupMode === "calendar" && bar.services.popupScreen === bar.screen
         onClicked: bar.services.openPopup("calendar", bar.screen)
     }
     Row {
-        anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+        id: rightGroup
+        anchors { right: parent.right; rightMargin: Theme.splitBar ? 6 : 8; verticalCenter: parent.verticalCenter }
         spacing: 4
         BarButton {
             readonly property var planner: bar.services.planner
@@ -177,7 +207,8 @@ PanelWindow {
         }
         BarButton {
             icon: bar.services.networkText === "Wi-Fi" ? "\uf1eb" : bar.services.networkText === "LAN" ? "\uf0e8" : "\uf127"
-            text: bar.services.networkText
+            text: Theme.splitBar && ["Wi-Fi", "LAN"].includes(bar.services.networkText) ? "" : bar.services.networkText
+            Accessible.name: bar.services.networkText
             selected: bar.services.popupMode === "controls" && bar.services.popupScreen === bar.screen
             onClicked: bar.services.openPopup("controls", bar.screen)
         }

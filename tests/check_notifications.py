@@ -60,9 +60,11 @@ try:
         ipc('toggleDnd')
     caps = list(api.GetCapabilities())
     assert 'body' in caps and 'actions' in caps and 'body-markup' not in caps and 'persistence' not in caps
+    monitor = next(m for m in json.loads(subprocess.check_output(['hyprctl', '-j', 'monitors'])) if m['focused'])
+    stack_top = monitor['y'] + monitor['reserved'][1]
     first = send(timeout=1200)
     wait(lambda: first in status()['ids'])
-    wait(lambda: len(found := surfaces()) == 1 and found[0]['y'] == 48)
+    wait(lambda: len(found := surfaces()) == 1 and found[0]['y'] == stack_top)
     time.sleep(.5)
     assert send('Replacement', timeout=1200, replace=first) == first
     assert status()['count'] == 1
@@ -95,7 +97,7 @@ try:
     wait(lambda: status()['count'] == 0 and not status()['visible'])
     wait(lambda: not surfaces())
     result = {'passed': ['real notification server ownership and truthful capabilities',
-        'one focused-monitor stack at y=48', 'finite expiry', 'in-place replacement and renewed timeout',
+        'one stack below the focused monitor bar', 'finite expiry', 'in-place replacement and renewed timeout',
         'persistent zero-timeout notification', 'client close', 'critical persistence with action rendering',
         'dismiss', 'DND suppression and critical bypass', 'exact 32-message pressure cap', 'surface destruction'],
         'limitations': ['Action invocation/pointer traversal not covered by this script',

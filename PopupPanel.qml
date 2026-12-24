@@ -25,7 +25,7 @@ PanelWindow {
     function selectWallpaper(index: int): bool { return mode === "wallpaper" && content.item ? content.item.selectIndex(index) : false; }
     function searchWallpapers(value: string): void { if (mode === "wallpaper" && content.item) content.item.setSearch(value); }
     function applyWallpaper(): bool { return mode === "wallpaper" && content.item ? content.item.applySelection() : false; }
-    anchors { top: true; left: panel.mode === "stats"; right: panel.mode !== "stats" }
+    anchors { top: true; left: panel.mode === "stats"; right: panel.mode !== "stats" && panel.mode !== "calendar" }
     margins { left: Theme.barGap; top: Theme.barGap + Theme.barHeight + 6; right: Theme.barGap }
     property int controlsHeight: 0
     readonly property bool devicePage: mode === "wifi" || mode === "bluetooth"

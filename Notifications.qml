@@ -149,7 +149,7 @@ Scope {
             id: window
             screen: notices.targetScreen
             anchors { top: true; right: true }
-            margins { top: 48; right: 8 }
+            margins { top: Theme.barSpace; right: Theme.barGap }
             implicitWidth: Math.min(380, screen ? screen.width - 16 : 380)
             implicitHeight: Math.min(cards.implicitHeight, screen ? Math.max(100, screen.height - 80) : 540)
             exclusionMode: ExclusionMode.Ignore
