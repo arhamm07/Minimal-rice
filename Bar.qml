@@ -167,8 +167,9 @@ PanelWindow {
         BarButton {
             icon: "\uf0f3"
             text: bar.services.notificationService.doNotDisturb ? "DND"
+                : bar.services.notificationService.fullscreenQuiet ? "Auto"
                 : bar.services.notificationService.items.length > 0 ? String(bar.services.notificationService.items.length) : ""
-            selected: bar.services.notificationService.doNotDisturb
+            selected: bar.services.notificationService.quiet
             onClicked: button => {
                 if (button === Qt.RightButton) bar.services.notificationService.dismissAll();
                 else bar.services.notificationService.toggleDnd();

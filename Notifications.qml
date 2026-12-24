@@ -12,7 +12,22 @@ Scope {
     readonly property var items: server.trackedNotifications.values
     property var targetScreen: Quickshell.screens[0] || null
     property bool doNotDisturb: false
-    readonly property bool fullscreenQuiet: Hyprland.focusedWorkspace?.hasFullscreen ?? false
+    readonly property bool fullscreenQuiet: Quickshell.screens.some(s => Hyprland.monitorFor(s)?.activeWorkspace?.hasFullscreen === true)
+    // Quickshell can drop the other monitor's active workspace on a focus change.
+    // Coalesce compositor events, with no polling while the desktop is idle.
+    Timer {
+        id: syncDisplays
+        interval: 60
+        running: true
+        onTriggered: Hyprland.refreshMonitors()
+    }
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (["focusedmon", "workspacev2", "moveworkspacev2", "monitoraddedv2", "monitorremoved"].includes(event.name))
+                syncDisplays.restart()
+        }
+    }
     readonly property bool quiet: doNotDisturb || fullscreenQuiet
     readonly property var popupItems: quiet
         ? items.filter(n => n.urgency === NotificationUrgency.Critical) : items
