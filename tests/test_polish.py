@@ -11,6 +11,15 @@ class PolishTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name)
 
+    def test_foot_colors_follow_palette(self):
+        colors = palette.dynamic('abcdef')
+        data = wallpaper.foot_sequences(colors)
+        self.assertEqual(data.count(b'\033]4;'), 16)
+        self.assertIn(b'\033]4;2;#abcdef\033\\', data)
+        self.assertIn(b'\033]11;#000000\033\\', data)
+        self.assertIn(b'\033]12;#abcdef\033\\', data)
+        self.assertNotIn(b'abcdef', wallpaper.foot_sequences(palette.SAGE))
+
     def test_live_files_and_edits(self):
         files = palette.gtk_files(palette.SAGE)
         backup = restore.apply_files(self.home, files, True)
@@ -49,7 +58,7 @@ class PolishTests(unittest.TestCase):
         legacy = ''.join(header) + "  PROMPT='%F{#add7c7}%3~%f %(?.%F{#8d9da8}›.%F{#d99b9b}%? ›)%f '\nfi\n"
         prompt.write_text(legacy)
         palette.install(self.home, palette.dynamic('abcdef'))
-        self.assertIn('KITTY_WINDOW_ID', prompt.read_text())
+        self.assertIn('$TERM == foot', prompt.read_text())
         prompt.write_text(legacy + '# custom')
         with self.assertRaises(RuntimeError):
             palette.install(self.home, palette.SAGE)

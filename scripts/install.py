@@ -11,7 +11,7 @@ if __name__ == '__main__':
     sys.path.insert(0, str(ROOT))
 from scripts import palette, restore
 
-REQUIRED = """python hyprland hypridle hyprlock uwsm kitty fuzzel thunar zip hyprpolkitagent
+REQUIRED = """python hyprland hypridle hyprlock uwsm foot fuzzel thunar zip hyprpolkitagent
 xdg-desktop-portal-gtk xdg-desktop-portal-hyprland wl-clipboard libnotify
 xdg-utils grim slurp python-gobject gtk3 swaybg imagemagick playerctl wireplumber pipewire
 brightnessctl bluez bluez-utils networkmanager upower ttf-jetbrains-mono-nerd

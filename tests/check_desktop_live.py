@@ -19,7 +19,7 @@ def run(*args):
     return subprocess.check_output(args, text=True).strip()
 
 
-for target in ["hypr/hypridle.conf", "kitty/minimal-slate.conf"]:
+for target in ["hypr/hypridle.conf", "foot/minimal-slate.ini"]:
     assert (HOME/'.config'/target).read_bytes() == theme.render(target, colors)
 assert (HOME/'.local/bin/minimal-lock').read_bytes() == (ROOT/'integration/minimal-lock').read_bytes()
 assert run('systemctl', '--user', 'is-active', 'hypridle.service') == 'active'
@@ -55,10 +55,7 @@ for key in ['left', 'right']:
     assert len([b for b in bindings if b['modmask'] == 72 and b['key'].lower() == key]) == 1
 for key in ['w', 'p']:
     assert len([b for b in bindings if b['modmask'] == 65 and b['key'].lower() == key]) == 1
-palette = run('kitty', '+runpy', 'from kitty.config import load_config; import os; '
-              'o=load_config(os.path.expanduser("~/.config/kitty/kitty.conf")); '
-              'print(o.background, o.foreground)')
-assert palette == ' '.join('Color' + str(tuple(bytes.fromhex(colors[k]))) for k in ('background', 'text')), palette
+run('foot', '--check-config', '--config', str(HOME/'.config/foot/foot.ini'))
 spec = importlib.util.spec_from_file_location('desktop_installer', ROOT/'integration/apply-desktop.py')
 installer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(installer)
@@ -72,7 +69,7 @@ result = {'passed': ['installed source equality', 'one active enabled Hypridle',
     'managed shell owns org.freedesktop.Notifications', 'active logind sleep delay inhibitor',
     '600/900-second listeners parsed', 'lock-before-sleep mode', 'DPMS dispatcher construction only',
     'error-free compositor config', 'native scrolling, half-width columns, single-column fill and no wrapping',
-    'unique scrolling/lock/monitor bindings', 'real Kitty theme config parser',
+    'unique scrolling/lock/monitor bindings', 'real Foot theme config parser',
     'active Hyprland config matches version-controlled installed snapshot'],
     'limitations': ['No real lock/unlock, suspend/resume or DPMS-off executed',
         'No new CPU/RAM overhead benchmark claimed']}

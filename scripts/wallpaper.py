@@ -135,16 +135,47 @@ def refresh_chooser():
     return ''
 
 
+def foot_sequences(colors):
+    # Only emit RGB values from our own rendered palette.
+    data = palette.render('foot/minimal-slate.ini', colors).decode()
+    ansi = re.findall(r'^(?:regular|bright)[0-7]=([0-9a-f]{6})$', data, re.M)
+    codes = [(f'4;{i}', value) for i, value in enumerate(ansi)]
+    codes.extend([(10, colors['text']), (11, colors['background']), (12, colors['accent'])])
+    return ''.join(f'\033]{code};#{value}\033\\' for code, value in codes).encode()
+
+
+def refresh_foot(colors):
+    # Foot reads its config at launch. Update existing local windows once via OSC.
+    payload = foot_sequences(colors)
+    for proc in Path('/proc').glob('[0-9]*'):
+        try:
+            if proc.stat().st_uid != os.getuid() or os.readlink(proc/'exe') != '/usr/bin/foot':
+                continue
+            children = (proc/'task'/proc.name/'children').read_text().split()
+        except OSError:
+            continue
+        for child in children:
+            try:
+                source = Path('/proc')/child/'fd/0'
+                tty = os.readlink(source)
+                if not re.fullmatch(r'/dev/pts/[0-9]+', tty):
+                    continue
+                fd = os.open(tty, os.O_WRONLY | os.O_NOCTTY | os.O_NONBLOCK | os.O_NOFOLLOW)
+                try:
+                    stat = os.fstat(fd)
+                    if (stat.st_uid == os.getuid() and os.getsid(int(child)) == int(child)
+                            and os.path.samestat(stat, source.stat())):
+                        os.write(fd, payload)
+                finally:
+                    os.close(fd)
+            except OSError:
+                continue
+
+
 def refresh_apps(home, changed):
     message = ''
-    if home / '.config/kitty/minimal-slate.conf' in changed:
-        # Kitty watches the main config, even when its colors come from an include.
-        config = home / '.config/kitty/kitty.conf'
-        if config.is_file() and not config.is_symlink():
-            try:
-                os.utime(config, None)
-            except OSError:
-                message += ' Reload Kitty to refresh colors.'
+    if home / '.config/foot/minimal-slate.ini' in changed and home == Path.home():
+        refresh_foot(palette.current(home))
     if any(path.is_relative_to(home / '.local/share/themes') for path in changed):
         # Switching names makes GTK reload the stylesheet in running clients.
         schema = 'org.gnome.desktop.interface'

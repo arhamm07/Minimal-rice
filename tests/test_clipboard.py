@@ -38,7 +38,7 @@ class ClipboardTests(unittest.TestCase):
         self.addCleanup(self.process.stop)
         self.mock_run.side_effect = AssertionError('Unexpected subprocess')
 
-    def metadata(self, klass='kitty', initial='kitty', types=b'text/plain\n'):
+    def metadata(self, klass='foot', initial='foot', types=b'text/plain\n'):
         self.mock_run.side_effect = [result(types), result(json.dumps(
             {'class': klass, 'initialClass': initial}).encode())]
 

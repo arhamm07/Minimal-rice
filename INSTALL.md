@@ -18,7 +18,7 @@ Run `python3 scripts/install.py --apply` when ready. Files that differ stop the 
 
 Save the backup path and previous preference values printed during installation. To undo file changes, use the rollback command below before changing wallpaper or editing files. To undo session changes, disable only newly enabled services with `systemctl --user disable minimal-shell.service hypridle.service hyprpolkitagent.service`, run `systemctl --user daemon-reload`, and restore each previous preference with `gsettings set org.gnome.desktop.interface KEY VALUE`.
 
-Choose Hyprland (UWSM) at your next login. Add images to `~/Pictures/Wallpapers` and press **Super+Shift+W**. The picker updates both local Breeze-based GTK themes and switches between them so open windows can reload colors. A new session clears an old GTK_THEME override. Apps with private themes can ignore this change. Kitty needs its default automatic config reload enabled.
+Choose Hyprland (UWSM) at your next login. Add images to `~/Pictures/Wallpapers` and press **Super+Shift+W**. The picker updates both local Breeze-based GTK themes and switches between them so open windows can reload colors. A new session clears an old GTK_THEME override. Apps with private themes can ignore this change. Foot reads its wallpaper palette from `~/.config/foot/minimal-slate.ini`.
 
 ## Locations
 

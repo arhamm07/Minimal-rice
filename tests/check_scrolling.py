@@ -45,7 +45,7 @@ procs = []
 try:
     dispatch('hl.dsp.focus({ workspace = 5 })')
     for i in range(3):
-        p = subprocess.Popen(['kitty', '--class', CLASS, '--title', 'Scrolling test ' + str(i + 1),
+        p = subprocess.Popen(['foot', '--app-id', CLASS, '--title', 'Scrolling test ' + str(i + 1),
                               '/usr/bin/sleep', '90'], start_new_session=True,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         procs.append(p)
@@ -82,7 +82,7 @@ try:
     assert read('activewindow')['fullscreen'] != 0
     dispatch('hl.dsp.window.fullscreen({ mode = "fullscreen", action = "unset" })')
     assert not subprocess.check_output(['hyprctl', 'configerrors'], text=True).strip()
-    result = {'passed': ['native scrolling active', 'three real Kitty windows as equal-width columns',
+    result = {'passed': ['native scrolling active', 'three real Foot windows as equal-width columns',
         'focus navigation pans tape', 'configured-width cycling', 'consume into column',
         'expel to separate column', 'swap and center dispatches', 'layout-aware fullscreen toggle',
         'clean compositor config'], 'initial_columns': [{'at': c['at'], 'size': c['size']} for c in initial],

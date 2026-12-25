@@ -19,19 +19,19 @@ class DesktopTests(unittest.TestCase):
             config.parent.mkdir(parents=True)
             original = 'monitor_and_workspace_mapping\n' + '\n'.join(installer.REMOVED) + '\nother_bindings\n'
             config.write_text(original)
-            kitty = home/'.config/kitty/kitty.conf'
-            kitty.parent.mkdir()
-            kitty.write_text('font_size 14\n')
+            foot = home/'.config/foot/foot.ini'
+            foot.parent.mkdir()
+            foot.write_text('font=monospace:size=14\n')
             backup = installer.apply(home)
             after = config.read_text()
             self.assertTrue(after.startswith('monitor_and_workspace_mapping\n'))
             self.assertIn('other_bindings\n', after)
             self.assertEqual(after.count(installer.INCLUDE), 1)
             self.assertEqual((backup/'.config/hypr/hyprland.lua').read_text(), original)
-            self.assertTrue(kitty.read_text().startswith('font_size 14\n'))
+            self.assertTrue(foot.read_text().startswith('font=monospace:size=14\n'))
             installer.apply(home)
             self.assertEqual(config.read_text(), after)
-            self.assertEqual(kitty.read_text().count('include minimal-slate.conf'), 1)
+            self.assertEqual(foot.read_text().count('include=~/.config/foot/minimal-slate.ini'), 1)
             self.assertTrue((home/'.local/bin/minimal-lock').stat().st_mode & 0o100)
             self.assertFalse((home/'.zshrc').exists())
 
@@ -63,10 +63,10 @@ class DesktopTests(unittest.TestCase):
             script = setup + 'source "$1"; print -Pr -- "$PROMPT"; false; print -Pr -- "$PROMPT"'
             return subprocess.check_output(['zsh', '-ifc', script, 'test', str(prompt)],
                 stdin=subprocess.DEVNULL, text=True, cwd=ROOT,
-                env={**os.environ, 'TERM': 'xterm-kitty', 'SSH_CONNECTION': '', 'NO_COLOR': '', 'KITTY_WINDOW_ID': '', **env})
+                env={**os.environ, 'TERM': 'xterm-256color', 'SSH_CONNECTION': '', 'NO_COLOR': '', **env})
 
         good, bad = render().splitlines()
-        self.assertIn('F{2}', render('setopt nopromptpercent; ', KITTY_WINDOW_ID='2'))
+        self.assertIn('F{2}', render('setopt nopromptpercent; ', TERM='foot'))
         self.assertIn('\x1b[38;2;173;215;199m', good)
         self.assertIn(ROOT.name, good)
         self.assertIn('\x1b[38;2;141;157;168m›', good)

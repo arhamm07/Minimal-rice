@@ -27,7 +27,7 @@ class InstallerTests(unittest.TestCase):
         self.assertFalse((self.home/'.local/bin/qs').exists())
 
     def test_existing_config_blocks_all_writes(self):
-        path = self.home/'.config/kitty/kitty.conf'
+        path = self.home/'.config/foot/foot.ini'
         path.parent.mkdir(parents=True)
         path.write_text('personal')
         with self.assertRaises(RuntimeError):

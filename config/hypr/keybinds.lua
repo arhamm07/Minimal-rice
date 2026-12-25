@@ -1,4 +1,4 @@
-local terminal = "kitty"
+local terminal = "foot"
 local fileManager = "thunar"
 local tools = "$HOME/.config/quickshell/minimal/scripts/"
 
@@ -8,7 +8,7 @@ local function picker(command)
 end
 
 -- Applications and session
-hl.bind("SUPER + Return", hl.dsp.exec_cmd(terminal)) -- Terminal · Kitty
+hl.bind("SUPER + Return", hl.dsp.exec_cmd(terminal)) -- Terminal · Foot
 hl.bind("SUPER + E", hl.dsp.exec_cmd(fileManager)) -- Files · Thunar
 hl.bind("SUPER + Space", picker("/usr/bin/fuzzel")) -- Launcher · Fuzzel
 hl.bind("SUPER + T", hl.dsp.exec_cmd("$HOME/.local/bin/qs ipc -c minimal call bar openPopup planner")) -- Daily tasks

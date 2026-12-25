@@ -27,18 +27,18 @@ def apply(home=Path.home()):
             updated = updated.replace(line, '-- Replaced by minimal-scrolling.lua')
         updated += '\n-- Native scrolling layout and its non-conflicting controls.\n' + INCLUDE + '\n'
         updated += 'hl.bind("SUPER + L", hl.dsp.exec_cmd("$HOME/.local/bin/minimal-lock"))\n'
-    # Include the palette only, preserving any future personal Kitty options.
-    kitty = home / '.config/kitty/kitty.conf'
-    kitty_before = kitty.read_text() if kitty.exists() else ''
-    kitty_include = 'include minimal-slate.conf'
-    kitty_after = kitty_before
-    if kitty_include not in kitty_before.splitlines():
-        kitty_after += '\n# Shared slate/sage palette.\n' + kitty_include + '\n'
+    # Include the palette only, preserving any future personal Foot options.
+    foot = home / '.config/foot/foot.ini'
+    foot_before = foot.read_text() if foot.exists() else (SOURCE.parent / 'config/foot/foot.ini').read_text()
+    foot_include = 'include=~/.config/foot/minimal-slate.ini'
+    foot_after = foot_before
+    if foot_include not in foot_before.splitlines():
+        foot_after += '\n[main]\n' + foot_include + '\n'
     targets = {
         home / '.config/hypr/hypridle.conf': (SOURCE / 'hypridle.conf').read_bytes(),
         home / '.local/bin/minimal-lock': (SOURCE / 'minimal-lock').read_bytes(),
-        home / '.config/kitty/minimal-slate.conf': (SOURCE / 'kitty.conf').read_bytes(),
-        kitty: kitty_after.encode(),
+        home / '.config/foot/minimal-slate.ini': (SOURCE.parent / 'config/foot/minimal-slate.ini').read_bytes(),
+        foot: foot_after.encode(),
         hypr: updated.encode(),
     }
     if not modular:

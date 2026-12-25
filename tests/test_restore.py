@@ -21,9 +21,9 @@ class RestoreTests(unittest.TestCase):
             original = home/'original.css'
             original.write_text('old style')
             gtk.symlink_to(original)
-            kitty = home/'.config/kitty/kitty.conf'
-            kitty.parent.mkdir()
-            kitty.write_text('old settings')
+            foot = home/'.config/foot/foot.ini'
+            foot.parent.mkdir()
+            foot.write_text('old settings')
             backup = restore.restore(home, True)
             self.assertFalse(gtk.is_symlink())
             self.assertEqual(original.read_text(), 'old style')
@@ -35,7 +35,7 @@ class RestoreTests(unittest.TestCase):
             self.assertIsNone(restore.restore(home, True))
             restore.undo(home, backup)
             self.assertEqual(gtk.readlink(), original)
-            self.assertEqual(kitty.read_text(), 'old settings')
+            self.assertEqual(foot.read_text(), 'old settings')
             self.assertFalse((home/'.config/hypr/hyprland.lua').exists())
 
     def test_newer_edits_block_rollback(self):

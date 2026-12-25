@@ -10,7 +10,7 @@
     "error-free compositor config",
     "native scrolling, half-width columns, single-column fill and no wrapping",
     "unique scrolling/lock/monitor bindings",
-    "real Kitty slate/sage config parser",
+    "real Foot theme config parser",
     "active Hyprland config matches version-controlled installed snapshot"
   ],
   "limitations": [

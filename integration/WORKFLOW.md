@@ -4,7 +4,7 @@ Volume and brightness changes show a one-second indicator on the focused screen.
 
 | Shortcut | Action |
 | --- | --- |
-| Super+Enter / Super+E | Open Kitty / Thunar |
+| Super+Enter / Super+E | Open Foot / Thunar |
 | Super+Q / Super+V / Super+F | Close window / toggle floating / toggle fullscreen |
 | Super+W / Super+P | Open WordCraft / PdfCraft |
 | Super+B / Super+C | Open Helium / Wu |

@@ -108,7 +108,7 @@ Hyprland now uses native horizontal scrolling columns. Super+Left/Right focuses 
 
 Native themed notifications run inside this shell, with no extra notification daemon. A fullscreen window on any visible workspace silences ordinary popups across both displays. The bell shows **Auto** until you leave fullscreen or switch away from that workspace. Hidden fullscreen windows do not silence notifications. Critical alerts still appear and manual DND stays independent. Click the bell for DND, right-click to dismiss all. The stack unloads when empty. Hypridle is enabled: lock after 10 minutes, screen-off after 15, lock before sleep, no automatic suspend. Super+L and the power-menu Lock action share the same single-instance helper. Real lock/unlock passed on both displays on December 15, 2026. Sleep/resume remains untested.
 
-Open a new Kitty with **Super+Enter** for the matching palette and native Zsh prompt. The prompt shows a short accent-colored path and adds the last exit code in rose if a command fails. Ctrl+Shift+F5 reloads Kitty colors only.
+Open Foot with **Super+Enter** for the matching palette and native Zsh prompt. The prompt shows a short accent-colored path and adds the last exit code in rose if a command fails.
 
 Controls, exact behavior, acceptance evidence, limitations and rollback are in [`integration/DESKTOP.md`](integration/DESKTOP.md).
 
@@ -126,7 +126,7 @@ Print selects a screenshot region, Shift+Print captures the active window rectan
 3. Under **Colors**, pick **Wallpaper** for black backgrounds and an accent from the image, or **Sage** for the original slate palette. Choose a fit mode and press **Apply**. Double-clicking an image applies the current options too.
 4. **Undo** restores the previous image, fit and exact palette once. Keep the original file in place. Repeating the same choice preserves Undo.
 
-Quickshell and Hyprland update immediately. Fuzzel and Hyprlock read the new colors next time they open. Kitty reloads the included palette and the native Zsh prompt uses terminal colors. Supported GTK apps and file pickers follow the active theme. After upgrading, sign out once to clear the old GTK_THEME override. Apps with independent themes may still need reopening. The optional [SDDM setup](INSTALL.md#login-colors) updates the next login screen too.
+Quickshell and Hyprland update immediately. Fuzzel and Hyprlock read the new colors next time they open. Open Foot terminals receive palette updates and the native Zsh prompt uses terminal colors. Supported GTK apps and file pickers follow the active theme. After upgrading, sign out once to clear the old GTK_THEME override. Apps with independent themes may still need reopening. The optional [SDDM setup](INSTALL.md#login-colors) updates the next login screen too.
 
 The folder icons in Papirus-Dark follow the same accent, including Home, Music and Downloads. Selecting **Sage** restores the original folder colors. On a fresh install, run `python3 integration/sage-folders.py` once. The picker updates the local SVG files when colors change and refreshes open Thunar file views. If a window still shows a cached color, press **Ctrl+R** in that folder.
 

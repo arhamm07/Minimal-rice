@@ -12,8 +12,8 @@ hypr/keybinds.lua
 hypr/minimal-theme.lua
 hypr/monitors.lua
 hypr/settings.lua
-kitty/kitty.conf
-kitty/minimal-slate.conf
+foot/foot.ini
+foot/minimal-slate.ini
 qt5ct/colors/minimal-slate.conf
 qt5ct/qt5ct.conf
 qt6ct/colors/minimal-slate.conf

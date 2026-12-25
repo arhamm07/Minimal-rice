@@ -90,7 +90,7 @@ def extract(home, image):
 
 CONFIG = Path(__file__).resolve().parents[1] / 'config'
 TARGETS = ('fastfetch/config.jsonc', 'fuzzel/fuzzel.ini', 'hypr/hyprlock.conf', 'hypr/minimal-theme.lua',
-           'gtk-3.0/gtk.css', 'gtk-4.0/gtk.css', 'kitty/minimal-slate.conf',
+           'gtk-3.0/gtk.css', 'gtk-4.0/gtk.css', 'foot/minimal-slate.ini',
            'qt5ct/colors/minimal-slate.conf', 'qt6ct/colors/minimal-slate.conf',
            'zsh/minimal-prompt.zsh')
 STATE = '.local/state/minimal-shell/palette.json'
@@ -228,8 +228,8 @@ def install(home, colors, *, folders_only=False):
                 continue
             accepted = [old[name], sage[name]]
             if name == '.config/zsh/minimal-prompt.zsh':
-                # Before Kitty support, the file ended after the truecolor assignment.
-                accepted += [data.split(b'  if [[ $TERM == xterm-kitty')[0] + b'fi\n'
+                # Before indexed terminal colors, the file ended after the truecolor assignment.
+                accepted += [data.split(b'  if [[ $TERM == foot')[0] + b'fi\n'
                              for data in accepted]
             if before is not None and before not in accepted:
                 raise RuntimeError(f'Preserving local edits in {name}. Check your theme files.')

@@ -158,7 +158,7 @@ class WallpaperTests(unittest.TestCase):
         windows = [window, dict(window, title='Rename', floating=True),
                    dict(window, hidden=True), dict(window, mapped=False),
                    dict(window, title='Preferences'), dict(window, address='not-an-address'),
-                   dict(window, **{'class': 'kitty'})]
+                   dict(window, **{'class': 'foot'})]
         with patch.object(subprocess, 'run', return_value=subprocess.CompletedProcess(
                 [], 0, json.dumps(windows))) as run:
             wallpaper.refresh_folders()
