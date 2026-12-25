@@ -7,6 +7,7 @@ import Quickshell.Bluetooth
 ColumnLayout {
     id: widget
     required property var services
+    required property bool nested
     readonly property var adapter: Bluetooth.defaultAdapter
     property var scanAdapter: null
     property var pendingDevice: null
@@ -174,5 +175,8 @@ ColumnLayout {
         font { family: Theme.font; pixelSize: Theme.smallSize }
     }
     FlatButton { visible: widget.operation === "pair"; text: "Cancel pairing"; onClicked: widget.cancelPairing() }
-    FlatButton { text: "Back"; onClicked: widget.services.openPopup("controls", widget.services.popupScreen) }
+    FlatButton {
+        text: widget.nested ? "Back" : "Close"
+        onClicked: widget.nested ? widget.services.openDevicePage("controls") : widget.services.closePopup()
+    }
 }

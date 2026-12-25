@@ -25,8 +25,9 @@ PanelWindow {
     function selectWallpaper(index: int): bool { return mode === "wallpaper" && content.item ? content.item.selectIndex(index) : false; }
     function searchWallpapers(value: string): void { if (mode === "wallpaper" && content.item) content.item.setSearch(value); }
     function applyWallpaper(): bool { return mode === "wallpaper" && content.item ? content.item.applySelection() : false; }
-    anchors { top: true; left: panel.mode === "stats"; right: panel.mode !== "stats" && panel.mode !== "calendar" }
-    margins { left: Theme.barGap; top: Theme.barGap + Theme.barHeight + 6; right: Theme.barGap }
+    readonly property bool centered: mode === "controls" || (devicePage && controlsHeight > 0)
+    anchors { top: !panel.centered; left: panel.mode === "stats"; right: !panel.centered && panel.mode !== "stats" && panel.mode !== "calendar" }
+    margins { left: Theme.barGap; top: panel.centered ? 0 : Theme.barGap + Theme.barHeight + 6; right: Theme.barGap }
     property int controlsHeight: 0
     readonly property bool devicePage: mode === "wifi" || mode === "bluetooth"
     readonly property int inset: mode === "power" ? 9 : 14
@@ -70,7 +71,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 Text {
                     Layout.fillWidth: true
-                    text: panel.mode === "shortcuts" ? "Keyboard shortcuts" : panel.mode === "planner" ? "Daily tasks" : panel.mode === "stats" ? "App usage" : panel.mode === "controls" ? "Control center" : panel.mode === "calendar" ? "Calendar" : panel.mode === "wallpaper" ? "Wallpapers" : panel.mode === "bluetooth" ? "Bluetooth" : panel.mode === "wifi" ? "Wi-Fi networks" : "Session"
+                    text: panel.mode === "shortcuts" ? "Keyboard shortcuts" : panel.mode === "planner" ? "Daily tasks" : panel.mode === "stats" ? "App usage" : panel.mode === "volume" ? "Audio" : panel.mode === "battery" ? "Battery" : panel.mode === "controls" ? "Control center" : panel.mode === "calendar" ? "Calendar" : panel.mode === "wallpaper" ? "Wallpapers" : panel.mode === "bluetooth" ? "Bluetooth" : panel.mode === "wifi" ? "Wi-Fi networks" : "Session"
                     color: Theme.accent
                     font { family: Theme.font; pixelSize: Theme.headingSize }
                 }
@@ -83,18 +84,20 @@ PanelWindow {
                 onLoaded: viewport.contentY = 0
                 focus: panel.mode === "shortcuts" || panel.mode === "power" || panel.mode === "planner"
                 Layout.fillWidth: true
-                sourceComponent: panel.mode === "shortcuts" ? shortcutsPage : panel.mode === "planner" ? plannerPage : panel.mode === "stats" ? statsPage : panel.mode === "controls" ? controls : panel.mode === "calendar" ? calendar : panel.mode === "wallpaper" ? wallpaper : panel.mode === "bluetooth" ? bluetooth : panel.mode === "wifi" ? wifi : power
+                sourceComponent: panel.mode === "shortcuts" ? shortcutsPage : panel.mode === "planner" ? plannerPage : panel.mode === "stats" ? statsPage : panel.mode === "volume" ? volumePage : panel.mode === "battery" ? batteryPage : panel.mode === "controls" ? controls : panel.mode === "calendar" ? calendar : panel.mode === "wallpaper" ? wallpaper : panel.mode === "bluetooth" ? bluetooth : panel.mode === "wifi" ? wifi : power
             }
         }
         }
     }
     Component { id: shortcutsPage; ShortcutView {} }
     Component { id: statsPage; StatsView { services: panel.services } }
+    Component { id: volumePage; VolumeControls { services: panel.services } }
+    Component { id: batteryPage; BatteryView { services: panel.services } }
     Component { id: controls; QuickControls { services: panel.services } }
     Component { id: plannerPage; PlannerView { planner: panel.services.planner; onEditorRequested: viewport.contentY = 0 } }
     Component { id: calendar; CalendarView { planner: panel.services.planner } }
     Component { id: power; PowerMenu { services: panel.services } }
     Component { id: wallpaper; WallpaperPicker { services: panel.services } }
-    Component { id: bluetooth; BluetoothView { services: panel.services } }
-    Component { id: wifi; WifiView { services: panel.services } }
+    Component { id: bluetooth; BluetoothView { services: panel.services; nested: panel.centered } }
+    Component { id: wifi; WifiView { services: panel.services; nested: panel.centered } }
 }

@@ -48,13 +48,14 @@ The distribution package in `/usr/bin/` remains unchanged as a fallback. Explici
 ## Bar controls
 | Area | Action |
 |---|---|
-| Workspace pills | Activate an existing ordinary workspace on that monitor. Long names are truncated. |
+| Workspace pills | Click the active workspace to toggle the centered control center. Other pills switch workspaces. |
 | Clock | Toggle calendar. Day and time update at minute precision. |
 | Coffee cup | Appears on every monitor while Caffeine is on. Click to turn it off and resume idle timers. |
 | Bell | Toggle Do Not Disturb (critical notices still appear). Right-click to dismiss all. |
-| Network status | Toggle quick controls. Label shows Wi-Fi/LAN/offline, not a connectivity guarantee. |
-| Volume | Left-click mute, scroll for 5% volume steps capped at 100%, right-click quick controls. |
-| Battery | Percentage/AC, highlighted at 15% or below. Click quick controls. Hidden when absent. |
+| Network status | Open Wi-Fi networks. |
+| Bluetooth | Open Bluetooth settings and devices. |
+| Volume | Click for the volume slider, right-click to mute or unmute, scroll in 5% steps up to 100%. |
+| Battery | Click for charge, status, time estimate, power, stored energy and health when available. Hidden when absent. |
 | CPU / RAM | Click CPU or RAM to rank your running apps by that metric. Click either column heading to change the sort order. |
 | Super+/ | Search shortcut names and keys. Escape closes the panel. |
 | Super+Shift+W | Toggle wallpaper picker on the focused display. No wallpaper button on the bar. |

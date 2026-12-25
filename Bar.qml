@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
+import Quickshell.Bluetooth
 
 PanelWindow {
     id: bar
@@ -140,7 +141,10 @@ PanelWindow {
                         separateHighlight: true
                         text: modelData.name.length > 8 ? modelData.name.slice(0,7) + "…" : modelData.name
                         textColor: modelData.urgent ? Theme.warning : Theme.muted
-                        onClicked: bar.services.activateWorkspace(modelData.id)
+                        onClicked: {
+                            if (modelData.active) bar.services.openPopup("controls", bar.screen);
+                            else bar.services.activateWorkspace(modelData.id);
+                        }
                     }
                 }
             }
@@ -209,13 +213,25 @@ PanelWindow {
             icon: bar.services.networkText === "Wi-Fi" ? "\uf1eb" : bar.services.networkText === "LAN" ? "\uf0e8" : "\uf127"
             text: Theme.splitBar && ["Wi-Fi", "LAN"].includes(bar.services.networkText) ? "" : bar.services.networkText
             Accessible.name: bar.services.networkText
-            selected: bar.services.popupMode === "controls" && bar.services.popupScreen === bar.screen
-            onClicked: bar.services.openPopup("controls", bar.screen)
+            selected: bar.services.popupMode === "wifi" && bar.services.popupScreen === bar.screen
+            onClicked: bar.services.openPopup("wifi", bar.screen)
+        }
+        BarButton {
+            icon: "\uf293"
+            Accessible.name: "Bluetooth"
+            textColor: Bluetooth.defaultAdapter?.enabled ? Theme.text : Theme.muted
+            selected: bar.services.popupMode === "bluetooth" && bar.services.popupScreen === bar.screen
+            onClicked: bar.services.openPopup("bluetooth", bar.screen)
         }
         BarButton {
             icon: bar.services.audio && bar.services.audio.muted ? "\uf026" : "\uf028"
             text: bar.services.volumeText.replace("VOL ", "")
-            onClicked: button => { if (button === Qt.RightButton) bar.services.openPopup("controls", bar.screen); else bar.services.toggleMute(); }
+            Accessible.name: "Volume"
+            selected: bar.services.popupMode === "volume" && bar.services.popupScreen === bar.screen
+            onClicked: button => {
+                if (button === Qt.RightButton) bar.services.toggleMute();
+                else bar.services.openPopup("volume", bar.screen);
+            }
             onScrolled: direction => bar.services.adjustVolume(direction * 0.05)
         }
         BarButton {
@@ -226,7 +242,9 @@ PanelWindow {
                 : bar.services.battery.percentage <= 0.85 ? "\uf241" : "\uf240") : "\uf244"
             text: bar.services.batteryText.replace("BAT ", "")
             textColor: bar.services.battery && bar.services.battery.percentage <= 0.15 ? Theme.warning : Theme.muted
-            onClicked: bar.services.openPopup("controls", bar.screen)
+            Accessible.name: "Battery"
+            selected: bar.services.popupMode === "battery" && bar.services.popupScreen === bar.screen
+            onClicked: bar.services.openPopup("battery", bar.screen)
         }
         Rectangle { width: 1; height: 12; anchors.verticalCenter: parent.verticalCenter; color: Theme.border }
         BarButton {

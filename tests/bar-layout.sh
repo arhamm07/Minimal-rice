@@ -5,11 +5,12 @@ cd "$(dirname "$0")/.."
 qs=$(command -v qs)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-cp Bar.qml Theme.qml "$tmp/"
-sed -i 's/model: Hyprland.workspaces.values.*/model: Array.from({length: 10}, (_, i) => ({name: String(i + 1), active: i === 2, urgent: false}))/' "$tmp/Bar.qml"
+cp Bar.qml Theme.qml BatteryView.qml VolumeControls.qml FlatSlider.qml FlatButton.qml "$tmp/"
+sed -i 's/model: Hyprland.workspaces.values.*/model: Array.from({length: 10}, (_, i) => ({id: i + 1, name: String(i + 1), active: i === 2, urgent: false}))/' "$tmp/Bar.qml"
 cat >"$tmp/shell.qml" <<'QML'
 import QtQuick
 import Quickshell
+import Quickshell.Services.UPower
 ShellRoot {
     id: root
     property bool caffeineEnabled: true
@@ -24,6 +25,25 @@ ShellRoot {
     property bool batteryPresent: true
     property var battery: ({percentage:1})
     property string batteryText: "BAT 100% AC"
+    property string action: ""
+    property var popupScreen: null
+    function openPopup(mode, screen) { action = mode }
+    function activateWorkspace(id) { action = "ws" + id }
+    function toggleMute() { action = "mute" }
+    function adjustVolume(delta) { action = String(delta) }
+    BatteryView { id: batteryView; services: root; visible: false }
+    VolumeControls { id: volumeView; services: root; visible: false }
+    function click(item, button, expected) {
+        action = ""
+        item.clicked(button)
+        if (action !== expected) throw Error("Expected " + expected + ", got " + action)
+    }
+    function buttons(item) {
+        let result = []
+        if (item.clicked && item.scrolled) result.push(item)
+        for (const child of item.children) result = result.concat(buttons(child))
+        return result
+    }
     Bar { id: bar; services: root; visible: false; implicitWidth: 1524 }
     Timer {
         running: true; interval: 300
@@ -42,6 +62,26 @@ ShellRoot {
                         && Math.abs(mid.x + mid.width / 2 - bar.width / 2) <= 1
                         && right.x + right.width <= bar.width + 1)) throw Error("Overlapping or off-center bar")
             }
+            const all = root.buttons(bar.contentItem)
+            const find = name => all.find(b => b.Accessible.name === name)
+            root.click(all.find(b => b.text === "3"), Qt.LeftButton, "controls")
+            root.click(all.find(b => b.text === "2"), Qt.LeftButton, "ws2")
+            for (const [name, mode] of [["Wi-Fi","wifi"],["Bluetooth","bluetooth"],["Volume","volume"],["Battery","battery"]])
+                root.click(find(name), Qt.LeftButton, mode)
+            root.click(find("Volume"), Qt.RightButton, "mute")
+            find("Volume").scrolled(1)
+            if (root.action !== "0.05") throw Error("Scroll step")
+            root.battery = {state: UPowerDeviceState.Discharging, timeToEmpty: 5400, changeRate: -8.2,
+                            healthSupported: true, healthPercentage: 40.9, percentage: 0.72}
+            if (batteryView.estimate !== "1h 30m" || batteryView.watts !== "8.2 W" || batteryView.health !== "41%")
+                throw Error("Battery discharge readings")
+            root.battery = {state: UPowerDeviceState.Charging, timeToFull: 1260, changeRate: 14, percentage: 0.72}
+            if (batteryView.estimate !== "21m" || batteryView.watts !== "14.0 W") throw Error("Charging readings")
+            root.audio = null
+            root.batteryPresent = false
+            root.battery = null
+            if (find("Battery").visible || batteryView.estimate || batteryView.watts || batteryView.health || volumeView.available)
+                throw Error("Unavailable device details")
             console.log("LAYOUT_OK")
             Qt.quit()
         }

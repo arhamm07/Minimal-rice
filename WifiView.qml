@@ -8,6 +8,7 @@ import Quickshell.Networking
 ColumnLayout {
     id: view
     required property var services
+    required property bool nested
     readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) || null
     property var scanDevice: null
     property var pending: null
@@ -133,7 +134,10 @@ ColumnLayout {
     Text { Layout.fillWidth:true;visible:view.message!=="";text:view.message;wrapMode:Text.Wrap;color:Theme.warning;font {family:Theme.font;pixelSize:Theme.smallSize} }
     RowLayout {
         Layout.fillWidth: true
-        FlatButton {text:"Back";onClicked:view.services.openPopup("controls",view.services.popupScreen)}
+        FlatButton {
+            text: view.nested ? "Back" : "Close"
+            onClicked: view.nested ? view.services.openDevicePage("controls") : view.services.closePopup()
+        }
         Item {Layout.fillWidth:true}
         FlatButton {text:"Advanced";onClicked: {Quickshell.execDetached(["nm-connection-editor"]);view.services.closePopup();} }
     }

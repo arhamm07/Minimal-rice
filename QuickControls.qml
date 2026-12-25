@@ -114,27 +114,7 @@ ColumnLayout {
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 4
-        RowLayout {
-            Layout.fillWidth: true
-            Heading {
-                glyph: "\uf028"
-                title: "Volume"
-                detail: controls.services.volumeText.replace("VOL ", "").replace("MUTE", "Muted")
-            }
-            FlatButton {
-                text: controls.services.audio && controls.services.audio.muted ? "Unmute" : "Mute"
-                enabled: !!controls.services.audio
-                onClicked: controls.services.toggleMute()
-            }
-        }
-        FlatSlider {
-            Layout.fillWidth: true
-            Accessible.name: "Volume"
-            enabled: !!controls.services.audio
-            from: 0; to: 1; stepSize: 0.01
-            value: controls.services.audio ? controls.services.audio.volume : 0
-            onMoved: if (controls.services.audio) controls.services.audio.volume = value
-        }
+        VolumeControls { Layout.fillWidth: true; services: controls.services }
         FlatComboBox {
             id: outputs
             Layout.fillWidth: true
@@ -272,7 +252,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Heading { glyph: "\uf1eb"; title: "Wi-Fi" }
-        FlatButton { text: "Networks"; onClicked: controls.services.openPopup("wifi", controls.services.popupScreen) }
+        FlatButton { text: "Networks"; onClicked: controls.services.openDevicePage("wifi") }
         Toggle {
             Accessible.name: "Wi-Fi"
             enabled: Networking.wifiHardwareEnabled
@@ -289,7 +269,7 @@ ColumnLayout {
             title: "Bluetooth"
             detail: controls.adapter ? controls.adapter.devices.values.filter(d => d.connected).map(d => d.name).join(", ") : "Unavailable"
         }
-        FlatButton { text: "Devices"; onClicked: controls.services.openPopup("bluetooth", controls.services.popupScreen) }
+        FlatButton { text: "Devices"; onClicked: controls.services.openDevicePage("bluetooth") }
         Toggle {
             Accessible.name: "Bluetooth"
             enabled: !!controls.adapter

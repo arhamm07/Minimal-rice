@@ -62,19 +62,22 @@ ShellRoot {
     property var popupScreen: null
     readonly property bool popupLoaded: popup.active
     function openPopup(mode: string, targetScreen: var): bool {
-        if (!["controls", "calendar", "power", "wallpaper", "bluetooth", "wifi", "stats", "planner", "shortcuts"].includes(mode)) return false;
+        if (!["controls", "volume", "battery", "calendar", "power", "wallpaper", "bluetooth", "wifi", "stats", "planner", "shortcuts"].includes(mode)) return false;
         if (popupMode === mode && popupScreen === targetScreen) { closePopup(); return true; }
         const destination = targetScreen || Quickshell.screens[0];
-        const pages = ["controls", "wifi", "bluetooth"];
-        if (popup.item && popupScreen === destination && pages.includes(popupMode) && pages.includes(mode)) {
-            // Change only the page. Remapping the surface replays Hyprland's pop-in.
-            const panel = popup.item as PopupPanel;
-            if (popupMode === "controls") panel.controlsHeight = panel.height;
-            popupMode = mode;
-            return true;
-        }
         popupMode = "";
         popupScreen = destination;
+        popupMode = mode;
+        return true;
+    }
+    function openDevicePage(mode: string): bool {
+        const panel = popup.item as PopupPanel;
+        if (!panel) return false;
+        if (popupMode === "controls" && (mode === "wifi" || mode === "bluetooth"))
+            panel.controlsHeight = panel.height;
+        else if (!(panel.devicePage && panel.centered && mode === "controls"))
+            return false;
+        // Preserve the layer and its geometry for in-place navigation.
         popupMode = mode;
         return true;
     }
@@ -173,6 +176,7 @@ ShellRoot {
             const focused = Quickshell.screens.find(s => Hyprland.monitorFor(s)?.focused);
             return root.openPopup(mode, focused || Quickshell.screens[0]);
         }
+        function openDevicePage(mode: string): bool { return root.openDevicePage(mode); }
         function closePopup(): void { root.closePopup(); }
         function scanBluetooth(): bool { return popup.item ? popup.item.scanBluetooth() : false; }
         function scanWifi(): bool { return popup.item ? popup.item.scanWifi() : false; }

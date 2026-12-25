@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 import time
+import sys
 
 PROJECT = Path(__file__).resolve().parents[1]
 
@@ -51,12 +52,28 @@ def layers():
     return [layer for output in outputs.values() for level in output['levels'].values()
             for layer in level if layer['pid'] == pid]
 
+def popups():
+    return [l for l in layers() if l['namespace'] == 'minimal-popup']
+
+def check_position(centered):
+    wait(lambda: len(popups()) == 1)
+    monitor = next(m for m in json.loads(run('hyprctl', '-j', 'monitors')) if m['focused'])
+    w, h = (round(monitor[k] / monitor['scale']) for k in ('width', 'height'))
+    layer, = popups()
+    x, y = layer['x'] - monitor['x'], layer['y'] - monitor['y']
+    if centered:
+        assert abs(2*x + layer['w'] - w) <= 2 and abs(2*y + layer['h'] - h) <= 2, layer
+    else:
+        assert 0 <= w - x - layer['w'] <= 20 and 0 < y < 80, layer
+
 close()
 assert ipc('openPopup', 'invalid') == 'false'
 assert not state()['loaded']
-for mode in ['controls', 'wifi', 'bluetooth', 'calendar', 'power', 'wallpaper', 'stats']:
+for mode in ['controls', 'wifi', 'bluetooth', 'volume', 'battery', 'calendar', 'power', 'wallpaper', 'stats']:
     open_popup(mode)
-    wait(lambda: len([l for l in layers() if l['h'] > 32]) == 1)
+    wait(lambda: len(popups()) == 1)
+    if mode in ('controls', 'wifi', 'bluetooth', 'volume', 'battery'):
+        check_position(mode == 'controls')
     details = state()['details']
     if mode == 'controls':
         wait(lambda: not state()['details'].get('pendingBrightness', True))
@@ -83,21 +100,26 @@ for mode in ['controls', 'wifi', 'bluetooth', 'calendar', 'power', 'wallpaper', 
             ipc('cancelPower')
             assert state()['details']['pendingAction'] == ''
     close()
-    wait(lambda: len(layers()) == 2)
+    wait(lambda: not popups())
 
 # Subpages must keep the original surface and its geometry in both directions.
 open_popup('controls')
 def popup_geometry():
-    layer, = [l for l in layers() if l['h'] > 32]
+    layer, = popups()
     return tuple(layer[k] for k in ('address', 'x', 'y', 'w', 'h'))
 
 initial_geometry = popup_geometry()
 for page in ('wifi', 'controls', 'bluetooth', 'controls'):
-    assert ipc('openPopup', page) == 'true'
+    reply = ipc('openDevicePage', page)
+    assert reply == 'true', (page, reply, state()['mode'])
     wait(lambda: state()['mode'] == page and state()['contentLoaded'])
     assert popup_geometry() == initial_geometry
 close()
-wait(lambda: len(layers()) == 2)
+wait(lambda: not popups())
+
+if '--quick' in sys.argv:
+    print('Popup checks passed')
+    sys.exit(0)
 
 warm_memory = memory()
 for _ in range(10):
@@ -106,7 +128,7 @@ for _ in range(10):
         close()
 
 after_cycles = memory()
-assert len(layers()) == 2
+assert not popups()
 assert json.loads(ipc('status'))['wifiScanning'] == [False]
 
 def ticks():
@@ -124,7 +146,7 @@ result = {
     'warm_memory_kib': warm_memory,
     'after_70_cycles_memory_kib': after_cycles,
     'popup_state': state(),
-    'passed': ['all seven popup types load with exactly one extra compositor surface',
+    'passed': ['nine popup types load with exactly one extra compositor surface',
                'network and Bluetooth navigation preserves surface and geometry',
                'close destroys loader content and removes popup surface',
                'brightness read matches brightnessctl', 'output device list populated',
