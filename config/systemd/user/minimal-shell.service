@@ -10,8 +10,6 @@ StartLimitBurst=3
 
 [Service]
 Type=exec
-# Limit jemalloc's memory overhead on hosts with transparent huge pages enabled.
-Environment=MALLOC_CONF=thp:never,narenas:2
 WorkingDirectory=%h/.config/quickshell/minimal
 ExecStart=%h/.local/bin/qs --path %h/.config/quickshell/minimal/shell.qml --no-duplicate --no-color
 Restart=on-failure

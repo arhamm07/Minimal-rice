@@ -26,9 +26,11 @@ class PickerLockTests(unittest.TestCase):
                 print(c)
             end
         end}
-        dofile("config/hypr/keybinds.lua")
+        assert(load(io.read("*a")))()
         """
-        bindings = subprocess.check_output(['lua', '-e', lua], cwd=root, text=True).splitlines()
+        from scripts import install
+        config = install.keybinds({'clipboard'}).decode()
+        bindings = subprocess.check_output(['lua', '-e', lua], cwd=root, text=True, input=config).splitlines()
         self.assertEqual(len(bindings), 3)
         with tempfile.TemporaryDirectory() as runtime:
             env = dict(os.environ, XDG_RUNTIME_DIR=runtime, WAYLAND_DISPLAY='test')

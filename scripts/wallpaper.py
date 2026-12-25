@@ -297,7 +297,8 @@ def apply(image, mode, theme=None, *, restore_colors=None):
         if warning:
             message += warning
             save_state(dict(state, chooser_pending=True))
-    message += sync_login(colors)
+    if not (home / palette.RECEIPT).exists():
+        message += sync_login(colors)
     return dict(state, message=message, canUndo='previous' in state)
 
 

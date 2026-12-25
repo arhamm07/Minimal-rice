@@ -1,6 +1,3 @@
 export XCURSOR_THEME=Bibata-Modern-Ice
 export XCURSOR_SIZE=24
 export QT_QPA_PLATFORMTHEME=gtk3
-
-# Keep UWSM's display readiness checks, then allow 50 ms for late exports.
-export UWSM_WAIT_VARNAMES_SETTLETIME=0.05

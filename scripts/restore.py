@@ -88,7 +88,7 @@ def restore(home, apply=False):
     return apply_files(home, snapshot(home), apply)
 
 
-def apply_files(home, files, apply=False, *, replace_existing=True):
+def apply_files(home, files, apply=False, *, replace_existing=True, before_write=None):
     changes = {}
     for rel, data in files.items():
         target = home / rel
@@ -124,6 +124,8 @@ def apply_files(home, files, apply=False, *, replace_existing=True):
             shutil.copy2(home / rel, dest, follow_symlinks=False)
     manifest = {k: [v[2], v[3]] for k, v in changes.items()}
     (backup / 'manifest.json').write_text(json.dumps(manifest, indent=2))
+    if before_write:
+        before_write(backup, manifest)
     for rel, (data, mode, before, _) in changes.items():
         if fingerprint(home / rel) != before:
             raise RuntimeError(f'Changed during restore: {rel}')

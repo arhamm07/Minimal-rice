@@ -1,149 +1,73 @@
-# Installed configuration and recovery
+# Installing and restoring Minimal Slate
 
-The repository root is the live Quickshell configuration at `~/.config/quickshell/minimal`. `config/` is an explicit, version-controlled snapshot of the installed application configurations, with paths relative to `~/.config`. It is not a backup directory needed at runtime. Edit the active application files in their normal locations and refresh the corresponding snapshot before committing.
+[Desktop preview and software list](README.md)
 
-## Fresh Arch setup
+## Before you start
 
-Use a regular account on Arch with a working user session bus. Clone only if the destination is empty.
+Use an up-to-date Arch installation with working graphics and networking. Sign in as the user who will run the desktop. You need a working systemd user session and D-Bus. If you already use Hyprland, a second user account is an easy way to try the layout.
 
-```sh
+```bash
+sudo pacman -S --needed git python
 git clone https://github.com/arhamm07/Minimal-rice.git ~/.config/quickshell/minimal
 cd ~/.config/quickshell/minimal
-python3 scripts/install.py
+./install.sh --list-apps
+./install.sh
 ```
 
-The preview lists packages, files, desktop preferences and services. Install missing packages using the command it prints. Check that your Hyprland supports Lua and your Quickshell build matches Qt. The installer uses an executable `~/.local/bin/qs` if available. Otherwise it creates a small wrapper around Arch’s `/usr/bin/qs`. Review personal app shortcuts in `config/hypr/keybinds.lua`. The installer leaves existing Zsh startup files alone. To use the prompt in your own setup, source `~/.config/zsh/minimal-prompt.zsh` from .zshrc.
+The scripts preview changes until you pass `--apply`. Run them without sudo. Only package transactions use sudo. The installer uses pacman and respects an existing executable at `~/.local/bin/qs`.
 
-Run `python3 scripts/install.py --apply` when ready. Files that differ stop the install before writing. After reviewing those files, add `--replace` to allow backed-up replacements. Displays default to automatic placement. Add `--dock` to both commands only for the original HDMI-A-1 and eDP-1 setup. The installer leaves boot, SDDM, system services and clipboard history alone.
+## Choose your apps
 
-Save the backup path and previous preference values printed during installation. To undo file changes, use the rollback command below before changing wallpaper or editing files. To undo session changes, disable only newly enabled services with `systemctl --user disable minimal-shell.service hypridle.service hyprpolkitagent.service`, run `systemctl --user daemon-reload`, and restore each previous preference with `gsettings set org.gnome.desktop.interface KEY VALUE`.
+Pick one setup. Repeat the same command with `--apply` once the preview looks right.
 
-Choose Hyprland (UWSM) at your next login. Add images to `~/Pictures/Wallpapers` and press **Super+Shift+W**. The picker updates both local Breeze-based GTK themes and switches between them so open windows can reload colors. A new session clears an old GTK_THEME override. Apps with private themes can ignore this change. Foot reads its wallpaper palette from `~/.config/foot/minimal-slate.ini`.
-
-## Locations
-
-- Hyprland: `~/.config/hypr/hyprland.lua` loads `monitors.lua`, `settings.lua`, `minimal-theme.lua` and `keybinds.lua`. Hypridle and Hyprlock read their own configuration files.
-- Quickshell: repository root, loaded by `~/.config/systemd/user/minimal-shell.service`.
-- Install `imagemagick` for wallpaper colors. Sage works without it.
-- Wallpaper: `~/Pictures/Wallpapers`, chosen image/mode in `~/.local/state/minimal-shell/wallpaper.json`.
-- Shell and wallpaper services: regular files in `~/.config/systemd/user`, enabled under `graphical-session.target`.
-- Lock helper: `~/.local/bin/minimal-lock`, source in `integration/minimal-lock`.
-- Runtime: `~/.local/opt/quickshell-0.3.2-qt6.12.1`; see `integration/RUNTIME.md` for rebuilding. This installed executable and its libraries must NOT be deleted as backup files.
-- SDDM: `/usr/share/sddm/themes/minimal-slate` and `/etc/sddm.conf.d/90-minimal-slate.conf`; source in `integration/`.
-
-## Recovery
-
-Use a normal user account. The service expects an executable `~/.local/bin/qs`. See [RUNTIME.md](integration/RUNTIME.md) for the optional local build. The raw snapshot restores the original monitor layout. Use the installer above to keep automatic placement. Review the two display names, resolutions and scaling in `config/hypr/monitors.lua` before installing on a different machine.
-
-For a fresh checkout only, when the destination does not exist, run
-```sh
-git clone https://github.com/arhamm07/Minimal-rice.git ~/.config/quickshell/minimal
+```bash
+./install.sh
+./install.sh --with swayimg,mpv,kooha
+./install.sh --with all --without clipboard,zsh
 ```
 
-From an existing or fresh checkout, preview the exact files that would change
-```sh
-cd ~/.config/quickshell/minimal
-python3 scripts/restore.py
+Selections carry over. For example, running `./install.sh --with archive --apply` later adds archive support alongside your earlier choices. Exclusions take precedence. Use `--without all` to return to the lean selection.
+
+## Existing files
+
+The preview lists files it would create or replace. On a conflict, compare the active file with the corresponding template under [config](config). To accept all listed replacements and back up the originals, repeat your chosen command with both flags.
+
+```bash
+./install.sh --with mpv --replace --apply
 ```
 
-Review [the file list](integration/snapshot-files.txt). The restore replaces those application files in full, including `uwsm/env`, and installs the executable lock helper. Merge personal overrides first. Close Thunar before replacing its preferences. The Qt snapshots contain an `@HOME@` placeholder, so use the restore command instead of copying the tree.
+Backups live under `~/.local/state/minimal-slate/restore-*`. Keep `installation.json` in the same state directory. It records the originals, installed file hashes, package choices, user service state and desktop preferences. Keep your own backup of important configs as well.
 
-```sh
-python3 scripts/restore.py --apply
+The installer preserves an existing `~/.config/hypr/monitors.lua`. Adjust that file for your own displays. The repository supplies no fixed connectors, workspace assignments, driver options, boot parameters or display manager changes.
+
+## First login
+
+Select **Hyprland (UWSM)** at login. Super + Return opens Foot. Super + / shows the shortcuts. Add images to `~/Pictures/Wallpapers`, then press Super + Shift + W. Applying a wallpaper enables the user wallpaper service.
+
+The installer enables the shell, Hypridle and the polkit agent for the next session. The clipboard service is optional. GTK preferences affect other desktops under this account too. Wi-Fi and Bluetooth need working system services. External brightness needs compatible hardware and DDC access that you configure locally.
+
+If the bar is missing, check the session and shell logs.
+
+```bash
+hyprctl configerrors
+systemctl --user status minimal-shell.service
+journalctl --user -u minimal-shell.service -b -n 40
+~/.local/bin/qs --version
 ```
 
-Save the printed backup path. Each changed file or symlink is backed up under `~/.local/state/minimal-slate/restore-*`. A second run skips matching files. The command does not start services or install packages.
+## Remove apps or restore the desktop
 
-To undo a restore, substitute the printed backup directory in this command
-```sh
-python3 scripts/restore.py --undo ~/.local/state/minimal-slate/restore-EXAMPLE
+Run these from `~/.config/quickshell/minimal`. Each example previews a different choice. Append `--apply` to the one you want.
+
+```bash
+./uninstall.sh --apps kooha,mpv
+./uninstall.sh --apps kooha,mpv --remove-packages
+./uninstall.sh
+./uninstall.sh --remove-packages
 ```
 
-Rollback preserves newer edits by stopping before it overwrites them. It restores previous files and removes files newly created by that restore. It does not roll back the Git checkout, service enablement or optional icon changes.
+The first command removes the selected integrations. The second also asks pacman to remove eligible optional packages. The last two restore the full desktop. Package cleanup includes previously deselected extras still recorded as installed by this setup. Core packages, dependencies and pre-existing packages stay installed. Decide on package cleanup before completing a full uninstall, which removes the installation record.
 
-## Thunar and file chooser sidebars
+Full recovery restores backed-up files, removes unchanged files created by setup and reverts recorded preferences and service changes. It keeps later edits and prints the original backup location. If you edited keybindings, check for leftover optional shortcuts. The checkout, wallpapers, planner data and backups remain available.
 
-The GTK 3 and GTK 4 stylesheets set black text on sage for hovered and selected locations in Open and Save dialogs. Thunar uses the same colors for selected folders. Reopen affected applications after restoring the styles. If a portal dialog keeps the old colors, close open file dialogs and run `systemctl --user restart xdg-desktop-portal-gtk.service`.
-
-The fresh installer merges **Compress to ZIP** and **Extract Here** into `~/.config/Thunar/uca.xml` and installs `~/.local/bin/thunar-extract-zip` when needed. It skips actions with an existing name or ID. Close Thunar first and review the preview before allowing replacements. The new compression action creates numbered archives when a name is taken. Extraction creates a separate directory per ZIP and skips password-protected archives. The regular snapshot restore leaves custom actions alone.
-
-The installer enables `hyprpolkitagent.service` for graphical administrator prompts. Use one authentication agent per session. The installer leaves the system TPM settings alone.
-
-If an old Filee installation left a **Convert with Filee** entry, remove it under **Edit → Configure custom actions** in Thunar.
-
-## Optional integrations
-
-- Install Papirus-Dark, then run `python3 integration/sage-folders.py` to install folder icons in your current accent. The installer defaults to Sage, keeps custom icons and writes only to `~/.local/share/icons/Papirus-Dark/`.
-- Restore the local `qs` and `quickshell` links as described in [RUNTIME.md](integration/RUNTIME.md). For the optional shell prompt, see `integration/apply-desktop.py`.
-- Enable the bar and idle service after checking dependencies. Enable wallpaper support once you have a saved wallpaper selection.
-
-```sh
-systemctl --user daemon-reload
-systemctl --user enable --now minimal-shell.service hypridle.service hyprpolkitagent.service
-systemctl --user enable minimal-wallpaper.service
-hyprctl reload config-only
-```
-
-Clipboard history is opt-in. Review [privacy limits and controls](integration/WORKFLOW.md) before enabling it with `systemctl --user enable --now minimal-clipboard.service`.
-
-The snapshot excludes clipboard contents, screenshots, wallpaper choices, credentials, shell history, network profiles, runtime binaries and system-level changes. SDDM and boot settings are outside the restore operation.
-
-## Optional login settings
-
-Super+M and the power menu use `scripts/logout.sh`. Keep it executable in the checkout. It calls `uwsm stop` for a managed compositor and asks Hyprland to exit for a direct launch.
-
-The following two options are independent. Run commands from the repository root. Check for existing local overrides before installing either file. Reboot after installing or removing an option.
-
-### Login colors
-
-For an existing Minimal Slate SDDM installation, review `integration/login-colors.py` and `integration/sddm-minimal-slate/Main.qml`. From the repository, run this once as the desktop user.
-
-```sh
-accent=$(python3 -c 'from pathlib import Path; from scripts import palette; c=palette.current(Path.home()); print("sage" if c==palette.SAGE else c["accent"])')
-sudo /usr/bin/python3 -I integration/login-colors.py "$accent"
-```
-
-Save the printed backup path. The installer grants your account write access to the dedicated `theme.conf.user` file with setfacl. The greeter accepts a six-digit hex accent and falls back to Sage. Apply and Undo update the colors for everyone at the next login. No wallpaper path or image is shared. Avoid restarting SDDM during an active session.
-
-To revert, restore Main.qml from the printed backup under `/var/lib/minimal-slate-backups/colors-*` to `/usr/share/sddm/themes/minimal-slate/` as administrator. Restore theme.conf.user with its ACL if present in that backup, or remove only the new theme.conf.user if it was absent.
-
-### Wayland greeter
-
-Install Weston with its kiosk shell and Qt 6 Wayland support first. On Arch, the packages are `weston` and `qt6-wayland`. This changes how SDDM runs the greeter and keeps the selected theme.
-
-```sh
-sudo install -Dm644 integration/99-minimal-slate-wayland.conf /etc/sddm.conf.d/99-minimal-slate-wayland.conf
-```
-
-If the greeter fails, switch to a text console with Ctrl+Alt+F3, sign in, remove the override with `sudo rm /etc/sddm.conf.d/99-minimal-slate-wayland.conf` and reboot.
-
-### Hardware-specific DP-1 workaround
-
-Skip this on other machines or if you use DisplayPort hotplug. On the tested Intel UHD 620 laptop, probing unused DP-1 repeatedly delayed login. This one-shot service checks the GPU and connector before SDDM starts. When DP-1 is disconnected and disabled, it turns off detection for the rest of that boot. A display attached to DP-1 later may go undetected.
-
-```sh
-sudo install -Dm644 integration/minimal-dp1.service /etc/systemd/system/minimal-dp1.service
-sudo systemctl daemon-reload
-sudo systemctl enable minimal-dp1.service
-```
-
-After reboot, check `journalctl -b -u minimal-dp1.service`. To restore automatic detection, run the following commands and reboot.
-
-```sh
-sudo systemctl disable minimal-dp1.service
-sudo rm /etc/systemd/system/minimal-dp1.service
-sudo systemctl daemon-reload
-```
-
-## Local backup
-
-From the repository, run `python3 scripts/restore.py --backup` to save the installed snapshot files, Thunar actions and ZIP helper, live shell QML, JavaScript, Python helpers and the logout script in a private archive under `~/.local/state/minimal-slate/`. Keep local backups out of Git. Inspect and extract into a temporary directory before copying back selected files.
-
-```sh
-backup=$(python3 scripts/restore.py --backup)
-preview=$(mktemp -d)
-tar -xzf "$backup" -C "$preview"
-printf '%s\n' "$preview"
-```
-
-Running `python3 scripts/restore.py` alone previews differences from the repository snapshot. The `--undo` option takes a restore transaction directory, not a tar archive.
+Sign out and back in to finish. If installation stopped midway, review `./uninstall.sh` before retrying. Without an installation record the uninstaller leaves the desktop alone.

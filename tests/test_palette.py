@@ -47,6 +47,15 @@ class PaletteTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes((palette.CONFIG / name).read_bytes())
 
+    def test_mpv_controls_use_wallpaper_accent(self):
+        self.install()
+        palette.install(self.home, palette.dynamic('9cb8d3'))
+        controls = (self.home/'.config/mpv/script-opts/osc.conf').read_text()
+        self.assertIn('timecode_color=#9cb8d3', controls)
+        self.assertIn('background_color=#000000', controls)
+        palette.install(self.home, palette.SAGE)
+        self.assertIn('buttons_color=#add7c7', (self.home/'.config/mpv/script-opts/osc.conf').read_text())
+
     def test_apply_and_restore(self):
         self.assertIn('fastfetch/config.jsonc', palette.TARGETS)
         self.install()

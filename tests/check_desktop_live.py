@@ -64,6 +64,9 @@ if (HOME/'.zshrc').is_file():
     assert (HOME/'.zshrc').read_bytes().splitlines().count(installer.PROMPT_INCLUDE.encode()) == 1
     run('zsh', '-n', str(HOME/'.zshrc'))
 for module in (ROOT/'config/hypr').glob('*.lua'):
+    if module.name in ('monitors.lua', 'settings.lua', 'keybinds.lua'):
+        assert (HOME/'.config/hypr'/module.name).is_file()
+        continue
     assert (HOME/'.config/hypr'/module.name).read_bytes() == theme.render('hypr/' + module.name, colors), module.name
 result = {'passed': ['installed source equality', 'one active enabled Hypridle',
     'managed shell owns org.freedesktop.Notifications', 'active logind sleep delay inhibitor',

@@ -15,15 +15,7 @@ hl.config({
         wrap_swapcol = false,
     },
     layers = { allow_new_top_layers_over_existing_fullscreen = true },
-    input = {
-        kb_layout = "us",
-        follow_mouse = 1,
-        sensitivity = 0,
-        touchpad = { natural_scroll = false },
-    },
 })
-
-hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 
 hl.window_rule({
     name = "suppress-maximize-events",
@@ -45,18 +37,6 @@ hl.window_rule({
     match = { class = "hyprland-run" },
     move = "20 monitor_h-120",
     float = true,
-})
-
--- Keep document editors together and OBS separate. Leave dialogs with their parent.
-hl.window_rule({
-    name = "document-workspace",
-    match = { class = "^ai[.]storyteller[.](wordcraft|pdfcraft)$", float = false },
-    workspace = "3",
-})
-hl.window_rule({
-    name = "recording-workspace",
-    match = { class = "^(obs|com[.]obsproject[.]Studio)$", float = false },
-    workspace = "5",
 })
 
 -- Keep file operations out of the scrolling columns. Let transient dialogs

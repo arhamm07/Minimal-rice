@@ -16,13 +16,6 @@ hl.bind("SUPER + slash", hl.dsp.exec_cmd("$HOME/.local/bin/qs ipc -c minimal cal
 hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd("$HOME/.local/bin/qs ipc -c minimal call bar openPopup wallpaper")) -- Wallpaper and colors
 hl.bind("SUPER + L", hl.dsp.exec_cmd("$HOME/.local/bin/minimal-lock")) -- Lock screen
 hl.bind("SUPER + M", hl.dsp.exec_cmd(tools .. "logout.sh")) -- Log out
-hl.bind("SUPER + W", hl.dsp.exec_cmd("wordcraft")) -- Wordcraft
-hl.bind("SUPER + P", hl.dsp.exec_cmd("pdfcraft")) -- PDFcraft
-hl.bind("SUPER + A", hl.dsp.exec_cmd("$HOME/.local/opt/panoply/Panoply.AppImage")) -- Panoply
-hl.bind("SUPER + B", hl.dsp.exec_cmd("helium-browser")) -- Helium browser
-hl.bind("SUPER + C", hl.dsp.exec_cmd("$HOME/.local/bin/wu")) -- wu
-hl.bind("SUPER + O", hl.dsp.exec_cmd("obs")) -- OBS Studio
-hl.bind("SUPER + Z", hl.dsp.exec_cmd("zoom")) -- Zoom
 
 -- Windows
 hl.bind("SUPER + Q", hl.dsp.window.close()) -- Close window
@@ -56,8 +49,6 @@ hl.bind("SUPER + ALT + SHIFT + left", hl.dsp.window.move({ monitor = "l" })) -- 
 hl.bind("SUPER + ALT + SHIFT + right", hl.dsp.window.move({ monitor = "r" })) -- Move to right monitor
 
 -- Clipboard and notifications
-hl.bind("SUPER + H", picker("/usr/bin/python3 " .. tools .. "clipboard.py pick")) -- Clipboard history
-hl.bind("SUPER + SHIFT + H", picker("/usr/bin/python3 " .. tools .. "clipboard.py clear")) -- Clear clipboard history
 hl.bind("SUPER + N", hl.dsp.exec_cmd("$HOME/.local/bin/qs ipc -c minimal call notifications toggleHistory")) -- Notification history
 hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd("$HOME/.local/bin/qs ipc -c minimal call notifications toggleDnd")) -- Do not disturb
 -- Screenshots

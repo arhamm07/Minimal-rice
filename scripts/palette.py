@@ -91,6 +91,7 @@ def extract(home, image):
 CONFIG = Path(__file__).resolve().parents[1] / 'config'
 TARGETS = ('fastfetch/config.jsonc', 'fuzzel/fuzzel.ini', 'hypr/hyprlock.conf', 'hypr/minimal-theme.lua',
            'gtk-3.0/gtk.css', 'gtk-4.0/gtk.css', 'foot/minimal-slate.ini',
+           'mpv/mpv.conf', 'mpv/script-opts/osc.conf',
            'qt5ct/colors/minimal-slate.conf', 'qt6ct/colors/minimal-slate.conf',
            'zsh/minimal-prompt.zsh')
 STATE = '.local/state/minimal-shell/palette.json'
@@ -210,7 +211,12 @@ def themed_files(colors, live):
     return files
 
 
+RECEIPT = '.local/state/minimal-slate/installation.json'
+
+
 def install(home, colors, *, folders_only=False):
+    record = home / RECEIPT
+    owned = json.loads(record.read_text())['files'] if record.exists() else None
     previous = current(home)
     changes = {}
     if not folders_only:
@@ -218,6 +224,8 @@ def install(home, colors, *, folders_only=False):
         old = themed_files(previous, live)
         sage = themed_files(SAGE, live)
         for name, after in themed_files(colors, live).items():
+            if owned is not None and name not in owned:
+                continue
             path = home / name
             if path.is_symlink():
                 raise RuntimeError(f'Preserving linked file: {name}')
@@ -239,6 +247,8 @@ def install(home, colors, *, folders_only=False):
     folders = {}
     if folders_only or (icons.is_dir() and colors != previous):
         folders = folder_changes(icons, previous, colors)
+        if owned is not None:
+            folders = {p: v for p, v in folders.items() if str(p.relative_to(home)) in owned}
         changes.update(folders)
 
     # Publish shell colors last. If a write fails, restore files already changed.

@@ -14,6 +14,8 @@ hypr/monitors.lua
 hypr/settings.lua
 foot/foot.ini
 foot/minimal-slate.ini
+mpv/mpv.conf
+mpv/script-opts/osc.conf
 qt5ct/colors/minimal-slate.conf
 qt5ct/qt5ct.conf
 qt6ct/colors/minimal-slate.conf

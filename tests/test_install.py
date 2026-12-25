@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from scripts import install, restore, palette
+from scripts import install, restore, palette, lifecycle as life
 
 
 class InstallerTests(unittest.TestCase):
@@ -40,15 +40,68 @@ class InstallerTests(unittest.TestCase):
         qs.parent.mkdir(parents=True)
         qs.symlink_to('/bin/sh')
         (self.home/'.zshrc').write_text('my prompt')
-        files = install.profile(self.home, dock=True)
+        files = install.profile(self.home, apps={'zsh'})
         self.assertNotIn('.local/bin/qs', files)
         self.assertNotIn('.zshrc', files)
-        self.assertIn(b'HDMI', files['.config/hypr/monitors.lua'])
+        self.assertNotIn(b'HDMI', files['.config/hypr/monitors.lua'])
 
-    @patch('scripts.install.subprocess.run')
-    def test_missing_packages_block_apply(self, run):
-        run.return_value.returncode = 127
-        run.return_value.stdout = 'grim\n'
+    def test_options(self):
+        lean = install.profile(self.home)
+        self.assertNotIn('.config/mpv/mpv.conf', lean)
+        self.assertNotIn(b'kooha', lean[life.KEYS])
+        self.assertNotIn(b'clipboard.py', lean[life.KEYS])
+        self.assertIn(b'kooha', install.keybinds({'kooha'}))
+        with self.assertRaises(ValueError):
+            life.expand(['unknown'])
+
+    @patch('scripts.lifecycle.check_session')
+    @patch('scripts.lifecycle.enabled', side_effect=lambda name: name == life.CORE[0])
+    @patch('scripts.lifecycle.preference', return_value=None)
+    @patch('scripts.lifecycle.command')
+    @patch('scripts.lifecycle.installed')
+    def test_roundtrip(self, packages, command, *_):
+        base = set(install.REQUIRED) | {'quickshell', 'mpv'}
+        packages.side_effect = [base] + [base | {'kooha', 'gst-plugins-ugly'}] * 6
+        def run(*args):
+            life.main(self.home, [*args, '--apply'])
+        foot = self.home/'.config/foot/foot.ini'
+        foot.parent.mkdir(parents=True)
+        foot.write_text('original')
         with self.assertRaises(RuntimeError):
-            install.dependencies(self.home, True)
-        self.assertEqual(run.call_count, 1)
+            run('install')
+        packages.side_effect = [base] + [base | {'kooha', 'gst-plugins-ugly'}] * 6
+        run('install', '--with', 'kooha,mpv', '--replace')
+        run('install')
+        run('uninstall', '--apps', 'kooha,mpv', '--remove-packages')
+        command.assert_any_call('sudo', 'pacman', '-R', '--', 'gst-plugins-ugly', 'kooha')
+        self.assertNotIn('kooha', (self.home/life.KEYS).read_text())
+        (self.home/life.KEYS).write_text('mine')
+        run('uninstall')
+        self.assertEqual(foot.read_text(), 'original')
+        self.assertEqual((self.home/life.KEYS).read_text(), 'mine')
+        self.assertFalse((self.home/palette.RECEIPT).exists())
+
+    @patch('scripts.lifecycle.check_session')
+    @patch('scripts.lifecycle.enabled', return_value=False)
+    @patch('scripts.lifecycle.preference', return_value=None)
+    @patch('scripts.lifecycle.command')
+    @patch('scripts.lifecycle.installed', return_value=set(install.REQUIRED) | {'quickshell'})
+    def test_interrupted_install_and_preferences(self, packages, command, pref, *_):
+        layout = self.home/'.config/hypr/monitors.lua'
+        layout.parent.mkdir(parents=True)
+        layout.write_text('custom')
+        with patch('scripts.restore.replace', wraps=restore.replace) as write:
+            original = write._mock_wraps
+            def interrupt(path, data, mode):
+                if path == self.home/life.KEYS:
+                    raise RuntimeError('interrupted')
+                original(path, data, mode)
+            write.side_effect = interrupt
+            with self.assertRaisesRegex(RuntimeError, 'interrupted'):
+                life.main(self.home, ['install', '--apply'])
+        life.main(self.home, ['install', '--apply'])
+        pref.side_effect = lambda key: "'prefer-dark'" if key == 'color-scheme' else "'custom'"
+        life.main(self.home, ['uninstall', '--apply'])
+        command.assert_any_call('gsettings', 'reset', install.SCHEMA, 'color-scheme')
+        self.assertEqual(layout.read_text(), 'custom')
+        self.assertFalse((self.home/life.KEYS).exists())
