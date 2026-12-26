@@ -34,7 +34,7 @@ Singleton {
     readonly property string iconFont: font
     readonly property int smallSize: 11
     readonly property int labelSize: 13
-    readonly property int headingSize: 14
+    readonly property int headingSize: 16
     readonly property int iconSize: 14
     // Set false for the original continuous bar.
     readonly property bool splitBar: true

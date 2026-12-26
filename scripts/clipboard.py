@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Best-effort private, text-only clipboard history for a Wayland session.
+"""Best-effort private text and image clipboard history for a Wayland session.
 
 Opt-in: `watch` replaces this process with wl-paste. `store` is its callback.
-`pick` searches history using fuzzel, then copies only the chosen entry.
-`clear` asks for confirmation and clears history, NOT the current clipboard.
+`list` emits JSON previews. copy/delete/thumbnail take an opaque entry token.
+`clear --confirm` removes history only, after confirmation in the popup.
 The first watch callback is dropped to avoid capturing an existing selection.
 If no initial callback arrives, the first new copy is conservatively skipped.
 
 History lives only under XDG_RUNTIME_DIR (never ~/.cache), with 0700/0600
-permissions, 100 entries, 64 KiB per entry, and a 16 MiB database ceiling.
+permissions, 100 entries, 64 KiB per text entry, 2 MiB per image, and a 16 MiB database ceiling.
 Crossing that ceiling discards history, rather than allowing unbounded growth.
 Stopping the supplied service removes its runtime directory. Runtime storage
 is not encrypted and may be swapped by the OS. Same-user processes can read it.
@@ -21,6 +21,8 @@ CLIPBOARD_STATE=sensitive. We reject both, and fail closed on missing state,
 failed metadata queries, or unknown focus. No contents are logged.
 """
 import argparse
+import base64
+import hashlib
 from contextlib import contextmanager
 import fcntl
 import json
@@ -32,6 +34,9 @@ import sys
 
 MAX_ITEMS = 100
 MAX_ENTRY_BYTES = 64 * 1024
+MAX_IMAGE_BYTES = 2 * 1024 * 1024
+TEXT = 'text/plain;charset=utf-8'
+IMAGES = {'image/png': b'\x89PNG\r\n\x1a\n', 'image/jpeg': b'\xff\xd8\xff'}
 MAX_DB_BYTES = 16 * 1024 * 1024
 PASSWORD_CLASSES = (
     'keepass', 'bitwarden', '1password', 'onepassword', 'lastpass', 'dashlane',
@@ -48,9 +53,12 @@ def child_env():
 
 
 def run(args, *, data=None, timeout=5):
+    env = child_env()
+    if args[0] == 'magick':
+        env['MAGICK_TEMPORARY_PATH'] = str(runtime_dir())
     return subprocess.run(args, input=data, stdout=subprocess.PIPE,
                           stderr=subprocess.DEVNULL, check=True,
-                          timeout=timeout, env=child_env())
+                          timeout=timeout, env=env)
 
 
 def private_directory(path):
@@ -111,22 +119,43 @@ def cliphist(directory, operation, data=None):
 
 
 def safe_source():
+    """Return permitted MIME types for the selection, or an empty set on rejection."""
     if os.environ.get('CLIPBOARD_STATE') != 'data':
-        return False
+        return set()
     try:
         types = run(['wl-paste', '--list-types']).stdout.decode('utf-8').splitlines()
         if any(value.strip().casefold() == 'x-kde-passwordmanagerhint' for value in types):
-            return False
-        if not any(value.casefold().startswith('text/') for value in types):
-            return False
+            return set()
+        allowed = {value.casefold() for value in types if value.casefold() in IMAGES}
+        if any(value.casefold().startswith('text/') for value in types):
+            allowed.add(TEXT)
+        if not allowed:
+            return set()
         focus = json.loads(run(['hyprctl', '-j', 'activewindow']).stdout)
         classes = [focus.get('class'), focus.get('initialClass')]
         if not any(isinstance(value, str) and value.strip() for value in classes):
-            return False
-        return not any(denied in value.casefold() for value in classes
-                       if isinstance(value, str) for denied in PASSWORD_CLASSES)
+            return set()
+        if any(denied in value.casefold() for value in classes
+               if isinstance(value, str) for denied in PASSWORD_CLASSES):
+            return set()
+        return allowed
     except (OSError, ValueError, AttributeError, subprocess.SubprocessError):
-        return False
+        return set()
+
+
+def content_type(data):
+    if not data or len(data) > MAX_IMAGE_BYTES:
+        return None
+    for mime, signature in IMAGES.items():
+        if data.startswith(signature):
+            return mime
+    if len(data) <= MAX_ENTRY_BYTES and b'\0' not in data:
+        try:
+            data.decode('utf-8')
+            return TEXT
+        except UnicodeDecodeError:
+            pass
+    return None
 
 
 def store(stream=None):
@@ -139,91 +168,75 @@ def store(stream=None):
             startup.unlink()
             return
     # Reject sensitive offers before even reading the callback's stdin.
-    if not safe_source():
+    allowed = safe_source()
+    if not allowed:
         return
-    data = (stream if stream is not None else sys.stdin.buffer).read(MAX_ENTRY_BYTES + 1)
-    if not data or len(data) > MAX_ENTRY_BYTES or b'\0' in data:
-        return
-    try:
-        data.decode('utf-8')
-    except UnicodeDecodeError:
+    limit = MAX_IMAGE_BYTES if allowed.intersection(IMAGES) else MAX_ENTRY_BYTES
+    data = (stream if stream is not None else sys.stdin.buffer).read(limit + 1)
+    mime = content_type(data)
+    if mime not in allowed:
         return
     # Reduce (but cannot eliminate) the focus/selection race during delivery.
-    if not safe_source():
+    if mime not in safe_source():
         return
-    directory = runtime_dir()
     with locked(directory):
         cliphist(directory, 'store', data)
 
 
-# Fuzzel 1.15.0 aborts on the direct --cache and --namespace flags.
-PICKER = ['fuzzel', '--dmenu', '--override=cache=/dev/null',
-          '--override=namespace=minimal-clipboard']
+def entries(directory):
+    db = directory / 'db'
+    if not db.exists():
+        return {}
+    # Include the database generation so a clear and reused ID cannot select
+    # unrelated content, even when the truncated preview is identical.
+    generation = str(db.stat().st_mtime_ns).encode()
+    return {hashlib.sha256(generation + b':' + line).hexdigest(): line
+            for line in cliphist(directory, 'list').splitlines() if b'\t' in line}
 
 
-def choose(lines, prompt, *, allow_delete=False):
-    if not lines:
-        return None
-    args = [*PICKER, '--index', '--prompt', prompt]
-    if allow_delete:
-        args.extend(['--override=key-bindings.expunge=none',
-                     '--override=key-bindings.custom-1=Shift+Delete',
-                     '--override=placeholder=Filter · Shift+Del removes'])
+def list_entries():
+    directory = runtime_dir()
+    with locked(directory):
+        rows = []
+        for token, line in entries(directory).items():
+            label = line.partition(b'\t')[2].decode('utf-8', errors='replace')
+            image = label.startswith('[[ binary data ') and label.endswith(' ]]')
+            rows.append({'token': token, 'label': 'Image · ' + label[15:-3] if image else label,
+                         'image': image})
+        return rows
+
+
+def select(operation, token):
+    directory = runtime_dir()
+    with locked(directory):
+        entry = entries(directory).get(token)
+        if entry is None:
+            raise RuntimeError('Stale clipboard selection')
+        if operation == 'delete':
+            cliphist(directory, 'delete', entry)
+            return
+        data = cliphist(directory, 'decode', entry)
+    mime = content_type(data)
+    if operation == 'copy' and mime:
+        run(['wl-copy', '--type', mime], data=data)
+    elif operation == 'thumbnail' and mime in IMAGES:
+        # Decode only the first frame with a fixed codec. No disk-backed pixel
+        # cache, clipboard bytes in argv, persistent previews or source metadata.
+        codec = mime.split('/')[1]
+        thumbnail = run(['magick', '-limit', 'disk', '0', '-limit', 'map', '0',
+                         '-limit', 'memory', '192MiB', '-limit', 'thread', '1',
+                         codec + ':-[0]', '-thumbnail', '144x96>', '-strip', 'png:-'],
+                        data=data).stdout
+        return 'data:image/png;base64,' + base64.b64encode(thumbnail).decode('ascii')
     else:
-        args.append('--override=placeholder=Filter entries')
-    delete = False
-    try:
-        output = run(args, data=b'\n'.join(lines) + b'\n', timeout=None).stdout
-    except subprocess.CalledProcessError as error:
-        # Fuzzel custom-1 returns 10 with the selected index on stdout.
-        if not allow_delete or error.returncode != 10 or not error.stdout:
-            raise
-        output = error.stdout
-        delete = True
-    try:
-        index = int(output.strip())
-    except ValueError:
-        return None
-    if not 0 <= index < len(lines):
-        return None
-    return (index, delete) if allow_delete else index
+        raise RuntimeError('Invalid clipboard operation')
 
 
-def pick():
-    directory = runtime_dir()
-    with locked(directory):
-        entries = (cliphist(directory, 'list').splitlines()
-                   if (directory / 'db').exists() else [])
-    if not entries:
-        run([*PICKER, '--override=placeholder=""', '--prompt-only=Clipboard is empty'],
-            data=b'', timeout=None)
-        return
-    selection = choose(entries, 'Clipboard > ', allow_delete=True)
-    if selection is None:
-        return
-    index, delete = selection
-    # Compare full preview too, so clear + new ID reuse cannot select a new item.
-    with locked(directory):
-        if not (directory / 'db').exists():
-            return
-        if entries[index] not in cliphist(directory, 'list').splitlines():
-            return
-        if delete:
-            cliphist(directory, 'delete', entries[index])
-            return
-        data = cliphist(directory, 'decode', entries[index])
-    if data and len(data) <= MAX_ENTRY_BYTES:
-        run(['wl-copy', '--type', 'text/plain;charset=utf-8'], data=data)
-
-
-def clear():
-    if choose([b'Cancel', b'Clear clipboard history'], 'Clear history? > ') != 1:
-        return
-    directory = runtime_dir()
-    with locked(directory):
-        # Deleting the private database also reclaims free pages. Do not clear
-        # the current clipboard: that is independent of history retention.
-        (directory / 'db').unlink(missing_ok=True)
+def clear(confirmed):
+    if confirmed:
+        directory = runtime_dir()
+        with locked(directory):
+            (directory / 'db').unlink(missing_ok=True)
 
 
 def watch():
@@ -232,24 +245,34 @@ def watch():
         marker = directory / 'skip-first'
         fd = os.open(marker, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
         os.close(fd)
-    os.execvpe('wl-paste', ['wl-paste', '--type', 'text', '--watch',
+    os.execvpe('wl-paste', ['wl-paste', '--watch',
                           sys.executable, str(Path(__file__).resolve()), 'store'], child_env())
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', choices=('watch', 'store', 'pick', 'clear'))
+    commands = parser.add_subparsers(dest='command', required=True)
+    for name in ('watch', 'store', 'list'):
+        commands.add_parser(name)
+    for name in ('copy', 'delete', 'thumbnail'):
+        commands.add_parser(name).add_argument('token')
+    commands.add_parser('clear').add_argument('--confirm', action='store_true', required=True)
     args = parser.parse_args()
     os.umask(0o077)
     try:
-        globals()[args.command]()
-    except subprocess.CalledProcessError as error:
-        # fuzzel cancellation is not a failure. Never print subprocess output.
-        if error.cmd and error.cmd[0] == 'fuzzel':
-            return 0
-        print('Clipboard operation failed. No contents were logged.', file=sys.stderr)
-        return 1
+        if args.command == 'list':
+            print(json.dumps(list_entries()))
+        elif args.command == 'clear':
+            clear(args.confirm)
+        elif args.command == 'watch':
+            watch()
+        elif args.command == 'store':
+            store()
+        else:
+            output = select(args.command, args.token)
+            if output:
+                print(output)
     except (OSError, RuntimeError, subprocess.SubprocessError):
         print('Clipboard operation failed. Check runtime permissions and dependencies.', file=sys.stderr)
         return 1

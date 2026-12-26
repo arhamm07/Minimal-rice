@@ -9,6 +9,18 @@ PanelWindow {
     id: panel
     required property var service
     property bool confirmClear: false
+    // The history is newest first. Map preserves that order across apps and within each app.
+    readonly property var grouped: {
+        const groups = new Map()
+        for (const item of service.history) {
+            if (!groups.has(item.app)) groups.set(item.app, [])
+            groups.get(item.app).push(item)
+        }
+        const rows = []
+        for (const items of groups.values())
+            items.forEach((item, index) => rows.push({item, count: index === 0 ? items.length : 0}))
+        return rows
+    }
     anchors { top: true; right: true }
     margins { top: Theme.barSpace; right: Theme.barGap }
     implicitWidth: Math.min(420, screen ? screen.width - 16 : 420)
@@ -31,7 +43,11 @@ PanelWindow {
             id: heading
             width: parent.width
             spacing: 8
-            Text { text: "Notifications"; color: Theme.accent; font { family: Theme.font; pixelSize: Theme.headingSize } }
+            Row {
+                spacing: 10
+                Text { text: "\uf0f3"; color: Theme.accent; font { family: Theme.iconFont; pixelSize: 17 } }
+                Text { text: "Notifications"; color: Theme.text; font { family: Theme.font; pixelSize: Theme.headingSize; weight: Font.DemiBold } }
+            }
             Row {
                 spacing: 6
                 FlatButton { text: panel.service.doNotDisturb ? "DND on" : "DND off"; onClicked: panel.service.toggleDnd() }
@@ -51,7 +67,7 @@ PanelWindow {
             anchors { top: heading.bottom; topMargin: 12; bottom: parent.bottom; left: parent.left; right: parent.right }
             clip: true
             spacing: 8
-            model: panel.service.history
+            model: panel.grouped
             ScrollBar.vertical: ScrollBar {}
             Text {
                 anchors.centerIn: parent
@@ -65,23 +81,33 @@ PanelWindow {
                 required property var modelData
                 width: list.width
                 height: contents.implicitHeight + 16
-                color: "transparent"
-                Rectangle { width: parent.width; height: 1; color: Theme.border }
+                color: Theme.surface
+                radius: 6
                 Column {
                     id: contents
                     anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
                     spacing: 6
-                    Text {
+                    Row {
                         width: parent.width
-                        text: card.modelData.app + " · " + Qt.formatDateTime(card.modelData.time, "h:mm AP")
-                        textFormat: Text.PlainText
-                        elide: Text.ElideRight
-                        color: Theme.accent
-                        font { family: Theme.font; pixelSize: Theme.smallSize }
+                        spacing: 6
+                        Text {
+                            width: parent.width - timestamp.width - parent.spacing
+                            text: card.modelData.count ? card.modelData.item.app + (card.modelData.count > 1 ? "  (" + card.modelData.count + ")" : "") : "↳"
+                            textFormat: Text.PlainText
+                            elide: Text.ElideRight
+                            color: Theme.accent
+                            font { family: Theme.font; pixelSize: Theme.fontSize; weight: Font.DemiBold }
+                        }
+                        Text {
+                            id: timestamp
+                            text: Qt.formatDateTime(card.modelData.item.time, "h:mm AP")
+                            color: Theme.muted
+                            font { family: Theme.font; pixelSize: Theme.smallSize }
+                        }
                     }
                     Text {
                         width: parent.width
-                        text: card.modelData.summary
+                        text: card.modelData.item.summary
                         textFormat: Text.PlainText
                         wrapMode: Text.Wrap
                         maximumLineCount: 3
@@ -91,7 +117,7 @@ PanelWindow {
                     }
                     Text {
                         width: parent.width
-                        text: card.modelData.body
+                        text: card.modelData.item.body
                         visible: text !== ""
                         textFormat: Text.PlainText
                         wrapMode: Text.Wrap

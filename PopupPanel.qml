@@ -10,11 +10,24 @@ PanelWindow {
     id: panel
     required property var services
     required property string mode
+    readonly property var heading: ({
+        clipboard: ["\uf0ea", "Clipboard"], clearClipboard: ["\uf0ea", "Clipboard"],
+        switcher: ["\uf009", "Switch window"], overview: ["\uf00a", "Workspaces"],
+        controls: ["\uf1de", "Control center"], stats: ["\uf2db", "App usage"],
+        shortcuts: ["\uf11c", "Keyboard shortcuts"], planner: ["\uf046", "Daily tasks"],
+        calendar: ["\uf073", "Calendar"], wallpaper: ["\uf03e", "Wallpapers"],
+        wifi: ["\uf1eb", "Wi-Fi networks"], bluetooth: ["\uf293", "Bluetooth"],
+        volume: ["\uf028", "Audio"], battery: ["\uf240", "Battery"]
+    })[mode] ?? ["", ""]
     readonly property bool contentLoaded: content.status === Loader.Ready
     readonly property var details: !content.item ? ({}) : mode === "controls" ? content.item.diagnostics
         : mode === "power" ? ({pendingAction: content.item.pendingAction})
         : mode === "calendar" ? ({monthOffset: content.item.monthOffset, month: Qt.formatDateTime(content.item.month, "yyyy-MM")})
-        : ["shortcuts", "stats", "wallpaper", "bluetooth", "wifi"].includes(mode) ? content.item.diagnostics : ({})
+        : ["clipboard", "clearClipboard", "overview", "switcher", "shortcuts", "stats", "wallpaper", "bluetooth", "wifi"].includes(mode) ? content.item.diagnostics : ({})
+    readonly property bool clipboardPage: mode === "clipboard" || mode === "clearClipboard"
+    readonly property bool windowPage: mode === "overview" || mode === "switcher"
+    function stepWindow(delta: int): void { if (windowPage && content.item) content.item.step(delta) }
+    function acceptWindow(): void { if (windowPage && content.item) content.item.accept() }
     function scanWifi(): bool { return mode === "wifi" && content.item ? content.item.startScan() : false; }
     function scanBluetooth(): bool { return mode === "bluetooth" && content.item ? content.item.startScan() : false; }
     function requestPower(action: string): bool {
@@ -25,20 +38,21 @@ PanelWindow {
     function selectWallpaper(index: int): bool { return mode === "wallpaper" && content.item ? content.item.selectIndex(index) : false; }
     function searchWallpapers(value: string): void { if (mode === "wallpaper" && content.item) content.item.setSearch(value); }
     function applyWallpaper(): bool { return mode === "wallpaper" && content.item ? content.item.applySelection() : false; }
-    readonly property bool centered: mode === "controls" || (devicePage && controlsHeight > 0)
-    anchors { top: !panel.centered; left: panel.mode === "stats"; right: !panel.centered && panel.mode !== "stats" && panel.mode !== "calendar" }
-    margins { left: Theme.barGap; top: panel.centered ? 0 : Theme.barGap + Theme.barHeight + 6; right: Theme.barGap }
+    readonly property bool nestedDevice: devicePage && controlsHeight > 0
+    readonly property bool onLeft: mode === "controls" || mode === "stats" || nestedDevice
+    anchors { top: !panel.windowPage; left: panel.onLeft; right: !panel.windowPage && !panel.onLeft && panel.mode !== "calendar" }
+    margins { left: Theme.barGap; top: panel.windowPage ? 0 : Theme.barGap + Theme.barHeight + 6; right: Theme.barGap }
     property int controlsHeight: 0
     readonly property bool devicePage: mode === "wifi" || mode === "bluetooth"
-    readonly property int inset: mode === "power" ? 9 : 14
-    implicitWidth: Math.min(mode === "shortcuts" ? 470 : mode === "wallpaper" ? 560 : mode === "power" ? 264 : 400, screen ? screen.width - 16 : 400)
+    readonly property int inset: mode === "power" ? 9 : 16
+    implicitWidth: Math.min(clipboardPage ? 490 : windowPage ? 540 : mode === "shortcuts" ? 520 : mode === "wallpaper" ? 560 : mode === "power" ? 264 : 400, screen ? screen.width - 16 : 400)
     implicitHeight: Math.min(controlsHeight || (devicePage ? 444 : body.implicitHeight + 2 * inset), screen ? screen.height - 58 : 650)
     WlrLayershell.namespace: "minimal-popup"
     exclusionMode: ExclusionMode.Ignore
     focusable: true
     color: "transparent"
     visible: true
-    Rectangle { anchors.fill: parent; color: Theme.background; radius:8; border.width: 1; border.color: Theme.border }
+    Rectangle { anchors.fill: parent; color: Theme.background; radius:10; border.width: 1; border.color: Theme.border }
 
     HyprlandFocusGrab {
         windows: [panel]
@@ -69,35 +83,52 @@ PanelWindow {
             RowLayout {
                 visible: panel.mode !== "power"
                 Layout.fillWidth: true
+                spacing: 10
+                Text {
+                    Layout.preferredWidth: 20
+                    horizontalAlignment: Text.AlignHCenter
+                    text: panel.heading[0]
+                    color: Theme.accent
+                    font { family: Theme.iconFont; pixelSize: 17 }
+                }
                 Text {
                     Layout.fillWidth: true
-                    text: panel.mode === "shortcuts" ? "Keyboard shortcuts" : panel.mode === "planner" ? "Daily tasks" : panel.mode === "stats" ? "App usage" : panel.mode === "volume" ? "Audio" : panel.mode === "battery" ? "Battery" : panel.mode === "controls" ? "Control center" : panel.mode === "calendar" ? "Calendar" : panel.mode === "wallpaper" ? "Wallpapers" : panel.mode === "bluetooth" ? "Bluetooth" : panel.mode === "wifi" ? "Wi-Fi networks" : "Session"
-                    color: Theme.accent
-                    font { family: Theme.font; pixelSize: Theme.headingSize }
+                    text: panel.heading[1]
+                    elide: Text.ElideRight
+                    color: Theme.text
+                    font { family: Theme.font; pixelSize: Theme.headingSize; weight: Font.DemiBold }
                 }
-                FlatButton { text: "×"; Accessible.name: "Close"; padding: 3; implicitWidth: 26; onClicked: panel.services.closePopup() }
+                FlatButton { text: "\uf00d"; Accessible.name: "Close"; padding: 3; implicitWidth: 28; implicitHeight: 28; onClicked: panel.services.closePopup() }
             }
-            Rectangle { visible: panel.mode !== "power"; Layout.fillWidth: true; implicitHeight: 1; color: Theme.border }
+            Rectangle {
+                visible: panel.mode !== "power"
+                Layout.fillWidth: true
+                implicitHeight: 1
+                color: Theme.border
+                Rectangle { width: 20; height: 1; color: Theme.accent }
+            }
             Loader {
                 id: content
                 Layout.fillHeight: panel.devicePage
                 onLoaded: viewport.contentY = 0
-                focus: panel.mode === "shortcuts" || panel.mode === "power" || panel.mode === "planner"
+                focus: panel.clipboardPage || panel.windowPage || panel.mode === "wallpaper" || panel.mode === "shortcuts" || panel.mode === "power" || panel.mode === "planner"
                 Layout.fillWidth: true
-                sourceComponent: panel.mode === "shortcuts" ? shortcutsPage : panel.mode === "planner" ? plannerPage : panel.mode === "stats" ? statsPage : panel.mode === "volume" ? volumePage : panel.mode === "battery" ? batteryPage : panel.mode === "controls" ? controls : panel.mode === "calendar" ? calendar : panel.mode === "wallpaper" ? wallpaper : panel.mode === "bluetooth" ? bluetooth : panel.mode === "wifi" ? wifi : power
+                sourceComponent: panel.clipboardPage ? historyPage : panel.windowPage ? windowsPage : panel.mode === "shortcuts" ? shortcutsPage : panel.mode === "planner" ? plannerPage : panel.mode === "stats" ? statsPage : panel.mode === "volume" ? volumePage : panel.mode === "battery" ? batteryPage : panel.mode === "controls" ? controls : panel.mode === "calendar" ? calendar : panel.mode === "wallpaper" ? wallpaper : panel.mode === "bluetooth" ? bluetooth : panel.mode === "wifi" ? wifi : power
             }
         }
         }
     }
+    Component { id: historyPage; ClipboardView { services: panel.services; confirmClear: panel.mode === "clearClipboard" } }
+    Component { id: windowsPage; WindowView { services: panel.services; overview: panel.mode === "overview" } }
     Component { id: shortcutsPage; ShortcutView {} }
     Component { id: statsPage; StatsView { services: panel.services } }
-    Component { id: volumePage; VolumeControls { services: panel.services } }
+    Component { id: volumePage; VolumeControls { services: panel.services; expanded: true } }
     Component { id: batteryPage; BatteryView { services: panel.services } }
     Component { id: controls; QuickControls { services: panel.services } }
     Component { id: plannerPage; PlannerView { planner: panel.services.planner; onEditorRequested: viewport.contentY = 0 } }
     Component { id: calendar; CalendarView { planner: panel.services.planner } }
     Component { id: power; PowerMenu { services: panel.services } }
     Component { id: wallpaper; WallpaperPicker { services: panel.services } }
-    Component { id: bluetooth; BluetoothView { services: panel.services; nested: panel.centered } }
-    Component { id: wifi; WifiView { services: panel.services; nested: panel.centered } }
+    Component { id: bluetooth; BluetoothView { services: panel.services; nested: panel.nestedDevice } }
+    Component { id: wifi; WifiView { services: panel.services; nested: panel.nestedDevice } }
 }

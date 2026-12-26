@@ -17,6 +17,14 @@ hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd("$HOME/.local/bin/qs ipc -c minimal
 hl.bind("SUPER + L", hl.dsp.exec_cmd("$HOME/.local/bin/minimal-lock")) -- Lock screen
 hl.bind("SUPER + M", hl.dsp.exec_cmd(tools .. "logout.sh")) -- Log out
 
+-- Window navigation
+hl.bind("SUPER + D", hl.dsp.exec_cmd("$HOME/.local/bin/qs ipc -c minimal call bar openPopup overview")) -- Workspace overview
+hl.bind("ALT + Tab", hl.dsp.global("minimal:next")) -- Next window
+hl.bind("ALT + SHIFT + Tab", hl.dsp.global("minimal:previous")) -- Previous window
+for _, key in ipairs({ "Alt_L", "Alt_R" }) do
+    hl.bind(key, hl.dsp.global("minimal:choose"), { release = true, non_consuming = true, ignore_mods = true })
+end
+
 -- Windows
 hl.bind("SUPER + Q", hl.dsp.window.close()) -- Close window
 hl.bind("SUPER + V", hl.dsp.window.float({ action = "toggle" })) -- Toggle floating
@@ -48,7 +56,7 @@ hl.bind("SUPER + ALT + right", hl.dsp.focus({ monitor = "r" })) -- Focus right m
 hl.bind("SUPER + ALT + SHIFT + left", hl.dsp.window.move({ monitor = "l" })) -- Move to left monitor
 hl.bind("SUPER + ALT + SHIFT + right", hl.dsp.window.move({ monitor = "r" })) -- Move to right monitor
 
--- Clipboard and notifications
+-- Notifications
 hl.bind("SUPER + N", hl.dsp.exec_cmd("$HOME/.local/bin/qs ipc -c minimal call notifications toggleHistory")) -- Notification history
 hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd("$HOME/.local/bin/qs ipc -c minimal call notifications toggleDnd")) -- Do not disturb
 -- Screenshots

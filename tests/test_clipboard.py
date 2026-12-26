@@ -75,7 +75,7 @@ class ClipboardTests(unittest.TestCase):
         self.assertTrue(clipboard.safe_source())
         self.metadata(klass='', initial='')
         self.assertFalse(clipboard.safe_source())
-        self.mock_run.side_effect = [result(b'image/png\n')]
+        self.mock_run.side_effect = [result(b'application/octet-stream\n')]
         self.assertFalse(clipboard.safe_source())
 
     def test_metadata_failures_are_closed(self):
@@ -87,7 +87,7 @@ class ClipboardTests(unittest.TestCase):
             self.assertFalse(clipboard.safe_source())
 
     def test_store_is_bounded_utf8_text_only(self):
-        with patch.object(clipboard, 'safe_source', return_value=True), patch.object(clipboard, 'cliphist') as history:
+        with patch.object(clipboard, 'safe_source', return_value={clipboard.TEXT}), patch.object(clipboard, 'cliphist') as history:
             for data in (b'', b'\xff', b'abc\x00def', b'x' * (clipboard.MAX_ENTRY_BYTES + 1)):
                 clipboard.store(io.BytesIO(data))
             history.assert_not_called()
@@ -95,7 +95,7 @@ class ClipboardTests(unittest.TestCase):
             history.assert_called_once_with(self.root / 'minimal-clipboard', 'store', b'synthetic text\n')
 
     def test_focus_change_before_store_is_rejected(self):
-        with patch.object(clipboard, 'safe_source', side_effect=[True, False]), patch.object(clipboard, 'cliphist') as history:
+        with patch.object(clipboard, 'safe_source', side_effect=[{clipboard.TEXT}, set()]), patch.object(clipboard, 'cliphist') as history:
             clipboard.store(io.BytesIO(b'synthetic text'))
             history.assert_not_called()
 
@@ -132,95 +132,82 @@ class ClipboardTests(unittest.TestCase):
                 pass
 
     def test_clear_needs_explicit_confirmation_and_never_clears_clipboard(self):
-        directory = clipboard.runtime_dir()
-        db = directory / 'db'
+        db = clipboard.runtime_dir() / 'db'
         db.write_bytes(b'synthetic database')
-        with patch.object(clipboard, 'choose', return_value=0):
-            clipboard.clear()
+        clipboard.clear(False)
         self.assertTrue(db.exists())
-        with patch.object(clipboard, 'choose', return_value=1):
-            clipboard.clear()
+        clipboard.clear(True)
         self.assertFalse(db.exists())
         self.mock_run.assert_not_called()
 
-    def test_picker_uses_index_not_arbitrary_text_and_disables_cache(self):
-        for value in (b'-1', b'2', b'custom text'):
-            self.mock_run.side_effect = [result(value)]
-            self.assertIsNone(clipboard.choose([b'entry'], 'Clipboard > '))
-        self.mock_run.side_effect = [result(b'0\n')]
-        self.assertEqual(clipboard.choose([b'entry'], 'Clipboard > '), 0)
-        args = self.mock_run.call_args.args[0]
-        self.assertIn('--index', args)
-        self.assertIn('--override=cache=/dev/null', args)
-        self.assertIn('--override=namespace=minimal-clipboard', args)
-        self.assertIsNone(self.mock_run.call_args.kwargs['timeout'])
-
-    @unittest.skipUnless(shutil.which('fuzzel'), 'fuzzel not installed')
-    def test_installed_fuzzel_accepts_picker_options(self):
-        self.mock_run.side_effect = [result(b'0')]
-        clipboard.choose([b'synthetic'], 'Clipboard > ', allow_delete=True)
-        args = self.mock_run.call_args.args[0]
-        self.assertEqual(args[0], 'fuzzel')
-        self.process.stop()
-        subprocess.run(['fuzzel', '--check-config', *args[1:]],
-                       stdin=subprocess.DEVNULL, check=True, timeout=5)
-
-    def test_missing_and_empty_history_show_message_without_copying(self):
-        db = clipboard.runtime_dir() / 'db'
-        for exists in (False, True):
-            with self.subTest(exists=exists):
-                if exists:
-                    db.touch()
-                self.mock_run.reset_mock()
-                self.mock_run.side_effect = [result(b'ignored')]
-                with patch.object(clipboard, 'cliphist', return_value=b'') as history:
-                    clipboard.pick()
-                self.assertEqual(history.call_count, int(exists))
-                self.mock_run.assert_called_once()
-                args = self.mock_run.call_args.args[0]
-                self.assertEqual(args[0], 'fuzzel')
-                self.assertIn('--prompt-only=Clipboard is empty', args)
-                self.assertEqual(db.exists(), exists)
-
-    def test_pick_copies_only_selected_decoded_entry(self):
-        directory = clipboard.runtime_dir()
-        (directory / 'db').write_bytes(b'synthetic database')
-        entries = b'2\tsecond\n1\tfirst\n'
-        with patch.object(clipboard, 'cliphist', side_effect=[entries, entries, b'first']) as history, patch.object(clipboard, 'choose', return_value=(1, False)):
-            self.mock_run.side_effect = [result(b'')]
-            clipboard.pick()
-        self.assertEqual(history.call_args.args, (directory, 'decode', b'1\tfirst'))
-        self.assertEqual(self.mock_run.call_args.args[0], ['wl-copy', '--type', 'text/plain;charset=utf-8'])
-        self.assertEqual(self.mock_run.call_args.kwargs['input'], b'first')
-
-    def test_delete_only_selected_entry_without_copy(self):
+    def test_list_copy_delete_use_opaque_tokens(self):
         directory = clipboard.runtime_dir()
         (directory / 'db').touch()
         entries = b'2\tsecond\n1\tfirst\n'
-        self.mock_run.side_effect = subprocess.CalledProcessError(10, ['fuzzel'], output=b'1\n')
-        with patch.object(clipboard, 'cliphist', side_effect=[entries, entries, b'']) as history:
-            clipboard.pick()
-        self.assertEqual(history.call_args.args, (directory, 'delete', b'1\tfirst'))
+        with patch.object(clipboard, 'cliphist', side_effect=[entries, entries, b'first', entries, b'']) as history:
+            rows = clipboard.list_entries()
+            self.assertEqual([r['label'] for r in rows], ['second', 'first'])
+            self.assertNotIn('first', rows[1]['token'])
+            self.mock_run.side_effect = [result(b'')]
+            clipboard.select('copy', rows[1]['token'])
+            clipboard.select('delete', rows[0]['token'])
+        self.assertEqual(history.call_args.args, (directory, 'delete', b'2\tsecond'))
         self.mock_run.assert_called_once()
+        self.assertEqual(self.mock_run.call_args.args[0], ['wl-copy', '--type', 'text/plain;charset=utf-8'])
+        self.assertEqual(self.mock_run.call_args.kwargs['input'], b'first')
 
-    def test_stale_delete_is_ignored(self):
-        (clipboard.runtime_dir() / 'db').touch()
-        self.mock_run.side_effect = subprocess.CalledProcessError(10, ['fuzzel'], output=b'0')
-        with patch.object(clipboard, 'cliphist', side_effect=[b'1\told', b'1\tnew']) as history:
-            clipboard.pick()
-        self.assertEqual(history.call_count, 2)
-
-    def test_pick_stale_entry_does_not_copy(self):
-        directory = clipboard.runtime_dir()
-        (directory / 'db').write_bytes(b'synthetic database')
-        with patch.object(clipboard, 'cliphist', side_effect=[b'1\told\n', b'1\tnew\n']), patch.object(clipboard, 'choose', return_value=(0, False)):
-            clipboard.pick()
+    def test_empty_and_stale_entries(self):
+        self.assertEqual(clipboard.list_entries(), [])
+        db = clipboard.runtime_dir() / 'db'
+        db.touch()
+        with patch.object(clipboard, 'cliphist', side_effect=[b'1\told', b'1\tnew', b'1\tnew']):
+            token = clipboard.list_entries()[0]['token']
+            for operation in ('copy', 'delete'):
+                with self.assertRaises(RuntimeError):
+                    clipboard.select(operation, token)
         self.mock_run.assert_not_called()
 
-    def test_watch_is_text_only_and_drops_protocol_logging(self):
+    def test_images_require_matching_metadata_before_and_after_delivery(self):
+        image = b'\x89PNG\r\n\x1a\nsynthetic'
+        for data, types in [(image, b'image/jpeg'), (image, b'text/plain'), (b'fake', b'image/png'),
+                            (image + bytes(clipboard.MAX_IMAGE_BYTES), b'image/png')]:
+            self.metadata(types=types)
+            with patch.object(clipboard, 'cliphist') as history:
+                clipboard.store(io.BytesIO(data))
+                history.assert_not_called()
+        with patch.object(clipboard, 'safe_source', side_effect=[{'image/png'}, {'image/jpeg'}]), patch.object(clipboard, 'cliphist') as history:
+            clipboard.store(io.BytesIO(image))
+            history.assert_not_called()
+
+    @unittest.skipUnless(shutil.which('cliphist') and shutil.which('magick'), 'missing image tools')
+    def test_real_synthetic_image_roundtrip(self):
+        directory = clipboard.runtime_dir()
+        def isolated_run(args, **kwargs):
+            if args[0] == 'wl-copy':
+                self.assertEqual(args, ['wl-copy', '--type', 'image/' + fmt])
+                self.assertEqual(kwargs['input'], data)
+                return result(b'')
+            self.assertIn(args[0], ('cliphist', 'magick'))
+            if args[0] == 'cliphist':
+                self.assertEqual(args[args.index('-db-path') + 1], str(directory / 'db'))
+            else:
+                self.assertEqual(kwargs['env'].get('MAGICK_TEMPORARY_PATH'), str(directory))
+            return subprocess_run(args, **kwargs)
+        self.mock_run.side_effect = isolated_run
+        for fmt in ('png', 'jpeg'):
+            data = subprocess_run(['magick', '-size', '8x8', 'xc:blue', fmt + ':-'], capture_output=True, check=True).stdout
+            with patch.object(clipboard, 'safe_source', return_value={'image/' + fmt}):
+                clipboard.store(io.BytesIO(data))
+            row = clipboard.list_entries()[0]
+            self.assertTrue(row['image'])
+            self.assertTrue(clipboard.select('thumbnail', row['token']).startswith('data:image/png;base64,'))
+            clipboard.select('copy', row['token'])
+            self.assertEqual(self.mock_run.call_args.args[0][0], 'wl-copy')
+
+    def test_single_watch_accepts_text_and_images_and_drops_protocol_logging(self):
         with patch.object(clipboard.os, 'execvpe') as execute, patch.dict(os.environ, {'WAYLAND_DEBUG': '1'}):
             clipboard.watch()
-        self.assertEqual(execute.call_args.args[1][:4], ['wl-paste', '--type', 'text', '--watch'])
+        self.assertEqual(execute.call_args.args[1][:2], ['wl-paste', '--watch'])
         self.assertEqual(execute.call_args.args[1][-1], 'store')
         self.assertNotIn('WAYLAND_DEBUG', execute.call_args.args[2])
 

@@ -8,6 +8,7 @@ A clipboard failure exits 1 but preserves the saved image and reports its path.
 import argparse
 from datetime import datetime
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -113,21 +114,164 @@ def save(image, name):
         os.close(directory)
 
 
+def rectangle(points):
+    (x1, y1), (x2, y2) = points[0], points[-1]
+    x, y = math.floor(min(x1, x2)), math.floor(min(y1, y2))
+    return x, y, math.ceil(max(x1, x2)) - x, math.ceil(max(y1, y2)) - y
+
+
+def paint_edit(ctx, tool, points, scale):
+    if tool == 'Annotate':
+        import cairo
+        ctx.set_source_rgb(1, 0.17, 0.22)
+        ctx.set_line_width(3 / scale)
+        ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+        ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+        ctx.move_to(*points[0])
+        for point in points[1:]:
+            ctx.line_to(*point)
+        ctx.stroke()
+    else:
+        ctx.rectangle(*rectangle(points))
+        if tool == 'Crop':
+            ctx.set_source_rgb(0.2, 0.65, 1)
+            ctx.set_line_width(2 / scale)
+            ctx.stroke()
+        else:
+            if tool == 'Highlight':
+                ctx.set_source_rgba(1, 0.86, 0, 0.45)
+            else:
+                ctx.set_source_rgb(0, 0, 0)
+            ctx.fill()
+
+
+class Editor:
+    """Keep one working raster and replay gestures on undo."""
+    def __init__(self, image):
+        self.image = image
+        self.history = []
+        self.reload()
+
+    def reload(self):
+        import cairo
+        self.image.seek(0)
+        self.surface = cairo.ImageSurface.create_from_png(self.image)
+
+    def apply(self, tool, points, scale=1):
+        import cairo
+        if tool != 'Annotate' and (points[0][0] == points[-1][0] or points[0][1] == points[-1][1]):
+            return
+        if tool == 'Crop':
+            x, y, width, height = rectangle(points)
+            cropped = cairo.ImageSurface(cairo.FORMAT_ARGB32, width, height)
+            ctx = cairo.Context(cropped)
+            ctx.set_source_surface(self.surface, -x, -y)
+            ctx.paint()
+            self.surface = cropped
+        else:
+            paint_edit(cairo.Context(self.surface), tool, points, scale)
+        self.history.append((tool, points, scale))
+
+    def undo(self):
+        previous, self.history = self.history[:-1], []
+        self.reload()
+        for edit in previous:
+            self.apply(*edit)
+
+    def save(self, name):
+        if not self.history:
+            return save(self.image, name)
+        # Keep the original intact for undo after a failed save. Only expose
+        # flattened pixels to wl-copy after the exclusive file write succeeds.
+        with os.fdopen(os.memfd_create('edited'), 'w+b', buffering=0) as edited:
+            self.surface.write_to_png(edited)
+            path = save(edited, name)
+            os.dup2(edited.fileno(), self.image.fileno(), inheritable=False)
+            return path
+
+
+def editor_controls(editor, box, Gtk, Gdk, save_button):
+    tools = Gtk.Box(spacing=6)
+    box.add(tools)
+    choices = []
+    for tool in ('Crop', 'Annotate', 'Highlight', 'Redact'):
+        button = Gtk.RadioButton.new_with_label_from_widget(choices[0] if choices else None, tool)
+        button.set_mode(False)
+        tools.add(button)
+        choices.append(button)
+    undo = Gtk.Button(label='Undo', sensitive=False)
+    tools.pack_end(undo, False, False, 0)
+    canvas = Gtk.DrawingArea()
+    canvas.set_size_request(680, 390)
+    box.add(canvas)
+    points = []
+
+    def transform():
+        w, h = editor.surface.get_width(), editor.surface.get_height()
+        width, height = canvas.get_allocated_width(), canvas.get_allocated_height()
+        scale = min(width / w, height / h)
+        return (width - w * scale) / 2, (height - h * scale) / 2, scale
+
+    def tool():
+        return next(button.get_label() for button in choices if button.get_active())
+
+    def draw(widget, ctx):
+        x, y, scale = transform()
+        ctx.translate(x, y)
+        ctx.scale(scale, scale)
+        ctx.set_source_surface(editor.surface)
+        ctx.paint()
+        if points:
+            paint_edit(ctx, tool(), points, scale)
+
+    def pointer(widget, event):
+        x, y, scale = transform()
+        px, py = (event.x - x) / scale, (event.y - y) / scale
+        w, h = editor.surface.get_width(), editor.surface.get_height()
+        if event.type == Gdk.EventType.BUTTON_PRESS:
+            if event.button == 1 and 0 <= px <= w and 0 <= py <= h:
+                save_button.set_sensitive(False)
+                tools.set_sensitive(False)
+                points[:] = [(px, py)]
+        elif points:
+            points.append((max(0, min(w, px)), max(0, min(h, py))))
+            if event.type == Gdk.EventType.BUTTON_RELEASE and event.button == 1:
+                editor.apply(tool(), points.copy(), scale)
+                points.clear()
+                tools.set_sensitive(True)
+                save_button.set_sensitive(True)
+                undo.set_sensitive(bool(editor.history))
+        widget.queue_draw()
+
+    def revert(button):
+        editor.undo()
+        button.set_sensitive(bool(editor.history))
+        canvas.queue_draw()
+
+    undo.connect('clicked', revert)
+    canvas.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK |
+                      Gdk.EventMask.BUTTON1_MOTION_MASK)
+    canvas.connect('draw', draw)
+    for signal in ('button-press-event', 'motion-notify-event', 'button-release-event'):
+        canvas.connect(signal, pointer)
+
+
 def preview(image, name):
-    # Decode a scaled preview from the anonymous file. Save the original bytes.
     try:
+        import cairo
         import gi
         gi.require_version('Gtk', '3.0')
-        from gi.repository import GdkPixbuf, GLib, Gtk
+        gi.require_version('Gdk', '3.0')
+        gi.require_foreign('cairo')
+        from gi.repository import Gdk, GLib, Gtk
     except ImportError as error:
-        raise ValueError('Screenshot preview requires python-gobject and gtk3.') from error
+        raise ValueError('Screenshot preview requires python-gobject, python-cairo and gtk3.') from error
     if not Gtk.init_check()[0]:
         raise ValueError('Cannot open the screenshot preview.')
     GLib.set_prgname('minimal-screenshot')
-    source = f'/proc/self/fd/{image.fileno()}'
     try:
-        pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(source, 680, 390, True)
-    except GLib.Error as error:
+        editor = Editor(image)
+    except cairo.Error as error:
         raise ValueError('Cannot preview the captured image.') from error
 
     dialog = Gtk.Dialog(title='Screenshot', modal=True, resizable=False)
@@ -137,7 +281,7 @@ def preview(image, name):
     box = dialog.get_content_area()
     box.set_border_width(14)
     box.set_spacing(12)
-    box.add(Gtk.Image.new_from_pixbuf(pixbuf))
+    editor_controls(editor, box, Gtk, Gdk, dialog.get_widget_for_response(Gtk.ResponseType.ACCEPT))
     row = Gtk.Box(spacing=8)
     row.add(Gtk.Label(label='~/Pictures/Screenshots/'))
     entry = Gtk.Entry(text=name, activates_default=True, hexpand=True, width_chars=32)
@@ -154,10 +298,10 @@ def preview(image, name):
     try:
         while dialog.run() == Gtk.ResponseType.ACCEPT:
             try:
-                return save(image, entry.get_text())
+                return editor.save(entry.get_text())
             except FileExistsError:
                 warning.set_text('That filename exists. Choose another name.')
-            except ValueError as error:
+            except (ValueError, cairo.Error) as error:
                 warning.set_text(str(error))
             except OSError as error:
                 warning.set_text('Could not save the screenshot. ' + (error.strerror or 'Check folder permissions.'))

@@ -54,6 +54,19 @@ ColumnLayout {
         }
     }
     Reading { label: "Charge"; value: view.battery ? view.services.batteryText.replace("BAT ", "") : "" }
+    Rectangle {
+        Layout.fillWidth: true
+        visible: !!view.battery
+        implicitHeight: 6
+        radius: 3
+        color: Theme.border
+        Rectangle {
+            width: parent.width * Math.max(0, Math.min(1, view.battery?.percentage ?? 0))
+            height: parent.height
+            radius: 3
+            color: Theme.accent
+        }
+    }
     Reading { label: "Status"; value: view.status }
     Reading { label: view.charging ? "Time to full" : "Time left"; value: view.estimate }
     Reading { label: view.charging ? "Charging power" : "Power draw"; value: view.watts }

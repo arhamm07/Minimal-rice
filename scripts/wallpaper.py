@@ -222,7 +222,8 @@ def sync_login(colors, target=None):
 def preview(image, theme):
     image = validate_image(image)
     accent = palette.extract(Path.home(), image) if theme == 'wallpaper' else None
-    return dict(path=str(image), accent=accent or palette.SAGE['accent'],
+    colors = palette.dynamic(accent) if accent else palette.SAGE
+    return dict(path=str(image), accent=colors['accent'], colors=colors,
                 fallback=theme == 'wallpaper' and not accent)
 
 
@@ -252,7 +253,7 @@ def apply(image, mode, theme=None, *, restore_colors=None):
     home = Path.home()
     if restore_colors is None:
         result = preview(image, theme)
-        colors = palette.SAGE if theme == 'sage' or result['fallback'] else palette.dynamic(result['accent'])
+        colors = result['colors']
     else:
         colors = restore_colors
     state = {'path': str(image), 'mode': mode, 'theme': theme}

@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 qs=$(command -v qs)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-cp Bar.qml Theme.qml BatteryView.qml VolumeControls.qml FlatSlider.qml FlatButton.qml "$tmp/"
+cp Bar.qml Theme.qml BatteryView.qml VolumeControls.qml AudioChannel.qml FlatComboBox.qml FlatSlider.qml FlatButton.qml "$tmp/"
 sed -i 's/model: Hyprland.workspaces.values.*/model: Array.from({length: 10}, (_, i) => ({id: i + 1, name: String(i + 1), active: i === 2, urgent: false}))/' "$tmp/Bar.qml"
 cat >"$tmp/shell.qml" <<'QML'
 import QtQuick

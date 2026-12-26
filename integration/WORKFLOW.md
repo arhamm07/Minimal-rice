@@ -7,7 +7,11 @@ Volume and brightness changes show a one-second indicator on the focused screen.
 | Super+Enter / Super+E | Open Foot / Thunar |
 | Super+Q / Super+V / Super+F | Close window / toggle floating / toggle fullscreen |
 | Super+O | Open Kooha with the optional recorder installed |
-| Super+Shift+W | Open the wallpaper picker |
+| Alt+Tab / Alt+Shift+Tab | Cycle windows forward / backward. Release Alt to focus, or press Escape to cancel. |
+| Super+D | Search windows by title, app or workspace. Use arrows and Enter to focus one. |
+| Super+Tab | Switch to the previous workspace |
+| Super+/ | Search shortcuts or choose a category |
+| Super+Shift+W | Preview with Up and Down, then choose Apply. Undo restores the previous wallpaper and colors. |
 | Super+Shift+P | Toggle pseudo-tiling on supported layouts |
 | Super+1–0 / Super+Shift+1–0 | Focus a workspace / move the window there |
 | Super+S / Super+Shift+S | Toggle scratchpad / send window to scratchpad |
@@ -20,17 +24,17 @@ Volume and brightness changes show a one-second indicator on the focused screen.
 | Super+Print | Capture focused display |
 | Super+M | Log out immediately using UWSM. The power menu asks for confirmation. |
 | Super+Space | Open the application launcher |
-| Super+H | Search text clipboard history with Fuzzel |
-| Shift+Delete inside Super+H | Remove only the highlighted entry and close the picker. The current clipboard stays unchanged. |
+| Super+H | Search Quickshell history, including image previews. Enter copies the selection. |
+| Shift+Delete inside Super+H | Remove only the highlighted entry. The current clipboard stays unchanged. |
 | Super+Shift+H | Clear clipboard history after confirmation |
 | Super+N | Toggle notification history (Escape closes) |
 | Super+Shift+N | Toggle Do Not Disturb |
 
-Super+Space, Super+H and Super+Shift+H share one per-display launcher lock. While one of these pickers is open, another shortcut leaves it in place. Press Escape to close it before switching. The lock is released on exit, even if the launched application stays open.
+Click the volume icon to choose an output, change the default microphone gain or mute individual playback streams. An app can have more than one stream. The extra controls load when you open the panel.
 
-Screenshots use grim/slurp on demand, preview the image in GTK before saving PNGs under `~/Pictures/Screenshots` and copying the result with wl-copy. Press Enter to save or Escape to discard. Existing files are never overwritten. A copy failure retains the saved image. Window capture is a rectangular screen capture, not an isolated or occlusion-free window render. No screenshot daemon runs.
+After a capture, choose Crop, Annotate, Highlight or Redact and drag on the preview. Redact covers the area in opaque black. Undo reverses the last edit. Enter saves the final PNG in `~/Pictures/Screenshots` and copies it to the clipboard. Escape discards the capture. Window capture includes anything visible over that window.
 
-The optional clipboard history uses wl-paste/cliphist and one enabled `minimal-clipboard.service`. It records only bounded UTF-8 text: 100 entries, 64 KiB per entry, with a 16 MiB database ceiling. Storage is session-only under `$XDG_RUNTIME_DIR/minimal-clipboard`, directory mode 0700 and database mode 0600. Stopping the service removes its history. Clearing history does not change the current clipboard. The first watch callback is dropped to avoid reading the preexisting clipboard (if no startup callback arrives, the first new copy is skipped instead).
+The optional Quickshell clipboard panel uses the existing `wl-paste` watcher and `cliphist`. It keeps up to 100 items, accepts UTF-8 text up to 64 KiB and PNG or JPEG images up to 2 MiB each, and clears the database if it exceeds 16 MiB. Storage is session-only under `$XDG_RUNTIME_DIR/minimal-clipboard`, directory mode 0700 and database mode 0600. Stopping the service removes its history. Clearing history does not change the current clipboard. The first watch callback is dropped to avoid reading the preexisting clipboard (if no startup callback arrives, the first new copy is skipped instead).
 
 **Password exclusions are best-effort, not a security guarantee.** Sensitive hints, known password-manager focused classes and unavailable metadata are rejected. Hints are optional and focus can race. Browser password fields, extensions and unmarked secrets can still be captured. Runtime memory can be swapped and same-user processes can access it. Disable before handling secrets:
 

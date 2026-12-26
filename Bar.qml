@@ -26,7 +26,7 @@ PanelWindow {
         height: bar.height
         color: Theme.background
         width: Theme.splitBar ? Math.ceil(leftGroup.width) + 12 : bar.width
-        radius: Theme.splitBar ? 5 : 8
+        radius: Theme.splitBar ? 7 : 8
         border.width: Theme.splitBar ? 0 : 1
         border.color: Theme.border
     }
@@ -64,15 +64,15 @@ PanelWindow {
         property color textColor: Theme.text
         property bool selected: false
         property bool separateHighlight: false
-        readonly property color foreground: !selected ? textColor
+        readonly property color foreground: !selected ? (hit.containsMouse ? Theme.accent : textColor)
             : Theme.splitBar && separateHighlight ? "#000000" : Theme.accent
         property int labelColumns: 0
         signal clicked(int button)
         signal scrolled(int direction)
         width: Math.max(Theme.splitBar ? 26 : 28, content.implicitWidth + 14)
         height: 24
-        radius: 4
-        color: selected ? (separateHighlight ? "transparent" : Theme.selected) : hit.containsMouse ? Theme.hover : "transparent"
+        radius: 6
+        color: selected ? (separateHighlight ? "transparent" : Theme.selected) : hit.containsMouse ? Theme.selected : "transparent"
         Row {
             id: content
             anchors.centerIn: parent
@@ -92,7 +92,7 @@ PanelWindow {
                 visible: text !== ""
                 anchors.verticalCenter: parent.verticalCenter
                 color: button.foreground
-                font { family: Theme.font; pixelSize: Theme.fontSize }
+                font { family: Theme.font; pixelSize: Theme.fontSize; weight: button.separateHighlight && button.selected ? Font.Bold : Font.Normal }
                 renderType: Text.NativeRendering
             }
         }
@@ -123,16 +123,17 @@ PanelWindow {
                 visible: !!workspaceStrip.current
                 x: workspaceStrip.current?.x ?? 0
                 width: workspaceStrip.current?.width ?? 0
-                height: parent.height
-                radius: 4
+                height: parent.height - 2
+                anchors.verticalCenter: parent.verticalCenter
+                radius: 6
                 color: Theme.splitBar ? Theme.accent : Theme.selected
                 Behavior on x {
-                    NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: 145; easing.type: Easing.OutCubic }
                 }
             }
             Row {
                 id: workspaceRow
-                spacing: Theme.splitBar ? 1 : 4
+                spacing: Theme.splitBar ? 2 : 4
                 Repeater {
                     model: Hyprland.workspaces.values.filter(w => w.id > 0 && w.monitor === bar.monitor).sort((a,b) => a.id-b.id)
                     delegate: BarButton {
@@ -149,7 +150,7 @@ PanelWindow {
                 }
             }
         }
-        Rectangle { width: 1; height: 12; anchors.verticalCenter: parent.verticalCenter; color: Theme.border }
+        Rectangle { width: 1; height: 15; anchors.verticalCenter: parent.verticalCenter; color: Theme.border }
         BarButton {
             icon: "\uf2db"
             labelColumns: Theme.splitBar ? 4 : 8
@@ -246,7 +247,7 @@ PanelWindow {
             selected: bar.services.popupMode === "battery" && bar.services.popupScreen === bar.screen
             onClicked: bar.services.openPopup("battery", bar.screen)
         }
-        Rectangle { width: 1; height: 12; anchors.verticalCenter: parent.verticalCenter; color: Theme.border }
+        Rectangle { width: 1; height: 15; anchors.verticalCenter: parent.verticalCenter; color: Theme.border }
         BarButton {
             icon: "\uf011"
             selected: bar.services.popupMode === "power" && bar.services.popupScreen === bar.screen

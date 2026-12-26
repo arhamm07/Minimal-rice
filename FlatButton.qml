@@ -10,16 +10,16 @@ Button {
     focusPolicy: Qt.StrongFocus
     hoverEnabled: true
     background: Rectangle {
-        radius: 4
-        color: button.down ? Theme.selected : button.hovered || button.activeFocus ? Theme.hover : "transparent"
-        border.width: button.activeFocus ? 1 : 0
+        radius: 6
+        color: button.down ? Theme.selected : button.hovered || button.visualFocus ? Theme.hover : "transparent"
+        border.width: button.visualFocus ? 1 : 0
         border.color: Theme.accent
     }
     contentItem: Text {
         text: button.text
         textFormat: Text.PlainText
         font: button.font
-        color: button.enabled ? Theme.text : Theme.muted
+        color: !button.enabled ? Theme.muted : button.hovered || button.down || button.visualFocus ? Theme.accent : Theme.text
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight

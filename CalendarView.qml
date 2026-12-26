@@ -7,7 +7,7 @@ ColumnLayout {
     required property var planner
     readonly property date today: planner.now
     property string selectedDay: ""
-    readonly property var results: planner.state?.history[selectedDay] ?? []
+    readonly property var results: selectedDay === Qt.formatDate(today, "yyyy-MM-dd") ? (planner.tasks ?? []) : (planner.state?.history[selectedDay] ?? [])
     onMonthOffsetChanged: selectedDay = ""
     property int monthOffset: 0
     readonly property date month: new Date(today.getFullYear(), today.getMonth() + monthOffset, 1)
@@ -21,7 +21,7 @@ ColumnLayout {
             text: Qt.formatDateTime(calendar.month, "MMMM yyyy")
             horizontalAlignment: Text.AlignHCenter
             color: Theme.text
-            font { family: Theme.font; pixelSize: Theme.labelSize }
+            font { family: Theme.font; pixelSize: Theme.labelSize; weight: Font.DemiBold }
         }
         FlatButton { text: "›"; Accessible.name: "Next month"; onClicked: calendar.monthOffset++ }
     }
@@ -50,15 +50,26 @@ ColumnLayout {
                 readonly property bool inMonth: date.getMonth() === calendar.month.getMonth()
                 readonly property bool isToday: date.toDateString() === calendar.today.toDateString()
                 Layout.fillWidth: true
-                implicitHeight: 30
+                implicitHeight: 34
                 radius: 4
                 readonly property string key: Qt.formatDate(date, "yyyy-MM-dd")
-                readonly property bool recorded: !!calendar.planner.state?.history[key]
-                color: isToday || key === calendar.selectedDay ? Theme.selected : "transparent"
+                readonly property var tasks: isToday ? (calendar.planner.tasks ?? []) : (calendar.planner.state?.history[key] ?? [])
+                readonly property bool recorded: tasks.length > 0
+                readonly property int completed: tasks.filter(t => t.done).length
+                color: isToday ? Theme.accent : key === calendar.selectedDay ? Theme.selected : hover.hovered ? Theme.hover : "transparent"
+                border.color: key === calendar.selectedDay ? Theme.accent : "transparent"
+                HoverHandler { id: hover; enabled: day.recorded; cursorShape: Qt.PointingHandCursor }
                 Rectangle {
                     visible: day.recorded
-                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 2 }
-                    width: 4; height: 4; radius: 2; color: Theme.accent
+                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 4 }
+                    width: 22; height: 3; radius: 1.5
+                    color: day.isToday ? "#40000000" : Theme.border
+                    Rectangle {
+                        width: day.recorded ? parent.width * day.completed / day.tasks.length : 0
+                        height: parent.height
+                        radius: 1.5
+                        color: day.isToday ? "#000000" : Theme.accent
+                    }
                 }
                 TapHandler {
                     enabled: day.recorded
@@ -67,18 +78,22 @@ ColumnLayout {
                 Text {
                     anchors.centerIn: parent
                     text: day.date.getDate()
-                    color: day.inMonth ? Theme.text : Theme.muted
+                    color: day.isToday ? "#000000" : day.inMonth ? Theme.text : Theme.muted
                     font { family: Theme.font; pixelSize: Theme.fontSize }
                 }
             }
         }
     }
-    FlatButton { text: "Today"; Layout.alignment: Qt.AlignHCenter; onClicked: { calendar.monthOffset = 0; calendar.selectedDay = "" } }
+    FlatButton {
+        text: calendar.monthOffset === 0 ? "Today   " + calendar.planner.completed + "/" + calendar.planner.tasks.length + " done" : "Back to today"
+        Layout.alignment: Qt.AlignHCenter
+        onClicked: { calendar.monthOffset = 0; calendar.selectedDay = Qt.formatDate(calendar.today, "yyyy-MM-dd") }
+    }
     Text {
         visible: calendar.results.length > 0
         text: calendar.selectedDay + "   " + calendar.results.filter(t => t.done).length + "/" + calendar.results.length + " done"
         color: Theme.accent
-        font { family: Theme.font; pixelSize: Theme.labelSize }
+        font { family: Theme.font; pixelSize: Theme.labelSize; weight: Font.DemiBold }
     }
     Repeater {
         model: calendar.results

@@ -13,7 +13,7 @@ marker = Path(__file__).with_name('calls')
 if sys.argv[1] == 'list':
     calls = int(marker.read_text()) + 1 if marker.exists() else 1
     marker.write_text(str(calls))
-    print(json.dumps(dict(images=[dict(name='a', path='a', url='')], selected='a',
+    print(json.dumps(dict(images=[dict(name=x, path=x, url='') for x in 'abc'], selected='a',
                           theme='wallpaper', mode='fill', canUndo=calls < 3)))
 else:
     print(json.dumps(dict(accent='abcdef' if marker.read_text() == '1' else 'c5c5c5', fallback=False)))
@@ -33,6 +33,18 @@ ShellRoot {
         onTriggered: {
             if (picker.busy) return
             if (step === 0 && picker.previewAccent === "#abcdef") {
+                picker.moveSelection(1)
+                if (picker.selectedPath !== "b") throw Error("Down must select the next image")
+                picker.moveSelection(-1)
+                picker.moveSelection(-1)
+                if (picker.selectedPath !== "a") throw Error("Up must stop at the beginning")
+                picker.setSearch("c")
+                picker.moveSelection(1)
+                if (picker.selectedPath !== "c") throw Error("Filtered navigation")
+                picker.setSearch("missing")
+                picker.moveSelection(-1)
+                if (picker.selectedPath !== "c" || picker.applySelection()) throw Error("No matching images")
+                picker.setSearch("")
                 step++
                 picker.refresh("")
             } else if (step === 1 && picker.previewAccent === "#c5c5c5") {

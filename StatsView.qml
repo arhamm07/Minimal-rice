@@ -73,7 +73,7 @@ ColumnLayout {
     ListView {
         id: list
         Layout.fillWidth: true
-        implicitHeight: 320
+        implicitHeight: 360
         clip: true
         reuseItems: true
         model: view.sorted.length
@@ -84,9 +84,10 @@ ColumnLayout {
             required property int index
             readonly property var app: view.sorted[index]
             width: list.width
-            height: 32
+            height: 36
             radius: 4
-            color: index % 2 === 0 ? Theme.surface : "transparent"
+            color: pointer.hovered ? Theme.hover : index === 0 ? Theme.selected : index % 2 === 0 ? Theme.surface : "transparent"
+            HoverHandler { id: pointer }
             RowLayout {
                 anchors { fill: parent; leftMargin: 8; rightMargin: 12 }
                 spacing: 8
@@ -97,16 +98,15 @@ ColumnLayout {
                     color: Theme.muted
                     font.pixelSize: Theme.smallSize
                 }
-                Label {
-                    Layout.preferredWidth: 84
-                    horizontalAlignment: Text.AlignRight
-                    color: view.sortKey === "cpu" ? Theme.accent : Theme.text
+                UsageMeter {
+                    fraction: (row.app?.cpu ?? -1) / 100
+                    primary: view.sortKey === "cpu"
                     text: row.app?.cpu >= 0 ? row.app.cpu.toFixed(1) + "%" : "—"
                 }
-                Label {
-                    Layout.preferredWidth: 84
-                    horizontalAlignment: Text.AlignRight
-                    color: view.sortKey === "ram" ? Theme.accent : Theme.text
+                UsageMeter {
+                    fraction: view.services.systemStats.memoryTotalGiB > 0
+                        ? (row.app?.ram ?? 0) / (view.services.systemStats.memoryTotalGiB * 1073741824) : -1
+                    primary: view.sortKey === "ram"
                     text: view.memory(row.app?.ram ?? 0)
                 }
             }

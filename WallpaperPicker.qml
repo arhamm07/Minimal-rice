@@ -11,6 +11,11 @@ ColumnLayout {
     property var images: []
     property string selectedPath: ""
     property string savedPath: ""
+    property string savedMode: "fill"
+    function previousImage(): var {
+        const saved = images.find(image => image.path === savedPath)
+        return saved ? {url: saved.url, mode: savedMode} : null
+    }
     property string message: ""
     readonly property bool busy: scan.running || services.applyingWallpaper
     readonly property var filtered: images.filter(image => image.name.toLowerCase().includes(search.text.toLowerCase()))
@@ -22,6 +27,8 @@ ColumnLayout {
 
     property bool canUndo: false
     property string previewAccent: ""
+    property var swatches: []
+    readonly property bool canApply: !!selectedPath && filtered.some(image => image.path === selectedPath) && !busy
     property bool fallback: false
     property int revision: 0
     property string scanError: ""
@@ -29,9 +36,13 @@ ColumnLayout {
     function queuePreview(): void {
         revision++
         previewAccent = ""
+        swatches = []
         fallback = false
         delay.stop()
-        if (paletteMode.currentText === "Sage") previewAccent = "#add7c7"
+        if (paletteMode.currentText === "Sage") {
+            previewAccent = "#add7c7"
+            swatches = ["#151b21", "#263e3c", previewAccent]
+        }
         else if (selectedPath) delay.restart()
     }
     onSelectedPathChanged: queuePreview()
@@ -56,6 +67,7 @@ ColumnLayout {
                     if (data.error) { picker.message = data.error; return }
                     picker.previewAccent = "#" + data.accent
                     picker.fallback = data.fallback
+                    if (data.colors) picker.swatches = [data.colors.background, data.colors.selected, data.accent].map(c => "#" + c)
                 } catch (_) { picker.message = "Could not preview colors." }
             }
         }
@@ -66,6 +78,14 @@ ColumnLayout {
         list.currentIndex = index;
         return true;
     }
+    function moveSelection(step: int): void {
+        if (busy || !filtered.length) return
+        const current = filtered.findIndex(image => image.path === selectedPath)
+        const next = current < 0 ? (step > 0 ? 0 : filtered.length - 1)
+            : Math.max(0, Math.min(filtered.length - 1, current + step))
+        selectIndex(next)
+        list.positionViewAtIndex(next, ListView.Contain)
+    }
     function refresh(error: string): void {
         scanError = error
         if (scan.running) rescan = true
@@ -73,9 +93,9 @@ ColumnLayout {
     }
     function setSearch(value: string): void { search.text = value; }
     function applySelection(): bool {
-        if (!selectedPath || busy) return false;
+        if (!canApply) return false;
         message = "Applying wallpaper...";
-        services.setWallpaper(selectedPath, fit.currentText.toLowerCase(), paletteMode.currentText.toLowerCase());
+        services.setWallpaper(selectedPath, fit.currentText.toLowerCase(), paletteMode.currentText.toLowerCase(), previousImage());
         return true;
     }
     Process {
@@ -90,11 +110,16 @@ ColumnLayout {
                     picker.images = data.images;
                     picker.canUndo = data.canUndo
                     picker.savedPath = data.selected;
+                    picker.savedMode = data.mode || "fill"
                     picker.selectedPath = data.images.some(image => image.path === data.selected)
                         ? data.selected : (data.images.length ? data.images[0].path : "");
                     paletteMode.currentIndex = data.theme === "sage" ? 1 : 0
                     fit.currentIndex = Math.max(0, ["fill", "fit", "center", "stretch"].indexOf(data.mode));
                     picker.queuePreview()
+                    Qt.callLater(() => {
+                        const index = picker.filtered.findIndex(image => image.path === picker.selectedPath)
+                        if (index >= 0) list.positionViewAtIndex(index, ListView.Contain)
+                    })
                     picker.message = picker.scanError || (data.images.length ? "" : "Add PNG, JPEG, or WebP images to ~/Pictures/Wallpapers.")
                 } catch (error) { picker.message = "Could not read wallpaper folder."; }
             }
@@ -115,6 +140,7 @@ ColumnLayout {
             } else {
                 picker.canUndo = result.canUndo
                 picker.savedPath = result.path
+                picker.savedMode = result.mode || "fill"
                 picker.selectedPath = result.path
                 paletteMode.currentIndex = result.theme === "sage" ? 1 : 0
                 fit.currentIndex = ["fill", "fit", "center", "stretch"].indexOf(result.mode)
@@ -128,6 +154,7 @@ ColumnLayout {
         Layout.fillWidth: true
         TextField {
             id: search
+            focus: true
             Layout.fillWidth: true
             placeholderText: "Search wallpapers"
             color: Theme.text
@@ -135,13 +162,14 @@ ColumnLayout {
             font { family: Theme.font; pixelSize: Theme.fontSize }
             selectByMouse: true
             background: Rectangle { color: Theme.surface; radius: 4; border.color: search.activeFocus ? Theme.accent : Theme.border }
-            Keys.onDownPressed: { list.forceActiveFocus(); if (list.currentIndex < 0) list.currentIndex = 0; }
+            Keys.onDownPressed: picker.moveSelection(1)
+            Keys.onUpPressed: picker.moveSelection(-1)
         }
-        FlatButton { text: "Refresh"; enabled: !picker.busy; onClicked: picker.refresh("") }
+        FlatButton { text: "Refresh"; enabled: !picker.busy; onClicked: { search.forceActiveFocus(); picker.refresh("") } }
     }
     Rectangle {
         Layout.fillWidth: true
-        implicitHeight: 164
+        implicitHeight: 228
         color: Theme.surface
         radius: 4
         clip: true
@@ -151,7 +179,7 @@ ColumnLayout {
             asynchronous: true
             cache: false
             source: picker.selected ? picker.selected.url : ""
-            sourceSize { width: 560; height: 200 }
+            sourceSize { width: 560; height: 260 }
             fillMode: Image.PreserveAspectFit
         }
         Text {
@@ -172,9 +200,12 @@ ColumnLayout {
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: ScrollBar {}
         currentIndex: -1
+        keyNavigationEnabled: false
+        Keys.onDownPressed: picker.moveSelection(1)
+        Keys.onUpPressed: picker.moveSelection(-1)
         Keys.onReturnPressed: picker.selectIndex(currentIndex)
         Keys.onSpacePressed: picker.selectIndex(currentIndex)
-        onCurrentIndexChanged: { if (activeFocus && currentIndex >= 0) picker.selectIndex(currentIndex); }
+
         delegate: Rectangle {
             id: row
             required property var modelData
@@ -195,7 +226,7 @@ ColumnLayout {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: picker.selectIndex(row.index)
+                onClicked: { list.forceActiveFocus(); picker.selectIndex(row.index) }
                 onDoubleClicked: { picker.selectIndex(row.index); picker.applySelection(); }
             }
         }
@@ -204,19 +235,27 @@ ColumnLayout {
         Layout.fillWidth: true
         Text {
             Layout.fillWidth: true
-            text: picker.filtered.length + " images"
+            text: picker.filtered.length + " images   ↑ ↓  Preview"
             color: Theme.muted
             font { family: Theme.font; pixelSize: Theme.smallSize }
         }
-        Rectangle {
-            implicitWidth: 14; implicitHeight: 14; radius: 3
-            color: picker.previewAccent || Theme.border
+        Repeater {
+            model: picker.swatches
+            Rectangle {
+                required property string modelData
+                implicitWidth: 22; implicitHeight: 14; radius: 4
+                color: modelData
+                border.color: Theme.border
+            }
         }
         Text {
             text: picker.fallback ? "Sage" : picker.previewAccent || "…"
             color: Theme.muted
             font { family: Theme.font; pixelSize: Theme.fontSize }
         }
+    }
+    RowLayout {
+        Layout.fillWidth: true
         FlatComboBox {
             id: paletteMode
             onCurrentTextChanged: picker.queuePreview()
@@ -226,13 +265,14 @@ ColumnLayout {
             enabled: !picker.busy
         }
         FlatComboBox { id: fit; enabled: !picker.busy; model: ["Fill", "Fit", "Center", "Stretch"]; implicitWidth: 90 }
+        Item { Layout.fillWidth: true }
         FlatButton {
             text: "Undo"
             visible: picker.canUndo
             enabled: !picker.busy
-            onClicked: picker.services.undoWallpaper()
+            onClicked: picker.services.undoWallpaper(picker.previousImage())
         }
-        FlatButton { text: picker.services.applyingWallpaper ? "Applying…" : "Apply"; enabled: !!picker.selectedPath && !picker.busy; onClicked: picker.applySelection() }
+        FlatButton { text: picker.services.applyingWallpaper ? "Applying…" : "Apply"; enabled: picker.canApply; onClicked: picker.applySelection() }
     }
     Text {
         Layout.fillWidth: true

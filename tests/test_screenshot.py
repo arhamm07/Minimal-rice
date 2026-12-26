@@ -100,6 +100,50 @@ class ScreenshotTests(unittest.TestCase):
         self.assertEqual(Path(result['path']), self.root/"Project's UI.png")
         self.assertEqual(self.copied, PNG)
 
+    def test_edits_are_flattened_before_save_and_copy(self):
+        import cairo
+        original = cairo.ImageSurface(cairo.FORMAT_ARGB32, 40, 30)
+        ctx = cairo.Context(original)
+        ctx.set_source_rgb(1, 1, 1)
+        ctx.paint()
+        buffer = io.BytesIO()
+        original.write_to_png(buffer)
+        self.capture_bytes = buffer.getvalue() + b'private metadata'
+
+        def edit(image, name):
+            editor = screenshot.Editor(image)
+            editor.apply('Crop', [(35, 25), (5, 5)])
+            editor.apply('Highlight', [(0, 0), (20, 10)])
+            editor.apply('Redact', [(10.2, 2.3), (19.1, 8.1)])
+            editor.apply('Annotate', [(1, 15), (10, 15), (20, 15)])
+            editor.apply('Crop', [(0, 0), (1, 1)])
+            self.root.mkdir(parents=True)
+            (self.root / 'taken.png').write_bytes(b'unchanged')
+            with self.assertRaises(FileExistsError):
+                editor.save('taken.png')
+            self.assertEqual((self.root / 'taken.png').read_bytes(), b'unchanged')
+            editor.undo()
+            return editor.save(name)
+
+        self.preview.side_effect = edit
+        code, result = self.cli('display')
+        self.assertEqual(code, 0)
+        self.assertEqual(self.copied, Path(result['path']).read_bytes())
+        self.assertNotIn(b'private metadata', self.copied)
+        output = cairo.ImageSurface.create_from_png(io.BytesIO(self.copied))
+        self.assertEqual((output.get_width(), output.get_height()), (30, 20))
+
+        def pixel(x, y):
+            offset = y * output.get_stride() + 4 * x
+            return int.from_bytes(output.get_data()[offset:offset+4], 'little')
+
+        for y in range(2, 9):
+            for x in range(10, 20):
+                self.assertEqual(pixel(x, y), 0xff000000)
+        self.assertEqual(pixel(29, 19), 0xffffffff)
+        self.assertTrue(0 < pixel(4, 4) & 255 < 255)
+        self.assertNotEqual(pixel(9, 15), 0xffffffff)
+
     def test_unsafe_names(self):
         for name in ('  ', '.png', '..', '../outside', '/absolute.png', 'x\ny', 'a'*256):
             with self.subTest(name=name), self.assertRaises(ValueError):

@@ -14,18 +14,44 @@ ShellRoot {
     readonly property string wallpaperHelper: Quickshell.env("HOME") + "/.config/quickshell/minimal/scripts/wallpaper.py"
     readonly property bool applyingWallpaper: wallpaperProcess.running
     signal wallpaperResult(var result)
-    function undoWallpaper(): void {
+    property var wallpaperCover: null
+    property real coverStrength: 1
+    Variants {
+        model: root.wallpaperCover ? Quickshell.screens : []
+        WallpaperCover {
+            required property var modelData
+            screen: modelData
+            previous: root.wallpaperCover
+            strength: root.coverStrength
+        }
+    }
+    NumberAnimation {
+        id: reveal
+        target: root
+        property: "coverStrength"
+        from: 1
+        to: 0
+        duration: 240
+        easing.type: Easing.InOutQuad
+        onFinished: root.wallpaperCover = null
+    }
+    function changeWallpaper(args: var, previous: var): void {
         if (applyingWallpaper) return
-        wallpaperProcess.command = ["python3", wallpaperHelper, "undo"]
+        reveal.stop()
+        coverStrength = 1
+        wallpaperCover = previous
+        wallpaperProcess.command = ["python3", wallpaperHelper, ...args]
         wallpaperProcess.running = true
     }
-    function setWallpaper(path: string, fit: string, theme: string): void {
-        if (applyingWallpaper) return
-        wallpaperProcess.command = ["python3", wallpaperHelper, "apply", path, "--mode", fit, "--theme", theme]
-        wallpaperProcess.running = true
+    function undoWallpaper(previous: var): void {
+        changeWallpaper(["undo"], previous)
+    }
+    function setWallpaper(path: string, fit: string, theme: string, previous: var): void {
+        changeWallpaper(["apply", path, "--mode", fit, "--theme", theme], previous)
     }
     Process {
         id: wallpaperProcess
+        onExited: if (root.wallpaperCover) reveal.restart()
         stdout: StdioCollector {
             onStreamFinished: {
                 let result
@@ -58,11 +84,42 @@ ShellRoot {
         usageSort = key;
         if (!switchColumn) openPopup("stats", targetScreen);
     }
+    // Keep only compositor addresses. Titles and icons are resolved while the panel is open.
+    property var recentWindows: []
+    property int switchDirection: 1
+    function rememberActive(): void {
+        const address = Hyprland.activeToplevel?.address
+        if (address) recentWindows = [address, ...recentWindows.filter(a => a !== address)].slice(0, 128)
+    }
+    Connections {
+        target: Hyprland
+        function onActiveToplevelChanged(): void { root.rememberActive() }
+    }
+    Component.onCompleted: rememberActive()
+    function cycleWindows(delta: int): void {
+        if (popupMode === "switcher") {
+            if (popup.item) popup.item.stepWindow(delta)
+            return
+        }
+        switchDirection = delta
+        const screen = Quickshell.screens.find(s => Hyprland.monitorFor(s)?.focused)
+        openPopup("switcher", screen || Quickshell.screens[0])
+    }
+    function finishSwitch(): void {
+        if (popupMode === "switcher" && popup.item) popup.item.acceptWindow()
+    }
+    GlobalShortcut { appid: "minimal"; name: "next"; onPressed: root.cycleWindows(1) }
+    GlobalShortcut { appid: "minimal"; name: "previous"; onPressed: root.cycleWindows(-1) }
+    GlobalShortcut {
+        appid: "minimal"; name: "choose"
+        onPressed: root.finishSwitch()
+        onReleased: root.finishSwitch()
+    }
     property string popupMode: ""
     property var popupScreen: null
     readonly property bool popupLoaded: popup.active
     function openPopup(mode: string, targetScreen: var): bool {
-        if (!["controls", "volume", "battery", "calendar", "power", "wallpaper", "bluetooth", "wifi", "stats", "planner", "shortcuts"].includes(mode)) return false;
+        if (!["controls", "volume", "battery", "calendar", "power", "wallpaper", "bluetooth", "wifi", "stats", "planner", "shortcuts", "overview", "switcher", "clipboard", "clearClipboard"].includes(mode)) return false;
         if (popupMode === mode && popupScreen === targetScreen) { closePopup(); return true; }
         const destination = targetScreen || Quickshell.screens[0];
         popupMode = "";
@@ -75,7 +132,7 @@ ShellRoot {
         if (!panel) return false;
         if (popupMode === "controls" && (mode === "wifi" || mode === "bluetooth"))
             panel.controlsHeight = panel.height;
-        else if (!(panel.devicePage && panel.centered && mode === "controls"))
+        else if (!(panel.nestedDevice && mode === "controls"))
             return false;
         // Preserve the layer and its geometry for in-place navigation.
         popupMode = mode;

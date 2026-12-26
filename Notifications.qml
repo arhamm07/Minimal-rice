@@ -174,7 +174,7 @@ Scope {
                             width: cards.width
                             height: content.implicitHeight + 24
                             color: Theme.background
-                            radius: 7
+                            radius: 9
                             border.width: 1
                             border.color: modelData.urgency === NotificationUrgency.Critical ? Theme.warning : Theme.border
                             Column {
@@ -184,14 +184,14 @@ Scope {
                                 Row {
                                     width: parent.width
                                     Text {
-                                        width: parent.width - close.width - 8
+                                        width: parent.width - close.width
                                         text: card.modelData.appName || "Notification"
                                         textFormat: Text.PlainText
                                         elide: Text.ElideRight
                                         color: Theme.accent
-                                        font { family: Theme.font; pixelSize: Theme.smallSize }
+                                        font { family: Theme.font; pixelSize: Theme.fontSize; weight: Font.DemiBold }
                                     }
-                                    FlatButton { id: close; text: "×"; padding: 2; onClicked: card.modelData.dismiss() }
+                                    FlatButton { id: close; text: "×"; Accessible.name: "Dismiss"; implicitWidth: 24; padding: 2; onClicked: card.modelData.dismiss() }
                                 }
                                 Text {
                                     width: parent.width

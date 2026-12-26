@@ -9,6 +9,7 @@ ColumnLayout {
     required property var services
     property string pendingAction: ""
     property string message: ""
+    readonly property var pending: actions.find(a => a.name === pendingAction)
     readonly property var actions: [
         { name: "Lock", label: "Lock", icon: "\uf023", shortcut: "Super L" },
         { name: "Logout", label: "Log out", icon: "\uf08b", shortcut: "Super M" },
@@ -51,7 +52,7 @@ ColumnLayout {
             required property var modelData
             Layout.fillWidth: true
             Layout.topMargin: index === 2 ? 9 : 0
-            implicitHeight: 34
+            implicitHeight: 38
             radius: 4
             visible: menu.pendingAction === ""
             activeFocusOnTab: true
@@ -79,7 +80,7 @@ ColumnLayout {
                     Layout.preferredWidth: 16
                     horizontalAlignment: Text.AlignHCenter
                     text: row.modelData.icon
-                    color: row.activeFocus ? Theme.accent : Theme.muted
+                    color: row.activeFocus || hit.containsMouse ? Theme.accent : Theme.muted
                     font { family: Theme.iconFont; pixelSize: Theme.iconSize }
                 }
                 Text {
@@ -96,12 +97,23 @@ ColumnLayout {
     ColumnLayout {
         visible: menu.pendingAction !== ""
         Layout.fillWidth: true
+        Layout.leftMargin: 6
+        Layout.rightMargin: 6
+        Layout.bottomMargin: 6
         spacing: 12
-        Text {
-            Layout.topMargin: 6
-            text: menu.pendingAction === "Logout" ? "Log out?" : menu.pendingAction === "Reboot" ? "Restart?" : "Shut down?"
-            font { family: Theme.font; pixelSize: Theme.headingSize }
-            color: Theme.text
+        RowLayout {
+            Layout.topMargin: 8
+            spacing: 10
+            Text {
+                text: menu.pending?.icon ?? ""
+                color: Theme.accent
+                font { family: Theme.iconFont; pixelSize: 18 }
+            }
+            Text {
+                text: (menu.pending?.label ?? "") + "?"
+                font { family: Theme.font; pixelSize: Theme.headingSize; weight: Font.DemiBold }
+                color: Theme.text
+            }
         }
         Text { text: "Unsaved work may be lost."; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.fontSize } }
         RowLayout {
@@ -110,7 +122,12 @@ ColumnLayout {
             FlatButton { id: cancelButton; text: "Cancel"; onClicked: menu.cancel() }
             Item { Layout.fillWidth: true }
             FlatButton {
-                text: menu.actions.find(a => a.name === menu.pendingAction)?.label || ""
+                text: menu.pending?.label ?? ""
+                background: Rectangle {
+                    radius: 6
+                    color: parent.hovered || parent.down ? Theme.hover : Theme.selected
+                    border.color: parent.visualFocus ? Theme.accent : "transparent"
+                }
                 onClicked: menu.confirm()
             }
         }

@@ -55,14 +55,14 @@ def layers():
 def popups():
     return [l for l in layers() if l['namespace'] == 'minimal-popup']
 
-def check_position(centered):
+def check_position(left):
     wait(lambda: len(popups()) == 1)
     monitor = next(m for m in json.loads(run('hyprctl', '-j', 'monitors')) if m['focused'])
     w, h = (round(monitor[k] / monitor['scale']) for k in ('width', 'height'))
     layer, = popups()
     x, y = layer['x'] - monitor['x'], layer['y'] - monitor['y']
-    if centered:
-        assert abs(2*x + layer['w'] - w) <= 2 and abs(2*y + layer['h'] - h) <= 2, layer
+    if left:
+        assert (x, y) in ((6, 42), (8, 46)), layer
     else:
         assert 0 <= w - x - layer['w'] <= 20 and 0 < y < 80, layer
 
@@ -72,8 +72,8 @@ assert not state()['loaded']
 for mode in ['controls', 'wifi', 'bluetooth', 'volume', 'battery', 'calendar', 'power', 'wallpaper', 'stats']:
     open_popup(mode)
     wait(lambda: len(popups()) == 1)
-    if mode in ('controls', 'wifi', 'bluetooth', 'volume', 'battery'):
-        check_position(mode == 'controls')
+    if mode in ('controls', 'stats', 'wifi', 'bluetooth', 'volume', 'battery'):
+        check_position(mode in ('controls', 'stats'))
     details = state()['details']
     if mode == 'controls':
         wait(lambda: not state()['details'].get('pendingBrightness', True))

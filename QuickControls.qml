@@ -18,7 +18,7 @@ ColumnLayout {
     readonly property var diagnostics: ({brightness: brightness, outputs: outputs.count,
         bluetoothAvailable: !!adapter, profile: PowerProfiles.profile,
         pendingBrightness: readBrightness.running || setBrightness.running})
-    spacing: 10
+    spacing: 9
 
     component Divider: Rectangle {
         Layout.fillWidth: true
@@ -29,6 +29,7 @@ ColumnLayout {
         required property string glyph
         required property string title
         property string detail: ""
+        property bool reading: false
         id: heading
         Layout.fillWidth: true
         spacing: 8
@@ -39,19 +40,32 @@ ColumnLayout {
             color: Theme.accent
             font { family: Theme.iconFont; pixelSize: Theme.iconSize }
         }
-        Text {
-            text: heading.title
-            color: Theme.text
-            font { family: Theme.font; pixelSize: Theme.labelSize }
-        }
-        Text {
+        ColumnLayout {
             Layout.fillWidth: true
             Layout.preferredWidth: 0
-            text: heading.detail
-            textFormat: Text.PlainText
-            elide: Text.ElideRight
-            color: Theme.muted
-            font { family: Theme.font; pixelSize: Theme.smallSize }
+            spacing: 2
+            Text {
+                Layout.fillWidth: true
+                text: heading.title
+                elide: Text.ElideRight
+                color: Theme.text
+                font { family: Theme.font; pixelSize: Theme.labelSize; weight: Font.DemiBold }
+            }
+            Text {
+                Layout.fillWidth: true
+                visible: !heading.reading && text !== ""
+                text: heading.detail
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                color: Theme.muted
+                font { family: Theme.font; pixelSize: Theme.smallSize }
+            }
+        }
+        Text {
+            visible: heading.reading
+            text: heading.reading ? heading.detail : ""
+            color: Theme.accent
+            font { family: Theme.font; pixelSize: Theme.fontSize }
         }
     }
     component Toggle: Switch {
@@ -63,14 +77,18 @@ ColumnLayout {
         hoverEnabled: true
         indicator: Rectangle {
             anchors.centerIn: parent
-            width: 36; height: 18; radius: 9
+            width: 38; height: 20; radius: 10
             color: toggle.checked ? Theme.accent : Theme.border
             opacity: toggle.enabled ? 1 : 0.45
             border.color: toggle.activeFocus || toggle.hovered ? Theme.text : "transparent"
             Rectangle {
                 x: toggle.checked ? 21 : 3
+                Behavior on x {
+                    enabled: toggle.down || toggle.hovered || toggle.visualFocus
+                    NumberAnimation { duration: 115; easing.type: Easing.OutCubic }
+                }
                 y: 3
-                width: 12; height: 12; radius: 6
+                width: 14; height: 14; radius: 7
                 color: toggle.checked ? Theme.background : Theme.text
             }
         }
@@ -136,6 +154,7 @@ ColumnLayout {
         Heading {
             glyph: "\uf185"
             title: externalScreens.count ? "Laptop brightness" : "Brightness"
+            reading: true
             detail: controls.brightness < 0 ? "Unavailable" : Math.round(light.value) + "%"
         }
         FlatSlider {
@@ -215,6 +234,7 @@ ColumnLayout {
                 Heading {
                     glyph: "\uf108"
                     title: "Monitor · " + monitor.modelData
+                    reading: true
                     detail: monitor.error ? "" : monitor.percent < 0 ? "Reading…" : Math.round(externalLight.value) + "%"
                 }
                 FlatButton {
@@ -252,7 +272,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Heading { glyph: "\uf1eb"; title: "Wi-Fi" }
-        FlatButton { text: "Networks"; onClicked: controls.services.openDevicePage("wifi") }
+        FlatButton { text: "Networks  ›"; onClicked: controls.services.openDevicePage("wifi") }
         Toggle {
             Accessible.name: "Wi-Fi"
             enabled: Networking.wifiHardwareEnabled
@@ -267,9 +287,10 @@ ColumnLayout {
         Heading {
             glyph: "\uf293"
             title: "Bluetooth"
-            detail: controls.adapter ? controls.adapter.devices.values.filter(d => d.connected).map(d => d.name).join(", ") : "Unavailable"
+            detail: !controls.adapter ? "Unavailable" : !controls.adapter.enabled ? "Off"
+                : controls.adapter.devices.values.filter(d => d.connected).map(d => d.name).join(", ") || "No connected devices"
         }
-        FlatButton { text: "Devices"; onClicked: controls.services.openDevicePage("bluetooth") }
+        FlatButton { text: "Devices  ›"; onClicked: controls.services.openDevicePage("bluetooth") }
         Toggle {
             Accessible.name: "Bluetooth"
             enabled: !!controls.adapter
@@ -284,7 +305,7 @@ ColumnLayout {
         Heading {
             glyph: "\uf0f4"
             title: "Caffeine"
-            detail: controls.services.caffeineEnabled ? "Screen awake · Auto-lock paused" : "Keep screen awake"
+            detail: controls.services.caffeineEnabled ? "Auto-lock paused" : "Keep screen awake"
         }
         Toggle {
             Accessible.name: "Caffeine"

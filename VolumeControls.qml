@@ -1,46 +1,70 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Services.Pipewire
 
 ColumnLayout {
     id: volume
     required property var services
+    property bool expanded: false
     readonly property bool available: !!services.audio
     spacing: 4
 
-    RowLayout {
-        Layout.fillWidth: true
-        spacing: 8
-        Text {
-            Layout.preferredWidth: 18
-            horizontalAlignment: Text.AlignHCenter
-            text: volume.services.audio?.muted ? "\uf026" : "\uf028"
-            color: Theme.accent
-            font { family: Theme.iconFont; pixelSize: Theme.iconSize }
-        }
-        Text {
-            text: "Volume"
-            color: Theme.text
-            font { family: Theme.font; pixelSize: Theme.labelSize }
-        }
-        Text {
-            Layout.fillWidth: true
-            text: volume.available ? volume.services.volumeText.replace("VOL ", "").replace("MUTE", "Muted") : "Unavailable"
-            color: Theme.muted
-            font { family: Theme.font; pixelSize: Theme.smallSize }
-        }
-        FlatButton {
-            text: volume.services.audio?.muted ? "Unmute" : "Mute"
-            enabled: volume.available
-            onClicked: volume.services.toggleMute()
-        }
+    AudioChannel {
+        label: "Volume"
+        audio: volume.services.audio
+        glyph: audio?.muted ? "\uf026" : "\uf028"
     }
-    FlatSlider {
+    Loader {
+        active: volume.expanded
+        visible: active
         Layout.fillWidth: true
-        Accessible.name: "Volume"
-        enabled: volume.available
-        from: 0; to: 1; stepSize: 0.01
-        value: volume.services.audio?.volume ?? 0
-        onMoved: if (volume.available) volume.services.audio.volume = value
+        sourceComponent: ColumnLayout {
+            id: mixer
+            spacing: 10
+            readonly property var source: Pipewire.defaultAudioSource
+            readonly property var streams: Pipewire.nodes.values.filter(n => n.isStream && !n.isSink && n.audio)
+            PwObjectTracker {
+                objects: mixer.source ? [mixer.source, ...mixer.streams] : mixer.streams
+            }
+            FlatComboBox {
+                Layout.fillWidth: true
+                Layout.preferredWidth: 0
+                Accessible.name: "Audio output"
+                model: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
+                textRole: "description"
+                displayText: volume.services.sink?.description || (count ? "Select output" : "No audio output")
+                enabled: count > 0
+                currentIndex: model.findIndex(n => n === volume.services.sink)
+                onActivated: index => { if (model[index]) Pipewire.preferredDefaultAudioSink = model[index]; }
+            }
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.border }
+            AudioChannel {
+                label: "Microphone"
+                audio: mixer.source?.ready ? mixer.source.audio : null
+                glyph: audio?.muted ? "\uf131" : "\uf130"
+            }
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.border }
+            Text {
+                text: "Applications"
+                color: Theme.text
+                font { family: Theme.font; pixelSize: Theme.labelSize; weight: Font.DemiBold }
+            }
+            Text {
+                visible: !mixer.streams.length
+                text: "No applications playing audio"
+                color: Theme.muted
+                font { family: Theme.font; pixelSize: Theme.fontSize }
+            }
+            Repeater {
+                model: mixer.streams
+                delegate: AudioChannel {
+                    required property var modelData
+                    audio: modelData?.ready ? modelData.audio : null
+                    label: (audio && modelData.properties["application.name"]) || modelData?.description || modelData?.name || "Application"
+                    glyph: "\uf001"
+                }
+            }
+        }
     }
 }

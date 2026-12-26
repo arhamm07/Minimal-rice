@@ -32,7 +32,7 @@ hl.animation({ leaf = "layersIn", enabled = true, speed = 1.7, bezier = "panelEa
 hl.layer_rule({
     name = "minimal-widget-motion",
     match = { namespace = "^minimal-(popup|notification-history|notifications|level)$" },
-    animation = "popin 91%",
+    animation = "popin 96%",
 })
 for _, leaf in ipairs({ "workspaces", "workspacesIn", "workspacesOut" }) do
     hl.animation({ leaf = leaf, enabled = true, speed = 1.8, bezier = "panelEase", style = "slidefade 14%" })
