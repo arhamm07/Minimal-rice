@@ -1,3 +1,4 @@
+import colorsys
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -104,3 +105,31 @@ class PaletteTests(unittest.TestCase):
         palette.write(path, json.dumps(dict(palette.SAGE, background="ffffff")).encode())
         palette.install(self.home, palette.SAGE)
         self.assertEqual(json.loads(path.read_bytes()), palette.SAGE)
+
+    def test_nearby_hues_keep_their_tint_including_wraparound(self):
+        for hue in (7, 8, 23, 207, 359):
+            pixel = tuple(round(v * 255) for v in colorsys.hls_to_rgb(hue / 360, .5, 1))
+            rgb = bytes.fromhex(palette.choose([pixel] * 20))
+            actual = colorsys.rgb_to_hls(*(v / 255 for v in rgb))[0] * 360
+            self.assertLess(abs((actual - hue + 180) % 360 - 180), 1)
+        rgb = bytes.fromhex(palette.choose([(255, 0, 25), (255, 25, 0)]))
+        self.assertEqual(rgb[1], rgb[2])
+
+    def test_low_contrast_cache_is_resampled(self):
+        with patch.object(palette, "sample", return_value=[(255, 70, 10)]) as sample:
+            expected = palette.extract(self.home, self.image)
+            cache, = (self.home/'.cache/minimal-shell/palettes').iterdir()
+            cache.write_text("919191")
+            self.assertEqual(palette.extract(self.home, self.image), expected)
+            self.assertEqual(sample.call_count, 2)
+
+    def test_prompt_matches_muted_color_and_migrates_generated_files(self):
+        for colors, old in [(palette.SAGE, '596b78'), (palette.dynamic('9cb8d3'), '747474')]:
+            path = self.home/'.config/foot/minimal-slate.ini'
+            self.install()
+            generated = palette.render('foot/minimal-slate.ini', colors)
+            path.write_bytes(generated.replace(('bright0=' + colors['muted']).encode(), ('bright0=' + old).encode()))
+            palette.write(self.home/palette.STATE, json.dumps(colors).encode())
+            palette.install(self.home, colors)
+            self.assertIn('bright0=' + colors['muted'], path.read_text())
+            self.assertGreaterEqual(palette.contrast(colors['muted'], colors['background']), 4.5)

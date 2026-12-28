@@ -34,22 +34,40 @@ def sample(image):
     return list(zip(*[iter(pixels)] * 3))
 
 
+def readable(accent):
+    return (contrast(accent, '000000') >= 7
+            and contrast(accent, '262626') >= 4.5
+            and contrast(accent, dynamic(accent)['selected']) >= 4.5)
+
+
 def choose(pixels):
     # Pool neighboring hues, discounting shadows, highlights and low chroma.
     buckets = [0.] * 24
+    offsets = [0.] * 24
     for rgb in pixels:
         chroma = (max(rgb) - min(rgb)) / 255
         if chroma < .055:
             continue
         h, light, _ = colorsys.rgb_to_hls(*(v / 255 for v in rgb))
-        buckets[round(h * 24) % 24] += chroma * (1 - abs(2 * light - 1))
-    if sum(buckets) < len(pixels) * .004:
+        weight = chroma * (1 - abs(2 * light - 1))
+        position = h * 24
+        bucket = round(position) % 24
+        buckets[bucket] += weight
+        offsets[bucket] += (position - round(position)) * weight
+    if not pixels or sum(buckets) < len(pixels) * .004:
         return 'c5c5c5'
     winner = max(range(24), key=lambda i: 2 * buckets[i] + buckets[i-1] + buckets[(i+1) % 24])
+    # Average the winning neighborhood relative to its center so red wraps at 360°.
+    total = shift = 0.
+    for distance, multiplier in ((-1, 1), (0, 2), (1, 1)):
+        index = (winner + distance) % 24
+        total += multiplier * buckets[index]
+        shift += multiplier * (offsets[index] + distance * buckets[index])
+    hue = ((winner + shift / total) / 24) % 1
     saturation = min(.60, .35 + sum(buckets) / len(pixels))
     for light in range(72, 96, 2):
-        accent = bytes(round(x * 255) for x in colorsys.hls_to_rgb(winner / 24, light / 100, saturation)).hex()
-        if contrast(accent, '262626') >= 4.5 and contrast(accent, '000000') >= 7:
+        accent = bytes(round(x * 255) for x in colorsys.hls_to_rgb(hue, light / 100, saturation)).hex()
+        if readable(accent):
             return accent
     return 'c5c5c5'
 
@@ -69,11 +87,11 @@ def write(path, data):
 
 def extract(home, image):
     stat = image.stat()
-    key = f'v1:{image}:{stat.st_size}:{stat.st_mtime_ns}'
+    key = f'v2:{image}:{stat.st_size}:{stat.st_mtime_ns}'
     cache = home / '.cache/minimal-shell/palettes' / hashlib.sha256(os.fsencode(key)).hexdigest()
     try:
         accent = cache.read_text()
-        if re.fullmatch('[a-f0-9]{6}', accent) and contrast(accent, '262626') >= 4.5:
+        if re.fullmatch('[a-f0-9]{6}', accent) and readable(accent):
             return accent
     except (OSError, UnicodeError):
         pass
@@ -216,7 +234,15 @@ RECEIPT = '.local/state/minimal-slate/installation.json'
 
 def install(home, colors, *, folders_only=False):
     record = home / RECEIPT
-    owned = json.loads(record.read_text())['files'] if record.exists() else None
+    owned = None
+    if record.exists():
+        try:
+            owned = json.loads(record.read_text())['files']
+            if not isinstance(owned, dict):
+                raise ValueError('Missing file map')
+        except (KeyError, TypeError, ValueError) as error:
+            # Wallpaper apply handles RuntimeError by restoring the previous selection.
+            raise RuntimeError(f'Invalid installation record: {record}') from error
     previous = current(home)
     changes = {}
     if not folders_only:
@@ -235,6 +261,12 @@ def install(home, colors, *, folders_only=False):
             if before == after:
                 continue
             accepted = [old[name], sage[name]]
+            if name == '.config/foot/minimal-slate.ini':
+                # Upgrade only the previous generated prompt color, preserving custom files.
+                for data, scheme in ((old[name], previous), (sage[name], SAGE)):
+                    former = '596b78' if scheme == SAGE else '747474'
+                    accepted.append(data.replace(b'bright0=' + scheme['muted'].encode(),
+                                                 b'bright0=' + former.encode()))
             if name == '.config/zsh/minimal-prompt.zsh':
                 # Before indexed terminal colors, the file ended after the truecolor assignment.
                 accepted += [data.split(b'  if [[ $TERM == foot')[0] + b'fi\n'

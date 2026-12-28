@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Read-only checks. Does not lock, power off displays or suspend."""
-import importlib.util
 import json
 from pathlib import Path
 import subprocess
@@ -49,20 +48,19 @@ assert json.loads(run('hyprctl', '-j', 'getoption', 'scrolling:column_width'))['
 assert not json.loads(run('hyprctl', '-j', 'getoption', 'scrolling:wrap_focus'))['bool']
 assert json.loads(run('hyprctl', '-j', 'getoption', 'scrolling:fullscreen_on_one_column'))['bool']
 bindings = json.loads(run('hyprctl', '-j', 'binds'))
-for key in ['left', 'right', 'f', 'l', 'space', 'return', 'p', 'w', 'q']:
+for key in ['left', 'right', 'f', 'l', 'space', 'return', 'd', 'slash', 't', 'q']:
     assert len([b for b in bindings if b['modmask'] == 64 and b['key'].lower() == key]) == 1, key
 for key in ['left', 'right']:
     assert len([b for b in bindings if b['modmask'] == 72 and b['key'].lower() == key]) == 1
 for key in ['w', 'p']:
     assert len([b for b in bindings if b['modmask'] == 65 and b['key'].lower() == key]) == 1
 run('foot', '--check-config', '--config', str(HOME/'.config/foot/foot.ini'))
-spec = importlib.util.spec_from_file_location('desktop_installer', ROOT/'integration/apply-desktop.py')
-installer = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(installer)
-if (HOME/'.zshrc').is_file():
-    assert (HOME/'.config/zsh/minimal-prompt.zsh').read_bytes() == theme.render('zsh/minimal-prompt.zsh', colors)
-    assert (HOME/'.zshrc').read_bytes().splitlines().count(installer.PROMPT_INCLUDE.encode()) == 1
-    run('zsh', '-n', str(HOME/'.zshrc'))
+for modifiers in (8, 9):
+    assert sum(b['modmask'] == modifiers and b['key'].lower() == 'tab' for b in bindings) == 1
+prompt = HOME/'.config/zsh/minimal-prompt.zsh'
+if prompt.is_file():
+    assert prompt.read_bytes() == theme.render('zsh/minimal-prompt.zsh', colors)
+    run('zsh', '-n', str(prompt))
 for module in (ROOT/'config/hypr').glob('*.lua'):
     if module.name in ('monitors.lua', 'settings.lua', 'keybinds.lua'):
         assert (HOME/'.config/hypr'/module.name).is_file()
@@ -73,8 +71,9 @@ result = {'passed': ['installed source equality', 'one active enabled Hypridle',
     '600/900-second listeners parsed', 'lock-before-sleep mode', 'DPMS dispatcher construction only',
     'error-free compositor config', 'native scrolling, half-width columns, single-column fill and no wrapping',
     'unique scrolling/lock/monitor bindings', 'real Foot theme config parser',
-    'active Hyprland config matches version-controlled installed snapshot'],
+    'Hyprland loader and active theme match their templates, local modules present'],
     'limitations': ['No real lock/unlock, suspend/resume or DPMS-off executed',
         'No new CPU/RAM overhead benchmark claimed']}
-(ROOT/'measurements/desktop.json').write_text(json.dumps(result, indent=2)+'\n')
+if '--save' in sys.argv:
+    (ROOT/'measurements/desktop.json').write_text(json.dumps(result, indent=2)+'\n')
 print(json.dumps(result, indent=2))

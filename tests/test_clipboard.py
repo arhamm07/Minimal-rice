@@ -24,9 +24,7 @@ def result(data):
 
 class ClipboardTests(unittest.TestCase):
     def setUp(self):
-        scratch = Path(os.environ.get('JCODE_SCRATCH_DIR', Path.home() / '.jcode/scratch'))
-        scratch.mkdir(parents=True, exist_ok=True)
-        self.temp = tempfile.TemporaryDirectory(prefix='clipboard-test-', dir=scratch)
+        self.temp = tempfile.TemporaryDirectory(prefix='clipboard-test-')
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.env = patch.dict(os.environ, {'XDG_RUNTIME_DIR': str(self.root), 'CLIPBOARD_STATE': 'data'})

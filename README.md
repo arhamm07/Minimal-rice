@@ -8,7 +8,7 @@ I wanted to keep the desktop clear while I work. I can click the active workspac
 
 The windows scroll horizontally. A single column takes the whole screen, and a second one splits the space in half. The wallpaper sets the accent across the shell, window borders, terminal and folder icons. I keep the background black.
 
-[Setup and recovery](INSTALL.md) · [Widget gallery](#widget-gallery) · [Software](#software) · [Performance](#performance)
+[Setup and recovery](INSTALL.md) · [Widget gallery](#widget-gallery) · [My apps](#my-apps) · [Keybinds](#keybinds) · [Performance](#performance)
 
 ## Install on Arch
 
@@ -68,29 +68,91 @@ I captured the Quickshell widgets and GTK screenshot editor offscreen with my wa
 | PipeWire, WirePlumber, NetworkManager, BlueZ | Sound and device controls |
 | swaybg, ImageMagick, Papirus, JetBrains Mono Nerd Font | Wallpaper, colors, icons and type |
 
-### Optional apps
+## My apps
 
-Use `./install.sh --list-apps` for exact package names. You can add extras later.
+I use Helium for everyday browsing and keep Zen for client work. For media, I usually open a recording from Kooha straight in mpv.
 
-| Flag value | Adds |
-| --- | --- |
-| `swayimg` | Image viewer |
-| `mpv` | Video player and matching controls |
-| `kooha` | Screen recorder and Super + O |
-| `clipboard` | Search text and preview images with Super + H. Super + Shift + H asks before clearing history. |
-| `archive` | Thunar archive plugin and File Roller |
-| `fastfetch` | Terminal system summary |
-| `zsh` | Zsh and prompt file. Your login shell stays as it is. |
-| `ty` | Python type checker |
+The last column shows what you get on a fresh install. Use `./install.sh --list-apps` for package names or combine extras with `./install.sh --with swayimg,mpv,kooha --apply`.
 
-I install these separately for my own work.
+| App | What I use it for | Installation |
+| --- | --- | --- |
+| Foot | Terminal | Included |
+| Fuzzel | Launching apps | Included |
+| Thunar | File management and ZIP actions | Included |
+| File Roller | Additional archive formats in Thunar | `--with archive` |
+| Cliphist | Text and image history in Quickshell | `--with clipboard` |
+| Zsh | Interactive shell and prompt | `--with zsh` |
+| Fastfetch | System summary in the terminal | `--with fastfetch` |
+| Swayimg | Viewing images | `--with swayimg` |
+| mpv | Playing videos and screen recordings | `--with mpv` |
+| Kooha | Recording the screen | `--with kooha` |
+| ty | Python type checking | `--with ty` |
+| Helium | Daily browsing | Separate |
+| Zen | Client work | Separate |
+| Wu | Code editing | Separate |
+| Vim | Quick edits in the terminal | Separate |
+| Codex | Coding assistance | Separate |
+| nteract | Jupyter notebooks | Separate |
+| WordCraft | Documents | Separate |
+| PdfCraft | Reading and editing PDFs | Separate |
+| GridCraft | Spreadsheets | Separate |
+| DeckCraft | Presentations | Separate |
+| ArtCraft Launcher | Managing the Craft apps | Separate |
+| Panoply | Converting and compressing files | Separate |
+| Zoom | Calls and meetings | Separate |
 
-| Work | Apps |
-| --- | --- |
-| Browsing | Helium for daily use, Zen for client work |
-| Development | Wu, Vim, Codex, nteract |
-| Documents and conversion | Wordcraft, PDFcraft, Panoply |
-| Calls | Zoom |
+## Keybinds
+
+**Super** is the Windows key. Press **Super + /** to search the shortcuts on your machine. The table includes my personal app bindings so you can copy the ones you want. Installing an app separately leaves its shortcut up to you.
+
+| Keys | Action | Available with |
+| --- | --- | --- |
+| Super + Space | Open Fuzzel | Default |
+| Super + Enter | Open Foot | Default |
+| Super + E | Open Thunar | Default |
+| Super + / | Search shortcuts by key, action or category | Default |
+| Super + T | Open daily tasks | Default |
+| Super + Shift + W | Open the wallpaper picker. Use ↑ and ↓ to preview, then choose Apply. | Default |
+| Super + N | Open notification history | Default |
+| Super + Shift + N | Toggle Do Not Disturb | Default |
+| Alt + Tab | Cycle recent windows. Release Alt to focus or press Escape to cancel. | Default |
+| Alt + Shift + Tab | Cycle windows in reverse | Default |
+| Super + D | Search open windows by workspace | Default |
+| Super + Tab | Return to the previous workspace | Default |
+| Super + 1–9, 0 | Switch workspaces. Zero selects workspace 10. | Default |
+| Super + Shift + 1–9, 0 | Move the focused window to a workspace | Default |
+| Super + arrows | Move focus in the chosen direction | Default |
+| Super + Q | Close the focused window | Default |
+| Super + V | Toggle floating | Default |
+| Super + F | Toggle fullscreen | Default |
+| Super + Shift + P | Toggle pseudotiling | Default |
+| Super + left / right mouse drag | Move / resize a window | Default |
+| Super + S | Show or hide the scratchpad | Default |
+| Super + Shift + S | Send a window to the scratchpad | Default |
+| Super + Alt + ← / → | Focus the monitor on the left / right | Default |
+| Super + Alt + Shift + ← / → | Move the window to the monitor on the left / right | Default |
+| Print | Select a region for a screenshot | Default |
+| Shift + Print | Capture the active window area | Default |
+| Super + Print | Capture the focused display | Default |
+| Volume up / down | Adjust output volume by 5% | Default |
+| Speaker mute / microphone mute | Toggle the corresponding audio device | Default |
+| Play, pause, previous, next | Control media playback | Default |
+| Brightness up / down | Adjust screen brightness | Default |
+| Super + L | Lock the session | Default |
+| Super + M | Log out immediately | Default |
+| Super + O | Open Kooha | `--with kooha` |
+| Super + H | Search clipboard history. Enter copies the selection. | `--with clipboard` |
+| Super + Shift + H | Ask before clearing clipboard history | `--with clipboard` |
+| Super + B | Open Helium | Personal |
+| Super + C | Open Wu | Personal |
+| Super + W | Open WordCraft | Personal |
+| Super + P | Open PdfCraft | Personal |
+| Super + A | Open Panoply | Personal |
+| Super + Z | Open Zoom | Personal |
+
+Click the volume icon for output selection, microphone gain and per-stream volume. See the [workflow guide](integration/WORKFLOW.md) for editing screenshots and using clipboard history.
+
+Edit `~/.config/hypr/keybinds.lua` for your own shortcuts. Run `hyprctl reload config-only` to load them.
 
 ## Performance
 
@@ -101,25 +163,6 @@ I [measured Quickshell](measurements/polished.json) over 65 seconds with two dis
 | Average CPU usage (one core = 100%) | 0.25% |
 | Memory with shared pages divided between processes (PSS) | 155.6 MiB |
 | Resident memory including shared pages (RSS) | 286.6 MiB |
-
-## Everyday shortcuts
-
-| Keys | Action |
-| --- | --- |
-| Super + Return / Super + E | Open Foot / Thunar |
-| Super + 1 through 0 | Switch to workspace 1 through 10. Add Shift to move the window. |
-| Super + arrows | Move focus |
-| Alt + Tab / Alt + Shift + Tab | Cycle recent windows forward / backward. Release Alt to focus. |
-| Super + D | Search open windows grouped by workspace |
-| Super + / | Browse shortcuts by category or search keys and actions |
-| Super + Shift + W | Preview wallpapers with ↑ and ↓, then apply with a short fade |
-| Print / Shift + Print / Super + Print | Capture a region / window / display. Cancel the preview to discard it. |
-| Super + Shift + N | Toggle Do Not Disturb |
-| Super + L / Super + M | Lock / log out |
-
-Click the volume icon for output selection, microphone gain and per-stream volume. See the [workflow guide](integration/WORKFLOW.md) for editing screenshots and using clipboard history.
-
-Edit `~/.config/hypr/keybinds.lua` for your own shortcuts. Run `hyprctl reload config-only` to load them.
 
 ## Uninstall
 

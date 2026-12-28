@@ -3,7 +3,6 @@
 import json
 import os
 from pathlib import Path
-import re
 import subprocess
 import time
 import sys
@@ -36,7 +35,11 @@ def open_popup(mode):
     assert ipc('openPopup', mode) == 'true'
     wait(lambda: state()['mode'] == mode and state()['contentLoaded'])
 
-pid = int(re.search(r'Process ID: (\d+)', run('qs', 'list', '--all')).group(1))
+def shell_pid():
+    return int(run('systemctl', '--user', 'show', 'minimal-shell.service', '-p', 'MainPID', '--value'))
+
+pid = shell_pid()
+assert pid > 0, 'The managed shell is not running'
 
 def memory():
     result = {}
@@ -69,7 +72,10 @@ def check_position(left):
 close()
 assert ipc('openPopup', 'invalid') == 'false'
 assert not state()['loaded']
-for mode in ['controls', 'wifi', 'bluetooth', 'volume', 'battery', 'calendar', 'power', 'wallpaper', 'stats']:
+# Private clipboard and notification content is tested separately with fixtures.
+modes = ('controls', 'wifi', 'bluetooth', 'volume', 'battery', 'calendar', 'power',
+         'wallpaper', 'stats', 'planner', 'shortcuts', 'overview', 'switcher')
+for mode in modes:
     open_popup(mode)
     wait(lambda: len(popups()) == 1)
     if mode in ('controls', 'stats', 'wifi', 'bluetooth', 'volume', 'battery'):
@@ -81,6 +87,8 @@ for mode in ['controls', 'wifi', 'bluetooth', 'volume', 'battery', 'calendar', '
         expected = int(run('brightnessctl', '-m').split(',')[3].rstrip('%'))
         assert state()['details']['brightness'] == expected
         assert details['outputs'] >= 1
+    elif mode == 'shortcuts':
+        wait(lambda: state()['details']['count'] > 0 and state()['details']['focused'])
     elif mode == 'stats':
         wait(lambda: state()['details']['count'] > 0)
         assert state()['details']['sort'] in ('cpu', 'ram')
@@ -121,6 +129,23 @@ if '--quick' in sys.argv:
     print('Popup checks passed')
     sys.exit(0)
 
+if '--stress' in sys.argv:
+    def sample():
+        time.sleep(.4)
+        assert shell_pid() == pid, 'Shell restarted during the test'
+        assert not popups() and not state()['loaded']
+        return {'pss_kib': memory()['Pss'], 'fds': len(list(Path(f'/proc/{pid}/fd').iterdir()))}
+
+    samples = [sample()]
+    for _ in range(3):
+        for mode in modes:
+            open_popup(mode)
+            close()
+            wait(lambda: not popups())
+        samples.append(sample())
+    print(json.dumps({'cycles': len(modes) * 3, 'samples': samples}))
+    sys.exit(0)
+
 warm_memory = memory()
 for _ in range(10):
     for mode in ['controls', 'wifi', 'bluetooth', 'calendar', 'power', 'wallpaper', 'stats']:
@@ -129,7 +154,7 @@ for _ in range(10):
 
 after_cycles = memory()
 assert not popups()
-assert json.loads(ipc('status'))['wifiScanning'] == [False]
+assert not any(json.loads(ipc('status'))['wifiScanning'])
 
 def ticks():
     fields = Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()
@@ -146,7 +171,7 @@ result = {
     'warm_memory_kib': warm_memory,
     'after_70_cycles_memory_kib': after_cycles,
     'popup_state': state(),
-    'passed': ['nine popup types load with exactly one extra compositor surface',
+    'passed': [f'{len(modes)} popup types load with exactly one extra compositor surface',
                'network and Bluetooth navigation preserves surface and geometry',
                'close destroys loader content and removes popup surface',
                'brightness read matches brightnessctl', 'output device list populated',

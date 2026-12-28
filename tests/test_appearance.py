@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Exercise appearance reapplication against a temporary HOME, never real settings."""
-import os
 from pathlib import Path
 import runpy
 import shutil
@@ -13,7 +12,7 @@ PROJECT=Path(__file__).resolve().parents[1]
 
 class AppearanceTest(unittest.TestCase):
     def test_preserves_unrelated_settings_and_backs_up_each_run(self):
-        with tempfile.TemporaryDirectory(dir=os.environ.get('JCODE_SCRATCH_DIR',str(Path.home()/'.cache'))) as temporary:
+        with tempfile.TemporaryDirectory() as temporary:
             home=Path(temporary)
             integration=home/'.config/quickshell/minimal/integration'
             integration.mkdir(parents=True)

@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Isolated wallpaper helper tests. No live wallpaper or service changes."""
-import importlib.util
 import json
 from pathlib import Path
 import subprocess
@@ -8,16 +7,12 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-HELPER = Path(__file__).resolve().parents[1] / 'scripts/wallpaper.py'
-if not HELPER.exists():
-    HELPER = Path.home() / '.jcode/scratch/minimal-wallpaper-helper.py'
-spec = importlib.util.spec_from_file_location('wallpaper', HELPER)
-wallpaper = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(wallpaper)
+from scripts import wallpaper
+
 
 class WallpaperTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix='wallpaper-test-', dir=str(Path.home()/'.jcode/scratch'))
+        self.temp = tempfile.TemporaryDirectory(prefix='wallpaper-test-')
         root = Path(self.temp.name)
         self.home = root
         login = patch.object(wallpaper, 'LOGIN', root/'theme.conf.user')
@@ -71,6 +66,19 @@ class WallpaperTests(unittest.TestCase):
         self.assertEqual(wallpaper.load_state()['mode'], 'fit')
         self.assertEqual(run.call_args_list[-1].args[0], ['systemctl','--user','restart',wallpaper.UNIT])
         self.assertFalse(self.state.with_suffix('.json.new').exists())
+
+    def test_corrupt_install_record_cannot_leave_wallpaper_and_colors_out_of_sync(self):
+        old = dict(path=str(self.second), mode='fit')
+        record = self.home / wallpaper.palette.RECEIPT
+        record.parent.mkdir(parents=True)
+        for invalid in ('{', '{}', '{"files": null}'):
+            wallpaper.save_state(old)
+            record.write_text(invalid)
+            with patch.object(subprocess, 'run'), patch.object(wallpaper, 'wait_for_backend'):
+                with self.assertRaisesRegex(RuntimeError, 'installation record'):
+                    wallpaper.apply(self.first, 'fill', 'sage')
+            self.assertEqual(wallpaper.load_state(), old)
+            self.assertEqual(record.read_text(), invalid)
 
     def test_failed_apply_restores_previous_selection(self):
         wallpaper.save_state({'path': str(self.second), 'mode': 'fill'})
