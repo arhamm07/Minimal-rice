@@ -89,7 +89,7 @@ The last column shows what you get on a fresh install. Use `./install.sh --list-
 | ty | Python type checking | `--with ty` |
 | Helium | Daily browsing | Separate |
 | Zen | Client work | Separate |
-| Wu | Code editing | Separate |
+| Winc | Code editing | Separate |
 | Vim | Quick edits in the terminal | Separate |
 | Codex | Coding assistance | Separate |
 | nteract | Jupyter notebooks | Separate |
@@ -144,7 +144,7 @@ The last column shows what you get on a fresh install. Use `./install.sh --list-
 | Super + H | Search clipboard history. Enter copies the selection. | `--with clipboard` |
 | Super + Shift + H | Ask before clearing clipboard history | `--with clipboard` |
 | Super + B | Open Helium | Personal |
-| Super + C | Open Wu | Personal |
+| Super + C | Open Winc | Personal |
 | Super + W | Open WordCraft | Personal |
 | Super + P | Open PdfCraft | Personal |
 | Super + A | Open Panoply | Personal |
