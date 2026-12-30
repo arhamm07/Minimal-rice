@@ -90,6 +90,8 @@ The last column shows what you get on a fresh install. Use `./install.sh --list-
 | Helium | Daily browsing | Separate |
 | Zen | Client work | Separate |
 | Winc | Code editing | Separate |
+| Ruff | Python linting and formatting on save in Winc | Separate |
+| rumdl | Markdown linting and formatting on save in Winc | Separate |
 | Vim | Quick edits in the terminal | Separate |
 | Codex | Coding assistance | Separate |
 | nteract | Jupyter notebooks | Separate |
