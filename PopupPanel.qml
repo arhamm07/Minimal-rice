@@ -14,6 +14,7 @@ PanelWindow {
         clipboard: ["\uf0ea", "Clipboard"], clearClipboard: ["\uf0ea", "Clipboard"],
         switcher: ["\uf009", "Switch window"], overview: ["\uf00a", "Workspaces"],
         controls: ["\uf1de", "Control center"], stats: ["\uf2db", "App usage"],
+        uv: ["\uf121", "uv commands"],
         shortcuts: ["\uf11c", "Keyboard shortcuts"], planner: ["\uf046", "Daily tasks"],
         calendar: ["\uf073", "Calendar"], wallpaper: ["\uf03e", "Wallpapers"],
         wifi: ["\uf1eb", "Wi-Fi networks"], bluetooth: ["\uf293", "Bluetooth"],
@@ -23,7 +24,7 @@ PanelWindow {
     readonly property var details: !content.item ? ({}) : mode === "controls" ? content.item.diagnostics
         : mode === "power" ? ({pendingAction: content.item.pendingAction})
         : mode === "calendar" ? ({monthOffset: content.item.monthOffset, month: Qt.formatDateTime(content.item.month, "yyyy-MM")})
-        : ["clipboard", "clearClipboard", "overview", "switcher", "shortcuts", "stats", "wallpaper", "bluetooth", "wifi"].includes(mode) ? content.item.diagnostics : ({})
+        : ["clipboard", "clearClipboard", "overview", "switcher", "uv", "shortcuts", "stats", "wallpaper", "bluetooth", "wifi"].includes(mode) ? content.item.diagnostics : ({})
     readonly property bool clipboardPage: mode === "clipboard" || mode === "clearClipboard"
     readonly property bool windowPage: mode === "overview" || mode === "switcher"
     function stepWindow(delta: int): void { if (windowPage && content.item) content.item.step(delta) }
@@ -45,7 +46,7 @@ PanelWindow {
     property int controlsHeight: 0
     readonly property bool devicePage: mode === "wifi" || mode === "bluetooth"
     readonly property int inset: mode === "power" ? 9 : 16
-    implicitWidth: Math.min(clipboardPage ? 490 : windowPage ? 540 : mode === "shortcuts" ? 520 : mode === "wallpaper" ? 560 : mode === "power" ? 264 : 400, screen ? screen.width - 16 : 400)
+    implicitWidth: Math.min(clipboardPage ? 490 : windowPage ? 540 : mode === "uv" ? 560 : mode === "shortcuts" ? 520 : mode === "wallpaper" ? 560 : mode === "power" ? 264 : 400, screen ? screen.width - 16 : 400)
     implicitHeight: Math.min(controlsHeight || (devicePage ? 444 : body.implicitHeight + 2 * inset), screen ? screen.height - 58 : 650)
     WlrLayershell.namespace: "minimal-popup"
     exclusionMode: ExclusionMode.Ignore
@@ -111,15 +112,16 @@ PanelWindow {
                 id: content
                 Layout.fillHeight: panel.devicePage
                 onLoaded: viewport.contentY = 0
-                focus: panel.clipboardPage || panel.windowPage || panel.mode === "wallpaper" || panel.mode === "shortcuts" || panel.mode === "power" || panel.mode === "planner"
+                focus: panel.mode === "uv" || panel.clipboardPage || panel.windowPage || panel.mode === "wallpaper" || panel.mode === "shortcuts" || panel.mode === "power" || panel.mode === "planner"
                 Layout.fillWidth: true
-                sourceComponent: panel.clipboardPage ? historyPage : panel.windowPage ? windowsPage : panel.mode === "shortcuts" ? shortcutsPage : panel.mode === "planner" ? plannerPage : panel.mode === "stats" ? statsPage : panel.mode === "volume" ? volumePage : panel.mode === "battery" ? batteryPage : panel.mode === "controls" ? controls : panel.mode === "calendar" ? calendar : panel.mode === "wallpaper" ? wallpaper : panel.mode === "bluetooth" ? bluetooth : panel.mode === "wifi" ? wifi : power
+                sourceComponent: panel.clipboardPage ? historyPage : panel.windowPage ? windowsPage : panel.mode === "uv" ? uvPage : panel.mode === "shortcuts" ? shortcutsPage : panel.mode === "planner" ? plannerPage : panel.mode === "stats" ? statsPage : panel.mode === "volume" ? volumePage : panel.mode === "battery" ? batteryPage : panel.mode === "controls" ? controls : panel.mode === "calendar" ? calendar : panel.mode === "wallpaper" ? wallpaper : panel.mode === "bluetooth" ? bluetooth : panel.mode === "wifi" ? wifi : power
             }
         }
         }
     }
     Component { id: historyPage; ClipboardView { services: panel.services; confirmClear: panel.mode === "clearClipboard" } }
     Component { id: windowsPage; WindowView { services: panel.services; overview: panel.mode === "overview" } }
+    Component { id: uvPage; UvView {} }
     Component { id: shortcutsPage; ShortcutView {} }
     Component { id: statsPage; StatsView { services: panel.services } }
     Component { id: volumePage; VolumeControls { services: panel.services; expanded: true } }

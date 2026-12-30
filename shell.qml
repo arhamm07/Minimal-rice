@@ -119,7 +119,7 @@ ShellRoot {
     property var popupScreen: null
     readonly property bool popupLoaded: popup.active
     function openPopup(mode: string, targetScreen: var): bool {
-        if (!["controls", "volume", "battery", "calendar", "power", "wallpaper", "bluetooth", "wifi", "stats", "planner", "shortcuts", "overview", "switcher", "clipboard", "clearClipboard"].includes(mode)) return false;
+        if (!["controls", "volume", "battery", "calendar", "power", "wallpaper", "bluetooth", "wifi", "stats", "planner", "uv", "shortcuts", "overview", "switcher", "clipboard", "clearClipboard"].includes(mode)) return false;
         if (popupMode === mode && popupScreen === targetScreen) { closePopup(); return true; }
         const destination = targetScreen || Quickshell.screens[0];
         popupMode = "";

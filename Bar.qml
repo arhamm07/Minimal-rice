@@ -183,6 +183,12 @@ PanelWindow {
         anchors { right: parent.right; rightMargin: Theme.splitBar ? 6 : 8; verticalCenter: parent.verticalCenter }
         spacing: 4
         BarButton {
+            text: "uv"
+            Accessible.name: "uv commands"
+            selected: bar.services.popupMode === "uv" && bar.services.popupScreen === bar.screen
+            onClicked: bar.services.openPopup("uv", bar.screen)
+        }
+        BarButton {
             readonly property var planner: bar.services.planner
             icon: "\uf0ae"
             text: planner.error ? "!" : planner.tasks.length ? planner.completed + "/" + planner.tasks.length : ""

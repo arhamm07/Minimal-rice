@@ -66,7 +66,7 @@ ShellRoot {
             const find = name => all.find(b => b.Accessible.name === name)
             root.click(all.find(b => b.text === "3"), Qt.LeftButton, "controls")
             root.click(all.find(b => b.text === "2"), Qt.LeftButton, "ws2")
-            for (const [name, mode] of [["Wi-Fi","wifi"],["Bluetooth","bluetooth"],["Volume","volume"],["Battery","battery"]])
+            for (const [name, mode] of [["uv commands","uv"],["Wi-Fi","wifi"],["Bluetooth","bluetooth"],["Volume","volume"],["Battery","battery"]])
                 root.click(find(name), Qt.LeftButton, mode)
             root.click(find("Volume"), Qt.RightButton, "mute")
             find("Volume").scrolled(1)

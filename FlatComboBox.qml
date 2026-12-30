@@ -16,6 +16,7 @@ ComboBox {
     }
     contentItem: Text {
         text: combo.displayText
+        textFormat: Text.PlainText
         color: Theme.text
         font: combo.font
         verticalAlignment: Text.AlignVCenter
@@ -36,7 +37,7 @@ ComboBox {
         font: combo.font
         highlighted: combo.highlightedIndex === index
         background: Rectangle { color: option.highlighted ? Theme.selected : Theme.surface }
-        contentItem: Text { text: option.text; color: option.highlighted ? Theme.accent : Theme.text; font: combo.font; elide: Text.ElideRight }
+        contentItem: Text { text: option.text; textFormat: Text.PlainText; color: option.highlighted ? Theme.accent : Theme.text; font: combo.font; elide: Text.ElideRight }
     }
     popup: Popup {
         y: combo.height
