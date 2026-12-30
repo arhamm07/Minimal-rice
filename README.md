@@ -89,12 +89,11 @@ The last column shows what you get on a fresh install. Use `./install.sh --list-
 | ty | Python type checking | `--with ty` |
 | Helium | Daily browsing | Separate |
 | Zen | Client work | Separate |
-| Winc | Code editing | Separate |
+| Winc | Code editing and Jupyter notebooks (with the `winc.ipynb` plugin) | Separate |
 | Ruff | Python linting and formatting on save in Winc | Separate |
 | rumdl | Markdown linting and formatting on save in Winc | Separate |
 | Vim | Quick edits in the terminal | Separate |
 | Codex | Coding assistance | Separate |
-| nteract | Jupyter notebooks | Separate |
 | WordCraft | Documents | Separate |
 | PdfCraft | Reading and editing PDFs | Separate |
 | GridCraft | Spreadsheets | Separate |
