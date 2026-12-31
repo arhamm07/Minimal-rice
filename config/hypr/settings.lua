@@ -57,3 +57,13 @@ hl.window_rule({
     },
     float = true,
 })
+
+-- GTK remembers one picker size across displays with different scales.
+hl.window_rule({
+    name = "file-picker-bounds",
+    match = {
+        float = true,
+        initial_title = "^(Open|Open Files?|Open Folders?|Open Directory|(Choose|Select) (an? )?(Files?|Folders?|Directory)|Save As|Save File)$",
+    },
+    size = "min(window_w,monitor_w*0.78) min(window_h,monitor_h*0.94)",
+})
