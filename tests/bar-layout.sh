@@ -63,6 +63,10 @@ ShellRoot {
                         && right.x + right.width <= bar.width + 1)) throw Error("Overlapping or off-center bar")
             }
             const all = root.buttons(bar.contentItem)
+            if (!classic) {
+                const marker = all[0].parent.parent.children.find(c => c.objectName === "workspaceMarker")
+                if (!marker || marker.width !== 22 || marker.height !== marker.width) throw Error("Workspace circle")
+            }
             const find = name => all.find(b => b.Accessible.name === name)
             root.click(all.find(b => b.text === "3"), Qt.LeftButton, "controls")
             root.click(all.find(b => b.text === "2"), Qt.LeftButton, "ws2")

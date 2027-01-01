@@ -61,6 +61,7 @@ PanelWindow {
         id: button
         property alias text: label.text
         property alias icon: glyph.text
+        property bool dot: false
         property color textColor: Theme.text
         property bool selected: false
         property bool separateHighlight: false
@@ -76,7 +77,13 @@ PanelWindow {
         Row {
             id: content
             anchors.centerIn: parent
-            spacing: glyph.visible && label.visible ? 6 : 0
+            spacing: (button.dot || glyph.visible) && label.visible ? 6 : 0
+            Rectangle {
+                visible: button.dot
+                anchors.verticalCenter: parent.verticalCenter
+                width: 7; height: 7; radius: 4
+                color: Theme.accent
+            }
             Text {
                 id: glyph
                 visible: text !== ""
@@ -121,11 +128,13 @@ PanelWindow {
             readonly property var current: workspaceRow.children.find(item => item.selected === true)
             Rectangle {
                 visible: !!workspaceStrip.current
-                x: workspaceStrip.current?.x ?? 0
-                width: workspaceStrip.current?.width ?? 0
+                objectName: "workspaceMarker"
+                x: (workspaceStrip.current?.x ?? 0) + (slotWidth - width) / 2
+                readonly property real slotWidth: workspaceStrip.current?.width ?? 0
+                width: Theme.splitBar && slotWidth <= 30 ? height : slotWidth
                 height: parent.height - 2
                 anchors.verticalCenter: parent.verticalCenter
-                radius: 6
+                radius: Theme.splitBar ? height / 2 : 6
                 color: Theme.splitBar ? Theme.accent : Theme.selected
                 Behavior on x {
                     NumberAnimation { duration: 145; easing.type: Easing.OutCubic }
@@ -172,6 +181,7 @@ PanelWindow {
     }
     BarButton {
         id: clock
+        dot: Theme.splitBar
         anchors.centerIn: parent
         icon: Theme.splitBar ? "" : "\uf017"
         text: bar.services.clockText

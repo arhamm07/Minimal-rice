@@ -183,8 +183,16 @@ Scope {
                                 spacing: 8
                                 Row {
                                     width: parent.width
+                                    Item {
+                                        width: 15; height: close.height
+                                        Rectangle {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: 7; height: 7; radius: 4
+                                            color: card.modelData.urgency === NotificationUrgency.Critical ? Theme.warning : Theme.accent
+                                        }
+                                    }
                                     Text {
-                                        width: parent.width - close.width
+                                        width: parent.width - close.width - 15
                                         text: card.modelData.appName || "Notification"
                                         textFormat: Text.PlainText
                                         elide: Text.ElideRight

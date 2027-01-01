@@ -94,3 +94,4 @@ ShellRoot {
 QML
 env QT_QPA_PLATFORMTHEME=basic QT_QPA_PLATFORM=offscreen XDG_RUNTIME_DIR="$tmp" HOME="$tmp" timeout 4 "$qs" --no-color -p "$tmp/shell.qml" 2>&1 | tee "$tmp/log"
 grep -q AUDIO_OK "$tmp/log"
+if grep -q "TypeError:.*verticalCenter" "$tmp/log"; then exit 1; fi

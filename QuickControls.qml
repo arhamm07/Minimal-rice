@@ -77,19 +77,16 @@ ColumnLayout {
         hoverEnabled: true
         indicator: Rectangle {
             anchors.centerIn: parent
-            width: 38; height: 20; radius: 10
-            color: toggle.checked ? Theme.accent : Theme.border
+            width: 22; height: 22; radius: 11
+            color: toggle.hovered || toggle.visualFocus ? Theme.selected : "transparent"
+            border.color: toggle.visualFocus ? Theme.accent : "transparent"
             opacity: toggle.enabled ? 1 : 0.45
-            border.color: toggle.activeFocus || toggle.hovered ? Theme.text : "transparent"
             Rectangle {
-                x: toggle.checked ? 21 : 3
-                Behavior on x {
-                    enabled: toggle.down || toggle.hovered || toggle.visualFocus
-                    NumberAnimation { duration: 115; easing.type: Easing.OutCubic }
-                }
-                y: 3
-                width: 14; height: 14; radius: 7
-                color: toggle.checked ? Theme.background : Theme.text
+                anchors.centerIn: parent
+                width: 10; height: 10; radius: 5
+                color: toggle.checked ? Theme.accent : "transparent"
+                border.color: toggle.checked ? Theme.accent : Theme.muted
+                scale: toggle.down ? 0.8 : 1
             }
         }
     }

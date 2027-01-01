@@ -7,25 +7,36 @@ Slider {
     implicitHeight: 26
     hoverEnabled: true
     opacity: enabled ? 1 : 0.45
-    background: Rectangle {
+    readonly property int tickCount: Math.max(2, Math.min(48, Math.round(availableWidth / 9)))
+    readonly property int filledTicks: Math.round(position * tickCount)
+
+    background: Item {
+        id: track
         x: slider.leftPadding
-        y: slider.topPadding + slider.availableHeight / 2 - height / 2
+        y: slider.topPadding
         width: slider.availableWidth
-        height: 6
-        radius: 3
-        color: Theme.border
-        Rectangle { width: slider.handle.x - parent.x + slider.handle.width / 2; height: parent.height; radius: 3; color: Theme.accent }
+        height: slider.availableHeight
+        Repeater {
+            model: slider.tickCount
+            Rectangle {
+                required property int index
+                width: 2
+                height: slider.visualFocus || slider.hovered ? 12 : 10
+                y: Math.round((track.height - height) / 2)
+                x: Math.round((track.width - width) * index / (slider.tickCount - 1))
+                readonly property int level: slider.mirrored ? slider.tickCount - 1 - index : index
+                color: level < slider.filledTicks ? Theme.accent : Theme.muted
+                opacity: level < slider.filledTicks ? 1 : 0.48
+            }
+        }
     }
     handle: Rectangle {
         x: slider.leftPadding + slider.visualPosition * (slider.availableWidth - width)
         y: slider.topPadding + slider.availableHeight / 2 - height / 2
-        implicitWidth: 16
+        implicitWidth: 4
         implicitHeight: 16
-        radius: width / 2
-        color: slider.pressed || slider.visualFocus ? Theme.text : Theme.accent
-        border.width: 2
-        border.color: Theme.background
-        scale: slider.pressed ? 0.9 : slider.hovered || slider.visualFocus ? 1.18 : 1
-        Behavior on scale { NumberAnimation { duration: 95; easing.type: Easing.OutCubic } }
+        radius: 1
+        color: Theme.text
+        opacity: slider.pressed || slider.visualFocus || slider.hovered ? 1 : 0
     }
 }

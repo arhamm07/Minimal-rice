@@ -89,6 +89,10 @@ ColumnLayout {
                     color: row.activeFocus ? Theme.accent : Theme.text
                     font { family: Theme.font; pixelSize: Theme.labelSize }
                 }
+                Rectangle {
+                    implicitWidth: 7; implicitHeight: 7; radius: 4
+                    color: row.activeFocus ? Theme.accent : "transparent"
+                }
                 Text { text: row.modelData.shortcut; color: Theme.muted; font { family: Theme.font; pixelSize: Theme.smallSize } }
             }
             MouseArea { id: hit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: row.activate() }
