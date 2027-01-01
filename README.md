@@ -2,7 +2,7 @@
 
 My daily Arch Linux desktop, built with Hyprland and Quickshell.
 
-![Minimal Slate with the split bar and control center open](docs/screenshots/hero.png)
+![Ember split bar and control center with segmented volume and brightness sliders](docs/screenshots/ember-hero.png)
 
 I wanted to keep the desktop clear while I work. I can click the active workspace to open all the controls, or go straight to Wi-Fi, audio or battery from the bar. Clicking CPU or RAM shows which apps are using it. The clock opens a calendar with my daily checklist history.
 
@@ -35,7 +35,7 @@ Sign out, choose **Hyprland (UWSM)** and press **Super + Space** for the launche
 
 ## Widget gallery
 
-![Split bar showing workspaces, resource use, clock and device controls](docs/screenshots/bar.png)
+![Split bar showing workspaces, resource use, clock and device controls](docs/screenshots/ember-bar.png)
 
 The circle marks the active workspace. Brighter numbers have windows open and dim ones are empty. I use the same segmented scale for the volume and brightness keys as in the control center.
 
@@ -43,25 +43,29 @@ I captured the widgets offscreen with sample data. Click an image to see it at f
 
 | Control center · active workspace | App usage · CPU or RAM |
 | --- | --- |
-| ![Control center with caffeine and brightness](docs/screenshots/controls.png) | ![CPU and memory by app](docs/screenshots/stats.png) |
+| ![Control center with caffeine and brightness](docs/screenshots/ember-controls.png) | ![CPU and memory by app](docs/screenshots/ember-stats.png) |
 | **Wi-Fi** | **Bluetooth** |
-| ![Wi-Fi network picker](docs/screenshots/wifi.png) | ![Bluetooth devices](docs/screenshots/bluetooth.png) |
+| ![Wi-Fi network picker](docs/screenshots/ember-wifi.png) | ![Bluetooth devices](docs/screenshots/ember-bluetooth.png) |
 | **Volume** | **Battery** |
-| ![Output, microphone and per-app audio controls](docs/screenshots/volume.png) | ![Battery health and time remaining](docs/screenshots/battery.png) |
+| ![Output, microphone and per-app audio controls](docs/screenshots/ember-volume.png) | ![Battery health and time remaining](docs/screenshots/ember-battery.png) |
 | **Volume and brightness keys** | **Timed notification** |
-| ![Volume indicator at 62 percent](docs/screenshots/level.png) | ![Notification with time remaining](docs/screenshots/toast.png) |
+| ![Volume indicator at 62 percent](docs/screenshots/ember-level.png) | ![Notification with time remaining](docs/screenshots/ember-toast.png) |
 | **Daily tasks · Super + T** | **Calendar · clock** |
-| ![Recurring tasks that reset at midnight](docs/screenshots/planner.png) | ![Calendar and task history](docs/screenshots/calendar.png) |
+| ![Recurring tasks that reset at midnight](docs/screenshots/ember-planner.png) | ![Calendar and task history](docs/screenshots/ember-calendar.png) |
 | **Wallpaper · Super + Shift + W** | **Notifications · Super + N** |
-| ![Wallpaper preview and accent picker](docs/screenshots/wallpaper.png) | ![Notification history](docs/screenshots/history.png) |
+| ![Wallpaper preview and accent picker](docs/screenshots/ember-wallpaper.png) | ![Notification history](docs/screenshots/ember-history.png) |
 | **Shortcut search · Super + /** | **Session menu** |
-| ![Searchable shortcuts](docs/screenshots/shortcuts.png) | ![Lock, log out, restart and shut down](docs/screenshots/power.png) |
+| ![Searchable shortcuts](docs/screenshots/ember-shortcuts.png) | ![Lock, log out, restart and shut down](docs/screenshots/ember-power.png) |
 | **Window switcher · Alt + Tab** | **Workspace overview · Super + D** |
-| ![Recent windows with application icons](docs/screenshots/switcher.png) | ![Search open windows by workspace](docs/screenshots/overview.png) |
+| ![Recent windows with application icons](docs/screenshots/ember-switcher.png) | ![Search open windows by workspace](docs/screenshots/ember-overview.png) |
 | **Clipboard · Super + H** | **Screenshot editor · Print** |
-| ![Clipboard history with image previews](docs/screenshots/clipboard.png) | ![Crop, annotate, highlight or redact before saving](docs/screenshots/editor.png) |
+| ![Clipboard history with image previews](docs/screenshots/ember-clipboard.png) | ![Crop, annotate, highlight or redact before saving](docs/screenshots/ember-editor.png) |
 
-The [Ember login screen](docs/screenshots/login.png) is an optional SDDM theme. The installer leaves your login screen alone.
+### Ember login screen
+
+I use this optional SDDM theme on my own machine. The installer leaves your login screen alone.
+
+![Ember login screen with a 12-hour clock and wallpaper accent](docs/screenshots/ember-login.png)
 
 ## Software
 
