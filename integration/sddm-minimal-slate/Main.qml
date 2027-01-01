@@ -60,7 +60,7 @@ Rectangle {
             verticalAlignment: Text.AlignVCenter
         }
         background: Rectangle {
-            radius: 4
+            radius: 7
             color: button.activeFocus || button.hovered ? root.selected : "transparent"
         }
     }
@@ -73,9 +73,9 @@ Rectangle {
         Text {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: Qt.formatTime(root.now, "h:mm AP")
+            text: "●  " + Qt.formatTime(root.now, "h:mm AP")
             color: root.accent
-            font { family: root.mono; pixelSize: 58; weight: Font.Light }
+            font { family: root.mono; pixelSize: 48 }
         }
         Text {
             width: parent.width
@@ -96,17 +96,19 @@ Rectangle {
             selectByMouse: true
             enabled: !root.authenticating
             color: root.foreground
+            selectionColor: root.accent
+            selectedTextColor: "#000000"
             placeholderTextColor: root.muted
             font { family: root.mono; pixelSize: 16 }
-            background: Rectangle { radius: 4; color: username.activeFocus || username.hovered ? root.surface : "transparent" }
+            background: Rectangle { radius: 7; color: username.activeFocus || username.hovered ? root.surface : "transparent" }
             onAccepted: password.forceActiveFocus()
             onTextEdited: { password.clear(); root.errorMessage = ""; }
         }
         Item { width: 1; height: 8 }
         Rectangle {
             width: parent.width
-            height: 44
-            radius: 5
+            height: 48
+            radius: 10
             color: root.surface
             border.color: password.activeFocus ? root.accent : root.borderColor
             TextField {
@@ -115,6 +117,8 @@ Rectangle {
                 leftPadding: 14
                 background: null
                 color: root.foreground
+                selectionColor: root.accent
+                selectedTextColor: "#000000"
                 placeholderTextColor: root.muted
                 placeholderText: root.authenticating ? "Signing in…" : "Password"
                 Accessible.name: "Password"
@@ -161,7 +165,7 @@ Rectangle {
             font { family: root.mono; pixelSize: 13 }
             hoverEnabled: true
             indicator: Item {}
-            background: Rectangle { radius: 4; color: session.activeFocus || session.hovered ? root.selected : "transparent" }
+            background: Rectangle { radius: 7; color: session.activeFocus || session.hovered ? root.selected : "transparent" }
             contentItem: Text {
                 text: session.displayText + "  ▴"
                 font: session.font

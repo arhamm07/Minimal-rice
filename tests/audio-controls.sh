@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 qs=$(command -v qs)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-cp VolumeControls.qml AudioChannel.qml Theme.qml Flat{Slider,Button,ComboBox}.qml "$tmp/"
+cp VolumeControls.qml AudioChannel.qml Theme.qml TickTrack.qml Flat{Slider,Button,ComboBox}.qml "$tmp/"
 mkdir "$tmp/audio"
 sed -i 's/^import Quickshell.Services.Pipewire$/import "audio"/' "$tmp/VolumeControls.qml"
 echo 'singleton Pipewire 1.0 Pipewire.qml' > "$tmp/audio/qmldir"

@@ -1,0 +1,26 @@
+{
+  "before": {
+    "sample_seconds": 65.0,
+    "screens": 2,
+    "shell": {
+      "cpu_percent_one_core": 0.4,
+      "memory_kib": {
+        "Rss": 251224,
+        "Pss": 134209
+      }
+    }
+  },
+  "after": {
+    "sample_seconds": 65.0,
+    "screens": 2,
+    "shell": {
+      "cpu_percent_one_core": 0.5385,
+      "memory_kib": {
+        "Rss": 246848,
+        "Pss": 126951
+      }
+    }
+  },
+  "before_revision": "8e5ea91",
+  "method": "Two live 65-second samples of minimal-shell.service on two displays. CPU uses process ticks divided by elapsed time. PSS and RSS are final smaps_rollup readings. Other apps and cache state can vary."
+}

@@ -48,6 +48,13 @@ class AppThemeTests(unittest.TestCase):
             self.assertFalse((home/'.config/fuzzel').exists())
             self.assertFalse(list(home.glob('minimal-app-theme-backup-*')))
 
+    def test_greeter_matches_lock_clock_and_falls_back_to_sage(self):
+        lock = (ROOT/'config/hypr/hyprlock.conf').read_text()
+        greeter = (ROOT/'integration/sddm-minimal-slate/Main.qml').read_text()
+        self.assertIn('●  $TIME12', lock)
+        self.assertIn('"●  " + Qt.formatTime(root.now, "h:mm AP")', greeter)
+        self.assertIn('dynamicColors ? "#" + token : "#add7c7"', greeter)
+
     def test_palette_and_motion_contract(self):
         config = configparser.ConfigParser(interpolation=None)
         config.read(ROOT/'integration/fuzzel.ini')

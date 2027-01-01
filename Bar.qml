@@ -150,7 +150,8 @@ PanelWindow {
                         selected: modelData.active
                         separateHighlight: true
                         text: modelData.name.length > 8 ? modelData.name.slice(0,7) + "…" : modelData.name
-                        textColor: modelData.urgent ? Theme.warning : Theme.muted
+                        textColor: modelData.urgent ? Theme.warning
+                            : Theme.splitBar && modelData.toplevels.values.length > 0 ? Theme.text : Theme.muted
                         onClicked: {
                             if (modelData.active) bar.services.openPopup("controls", bar.screen);
                             else bar.services.activateWorkspace(modelData.id);

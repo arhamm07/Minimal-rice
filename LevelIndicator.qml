@@ -7,6 +7,8 @@ PanelWindow {
     id: indicator
     required property string label
     required property int level
+    readonly property int tickCount: track.tickCount
+    readonly property int filledTicks: track.filledTicks
     anchors { bottom: true }
     margins { bottom: 60 }
     implicitWidth: 260
@@ -35,17 +37,11 @@ PanelWindow {
             color: Theme.accent
             font { family: Theme.font; pixelSize: Theme.fontSize }
         }
-        Rectangle {
+        TickTrack {
+            id: track
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 14 }
-            height: 5
-            color: Theme.border
-            radius: 3
-            Rectangle {
-                width: parent.width * Math.min(100, indicator.level) / 100
-                height: parent.height
-                radius: 3
-                color: Theme.accent
-            }
+            height: tickHeight
+            position: indicator.level / 100
         }
     }
 }

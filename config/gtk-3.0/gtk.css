@@ -471,7 +471,7 @@
 
 /* Match the shell's compact controls and sage focus indicators. */
 .thunar toolbar {
-    padding: 4px 6px;
+    padding: 6px 8px;
     border-bottom: 1px solid #34434d;
 }
 
@@ -491,7 +491,7 @@
 }
 
 .thunar toolbar entry {
-    min-height: 28px;
+    min-height: 32px;
     padding: 0 8px;
     border: 1px solid #34434d;
 }
@@ -513,12 +513,17 @@
 }
 
 .thunar treeview.view {
-    -GtkTreeView-vertical-separator: 6;
+    -GtkTreeView-vertical-separator: 8;
 }
 
 .thunar treeview.view.sidebar:hover,
 .thunar .sidebar treeview.view:hover {
     background: #2a3741;
+}
+
+/* Thunar tints selected icons with the active background. */
+.thunar .standard-view .view:active {
+    background-color: #add7c7;
 }
 
 /* Keep the same contrast in the shortcuts pane, tree and file views. */
@@ -549,7 +554,7 @@
 }
 
 .thunar statusbar {
-    padding: 3px 8px;
+    padding: 4px 10px;
     border-top: 1px solid #34434d;
 }
 

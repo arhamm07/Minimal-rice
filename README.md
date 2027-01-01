@@ -37,7 +37,9 @@ Sign out, choose **Hyprland (UWSM)** and press **Super + Space** for the launche
 
 ![Split bar showing workspaces, resource use, clock and device controls](docs/screenshots/bar.png)
 
-I captured the Quickshell widgets and GTK screenshot editor offscreen with my wallpaper and sample data. Click any image to see it at full size.
+The circle marks the active workspace. Brighter numbers have windows open and dim ones are empty. I use the same segmented scale for the volume and brightness keys as in the control center.
+
+I captured the widgets offscreen with sample data. Click an image to see it at full size.
 
 | Control center · active workspace | App usage · CPU or RAM |
 | --- | --- |
@@ -46,6 +48,8 @@ I captured the Quickshell widgets and GTK screenshot editor offscreen with my wa
 | ![Wi-Fi network picker](docs/screenshots/wifi.png) | ![Bluetooth devices](docs/screenshots/bluetooth.png) |
 | **Volume** | **Battery** |
 | ![Output, microphone and per-app audio controls](docs/screenshots/volume.png) | ![Battery health and time remaining](docs/screenshots/battery.png) |
+| **Volume and brightness keys** | **Timed notification** |
+| ![Volume indicator at 62 percent](docs/screenshots/level.png) | ![Notification with time remaining](docs/screenshots/toast.png) |
 | **Daily tasks · Super + T** | **Calendar · clock** |
 | ![Recurring tasks that reset at midnight](docs/screenshots/planner.png) | ![Calendar and task history](docs/screenshots/calendar.png) |
 | **Wallpaper · Super + Shift + W** | **Notifications · Super + N** |
@@ -56,6 +60,8 @@ I captured the Quickshell widgets and GTK screenshot editor offscreen with my wa
 | ![Recent windows with application icons](docs/screenshots/switcher.png) | ![Search open windows by workspace](docs/screenshots/overview.png) |
 | **Clipboard · Super + H** | **Screenshot editor · Print** |
 | ![Clipboard history with image previews](docs/screenshots/clipboard.png) | ![Crop, annotate, highlight or redact before saving](docs/screenshots/editor.png) |
+
+The [Ember login screen](docs/screenshots/login.png) is an optional SDDM theme. The installer leaves your login screen alone.
 
 ## Software
 
@@ -157,13 +163,15 @@ Edit `~/.config/hypr/keybinds.lua` for your own shortcuts. Run `hyprctl reload c
 
 ## Performance
 
-I [measured Quickshell](measurements/polished.json) over 65 seconds with two displays. These figures cover the shell process alone. The gallery uses example values. Memory and CPU usage vary with the build, displays and open widgets.
+I measured Quickshell on two displays for 65 seconds per run. CPU is the average share of one core. The memory readings come from the end of each run. PSS divides shared memory between processes, while RSS counts each shared page in full.
 
-| Measurement | Recorded value |
-| --- | ---: |
-| Average CPU usage (one core = 100%) | 0.25% |
-| Memory with shared pages divided between processes (PSS) | 155.6 MiB |
-| Resident memory including shared pages (RSS) | 286.6 MiB |
+| Desktop | CPU | PSS | RSS |
+| --- | ---: | ---: | ---: |
+| Before Ember | 0.25% | 155.6 MiB | 286.6 MiB |
+| Ember 8e5ea91 | 0.40% | 131.1 MiB | 245.3 MiB |
+| Ember with the latest changes | 0.54% | 124.0 MiB | 241.1 MiB |
+
+The [original measurement](measurements/polished.json) came from an earlier session. In the [two Ember runs](measurements/ember.json), CPU went up slightly and memory came down. Other apps and cached data varied, so I wouldn't attribute that difference to the theme alone.
 
 ## Uninstall
 

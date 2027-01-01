@@ -5,8 +5,8 @@ cd "$(dirname "$0")/.."
 qs=$(command -v qs)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-cp Bar.qml Theme.qml BatteryView.qml VolumeControls.qml AudioChannel.qml FlatComboBox.qml FlatSlider.qml FlatButton.qml "$tmp/"
-sed -i 's/model: Hyprland.workspaces.values.*/model: Array.from({length: 10}, (_, i) => ({id: i + 1, name: String(i + 1), active: i === 2, urgent: false}))/' "$tmp/Bar.qml"
+cp Bar.qml LevelIndicator.qml Theme.qml TickTrack.qml BatteryView.qml VolumeControls.qml AudioChannel.qml FlatComboBox.qml FlatSlider.qml FlatButton.qml "$tmp/"
+sed -i 's/model: Hyprland.workspaces.values.*/model: Array.from({length: 10}, (_, i) => ({id: i + 1, name: String(i + 1), active: i === 2, urgent: false, toplevels: {values: i === 1 ? [{}] : []}}))/' "$tmp/Bar.qml"
 cat >"$tmp/shell.qml" <<'QML'
 import QtQuick
 import Quickshell
@@ -44,10 +44,19 @@ ShellRoot {
         for (const child of item.children) result = result.concat(buttons(child))
         return result
     }
+    LevelIndicator { id: level; visible: false; label: "Muted"; level: 0 }
     Bar { id: bar; services: root; visible: false; implicitWidth: 1524 }
     Timer {
         running: true; interval: 300
         onTriggered: {
+            if (level.filledTicks !== 0) throw Error("Muted")
+            level.label = "Brightness"
+            level.level = 50
+            if (level.tickCount < 2 || level.filledTicks !== Math.round(level.tickCount / 2)) throw Error("Half level")
+            level.level = 100
+            if (level.filledTicks !== level.tickCount) throw Error("Full level")
+            level.level = 125
+            if (level.filledTicks !== level.tickCount) throw Error("Overdrive")
             const classic = Quickshell.env("CLASSIC") === "1"
             const zones = bar.mask?.regions
             if (bar.implicitHeight !== (classic ? 32 : 30) || bar.margins.top !== (classic ? 8 : 6))
@@ -67,6 +76,13 @@ ShellRoot {
                 const marker = all[0].parent.parent.children.find(c => c.objectName === "workspaceMarker")
                 if (!marker || marker.width !== 22 || marker.height !== marker.width) throw Error("Workspace circle")
             }
+            const workspace = number => all.find(b => b.text === String(number))
+            if (workspace(1).foreground.toString() !== Theme.muted ||
+                    workspace(2).foreground.toString() !== (classic ? Theme.muted : Theme.text) ||
+                    workspace(3).foreground.toString() !== (classic ? Theme.accent : "#000000"))
+                throw Error("Workspace states")
+            if (workspace(10).width < 26 || workspace(10).height !== 24) throw Error("Workspace hit area")
+            root.click(workspace(10), Qt.LeftButton, "ws10")
             const find = name => all.find(b => b.Accessible.name === name)
             root.click(all.find(b => b.text === "3"), Qt.LeftButton, "controls")
             root.click(all.find(b => b.text === "2"), Qt.LeftButton, "ws2")

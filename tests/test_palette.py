@@ -1,4 +1,6 @@
 import colorsys
+import configparser
+import hashlib
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -76,6 +78,67 @@ class PaletteTests(unittest.TestCase):
         for name in palette.TARGETS:
             self.assertEqual((self.home / '.config' / name).read_bytes(),
                              (palette.CONFIG / name).read_bytes())
+
+    def test_launcher_and_file_selection_contrast(self):
+        self.install()
+        for colors in (palette.dynamic('d3b69c'), palette.SAGE):
+            with self.subTest(accent=colors['accent']):
+                palette.install(self.home, colors)
+                config = configparser.ConfigParser()
+                config.read(self.home/'.config/fuzzel/fuzzel.ini')
+                launcher = config['colors']
+                self.assertEqual(launcher['selection'], colors['accent'] + 'ff')
+                for key in ('selection-text', 'selection-match'):
+                    self.assertGreaterEqual(palette.contrast(launcher[key][:6], colors['accent']), 4.5)
+                css = (self.home/'.config/gtk-3.0/gtk.css').read_text()
+                for selector in ('.thunar .standard-view iconview:selected',
+                                 '.thunar .sidebar treeview.view:selected',
+                                 'filechooser placessidebar row:selected'):
+                    rule = css.split(selector, 1)[1].split('}', 1)[0]
+                    self.assertIn("background: #" + colors['accent'] + ";", rule)
+                    self.assertIn('color: #000000;', rule)
+
+    def test_thunar_selected_icon_tint_is_visible(self):
+        for colors in (palette.dynamic('d3b69c'), palette.SAGE):
+            css = palette.render('gtk-3.0/gtk.css', colors).decode()
+            self.assertIn('.thunar .standard-view .view:active {\n'
+                          f"    background-color: #{colors['accent']};", css)
+
+    def test_upgrade_previous_ember_files_preserves_local_edits(self):
+        # SHA-256 prefixes of files generated from the pre-Ember templates.
+        for colors, launcher, lock, gtk, gtk_live in (
+            (palette.SAGE, '6f25cbc794f76183cace', 'f35c89867fad6194a6b6',
+             '6b120c47aaa79dceeb93', 'fada7c64b85794c0ca95'),
+            (palette.dynamic('d3b69c'), 'c991f10ca8fc875f43a3', 'b734681e8127310cb1e8',
+             '2dc56bba0684b5e96556', '08ccccb9da6701782104'),
+        ):
+            for live in (False, True):
+                with self.subTest(colors=colors, live=live), TemporaryDirectory() as tmp:
+                    home = Path(tmp)
+                    palette.write(home/palette.STATE, json.dumps(colors).encode())
+                    if live:
+                        palette.write(home/'.config/gtk-3.0/gtk.css', palette.GTK_STUB)
+                    files = palette.themed_files(colors, live)
+                    names = ['.config/fuzzel/fuzzel.ini', '.config/hypr/hyprlock.conf']
+                    names += [n for n in files if 'gtk-3.0/' in n and files[n] != palette.GTK_STUB]
+                    hashes = [launcher, lock] + ([gtk_live] * 4 if live else [gtk])
+                    for name, digest in zip(names, hashes, strict=True):
+                        data = palette.previous_ember_file(name, files[name], colors)
+                        self.assertTrue(hashlib.sha256(data).hexdigest().startswith(digest), name)
+                        palette.write(home/name, data)
+                    target = palette.dynamic('9cb8d3')
+                    for name in names:
+                        path = home/name
+                        original = path.read_bytes()
+                        path.write_bytes(original + b'\n')
+                        with self.assertRaisesRegex(RuntimeError, 'Preserving local edits'):
+                            palette.install(home, target)
+                        self.assertEqual(path.read_bytes(), original + b'\n')
+                        path.write_bytes(original)
+                    palette.install(home, target)
+                    expected = palette.themed_files(target, live)
+                    for name in names:
+                        self.assertEqual((home/name).read_bytes(), expected[name])
 
     def test_protect_local_edits(self):
         self.install()

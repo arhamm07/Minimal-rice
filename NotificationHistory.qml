@@ -29,24 +29,25 @@ PanelWindow {
     WlrLayershell.namespace: "minimal-notification-history"
     focusable: true
     color: "transparent"
-    Rectangle { anchors.fill: parent; color: Theme.background; radius: 8; border.color: Theme.border }
+    Rectangle { anchors.fill: parent; color: Theme.background; radius: 10; border.color: Theme.border }
     HyprlandFocusGrab {
         windows: [panel]
         active: true
         onCleared: panel.service.historyOpen = false
     }
     FocusScope {
-        anchors { fill: parent; margins: 12 }
+        anchors { fill: parent; margins: 16 }
         focus: true
         Keys.onEscapePressed: panel.service.historyOpen = false
         Column {
             id: heading
             width: parent.width
             spacing: 8
-            Row {
-                spacing: 10
-                Text { text: "\uf0f3"; color: Theme.accent; font { family: Theme.iconFont; pixelSize: 17 } }
-                Text { text: "Notifications"; color: Theme.text; font { family: Theme.font; pixelSize: Theme.headingSize; weight: Font.DemiBold } }
+            PanelHeader {
+                width: parent.width
+                icon: "\uf0f3"
+                title: "Notifications"
+                onCloseRequested: panel.service.historyOpen = false
             }
             Row {
                 spacing: 6
@@ -59,7 +60,6 @@ PanelWindow {
                         else panel.confirmClear = true;
                     }
                 }
-                FlatButton { text: "Close"; onClicked: panel.service.historyOpen = false }
             }
         }
         ListView {

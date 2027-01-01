@@ -109,32 +109,15 @@ Scope {
             n.dismiss(); return true;
         }
     }
-    // Timers exist only while notifications do, including off-screen cards.
+    // Keep the clock independent of the filtered popup list and screen changes.
     Instantiator {
+        id: expiries
         model: server.trackedNotifications
-        delegate: QtObject {
-            id: expiry
+        delegate: NotificationExpiry {
             required property var modelData
-            function reset(): void {
-                timer.stop();
-                notices.remember(modelData);
-                if (modelData.expireTimeout !== 0 && modelData.urgency !== NotificationUrgency.Critical)
-                    timer.start();
-            }
-            property Timer timer: Timer {
-                interval: expiry.modelData.expireTimeout > 0 ? expiry.modelData.expireTimeout : 6000
-                running: expiry.modelData.expireTimeout !== 0 && expiry.modelData.urgency !== NotificationUrgency.Critical
-                onTriggered: expiry.modelData.expire()
-            }
-            property Connections updates: Connections {
-                target: expiry.modelData
-                function onSummaryChanged(): void { expiry.reset(); }
-                function onBodyChanged(): void { expiry.reset(); }
-                function onExpireTimeoutChanged(): void { expiry.reset(); }
-                function onUrgencyChanged(): void { expiry.reset(); }
-                function onTransientChanged(): void { notices.remember(expiry.modelData); }
-                function onAppNameChanged(): void { notices.remember(expiry.modelData); }
-            }
+            notification: modelData
+            shown: !notices.quiet && notices.targetScreen !== null
+            onUpdated: notices.remember(modelData)
         }
     }
     LazyLoader {
@@ -177,6 +160,16 @@ Scope {
                             radius: 9
                             border.width: 1
                             border.color: modelData.urgency === NotificationUrgency.Critical ? Theme.warning : Theme.border
+                            Rectangle {
+                                readonly property int slot: notices.items.indexOf(card.modelData)
+                                readonly property var clock: slot >= 0 && slot < expiries.count ? expiries.objectAt(slot) : null
+                                anchors { left: parent.left; leftMargin: 12; bottom: parent.bottom; bottomMargin: 5 }
+                                width: Math.round((card.width - 24) * (clock?.remaining ?? 0))
+                                height: 2
+                                radius: 1
+                                color: Theme.accent
+                                visible: width > 0
+                            }
                             Column {
                                 id: content
                                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
