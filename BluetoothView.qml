@@ -8,7 +8,8 @@ ColumnLayout {
     id: widget
     required property var services
     required property bool nested
-    readonly property var adapter: Bluetooth.defaultAdapter
+    readonly property var power: services.bluetoothPower
+    readonly property var adapter: power.adapter
     property var scanAdapter: null
     property var pendingDevice: null
     property string operation: ""
@@ -85,9 +86,9 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         FlatButton {
-            text: !widget.adapter ? "No adapter" : widget.adapter.enabled ? "Bluetooth on" : "Bluetooth off"
-            enabled: !!widget.adapter && !widget.pendingDevice
-            onClicked: { widget.stopScan(); widget.adapter.enabled = !widget.adapter.enabled; }
+            text: !widget.adapter ? "No adapter" : widget.power.busy ? "Turning on…" : widget.adapter.enabled ? "Bluetooth on" : "Bluetooth off"
+            enabled: !!widget.adapter && !widget.pendingDevice && !widget.power.busy
+            onClicked: { widget.stopScan(); widget.message = ""; widget.power.request(!widget.adapter.enabled); }
         }
         Item { Layout.fillWidth: true }
         FlatButton {
@@ -167,8 +168,8 @@ ColumnLayout {
     }
     Text {
         Layout.fillWidth: true
-        text: widget.operation === "pair" ? "Check the pairing code."
-            : widget.operation === "connect" ? "Connecting..." : widget.operation === "disconnect" ? "Disconnecting..." : widget.message
+        text: widget.power.error || (widget.operation === "pair" ? "Check the pairing code."
+            : widget.operation === "connect" ? "Connecting..." : widget.operation === "disconnect" ? "Disconnecting..." : widget.message)
         visible: text !== ""
         wrapMode: Text.Wrap
         color: Theme.accent

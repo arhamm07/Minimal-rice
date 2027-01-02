@@ -5,7 +5,6 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
-import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 
@@ -14,7 +13,8 @@ ColumnLayout {
     required property var services
     property int brightness: -1
     property string message: ""
-    readonly property var adapter: Bluetooth.defaultAdapter
+    readonly property var power: services.bluetoothPower
+    readonly property var adapter: power.adapter
     readonly property var diagnostics: ({brightness: brightness, outputs: outputs.count,
         bluetoothAvailable: !!adapter, profile: PowerProfiles.profile,
         pendingBrightness: readBrightness.running || setBrightness.running})
@@ -284,15 +284,16 @@ ColumnLayout {
         Heading {
             glyph: "\uf293"
             title: "Bluetooth"
-            detail: !controls.adapter ? "Unavailable" : !controls.adapter.enabled ? "Off"
-                : controls.adapter.devices.values.filter(d => d.connected).map(d => d.name).join(", ") || "No connected devices"
+            detail: !controls.adapter ? "Unavailable" : controls.power.busy ? "Turning on…"
+                : controls.power.error || (controls.power.blocked ? "Blocked" : !controls.adapter.enabled ? "Off"
+                : controls.adapter.devices.values.filter(d => d.connected).map(d => d.name).join(", ") || "No connected devices")
         }
         FlatButton { text: "Devices  ›"; onClicked: controls.services.openDevicePage("bluetooth") }
         Toggle {
             Accessible.name: "Bluetooth"
-            enabled: !!controls.adapter
-            checked: !!controls.adapter && controls.adapter.enabled
-            onToggled: if (controls.adapter) controls.adapter.enabled = checked
+            enabled: !!controls.adapter && !controls.power.busy
+            checked: controls.power.busy || (!!controls.adapter && controls.adapter.enabled)
+            onToggled: controls.power.request(checked)
         }
     }
 

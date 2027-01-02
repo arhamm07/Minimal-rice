@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Networking
+import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 
@@ -63,6 +64,8 @@ ShellRoot {
             }
         }
     }
+    BluetoothPower { id: btPower; adapter: Bluetooth.defaultAdapter }
+    readonly property var bluetoothPower: btPower
     Notifications { id: notifications }
     readonly property var notificationService: notifications
     readonly property var planner: checklist
