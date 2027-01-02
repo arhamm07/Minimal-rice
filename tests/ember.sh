@@ -74,4 +74,4 @@ QML
 env QT_QPA_PLATFORMTHEME=basic QT_QPA_PLATFORM=offscreen XDG_RUNTIME_DIR="$tmp" HOME="$tmp" timeout 4 "$qs" --no-color -p "$tmp/shell.qml" 2>&1 | tee "$tmp/log"
 grep -q EXPIRY_OK "$tmp/log"
 grep -q EMBER_OK "$tmp/log"
-grep -Fq 'text = ●  $TIME12' config/hypr/hyprlock.conf
+grep -Fq 'text = $TIME12' config/hypr/hyprlock.conf

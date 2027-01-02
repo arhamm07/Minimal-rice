@@ -2,6 +2,7 @@ import colorsys
 import configparser
 import hashlib
 import json
+import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -78,6 +79,69 @@ class PaletteTests(unittest.TestCase):
         for name in palette.TARGETS:
             self.assertEqual((self.home / '.config' / name).read_bytes(),
                              (palette.CONFIG / name).read_bytes())
+
+    def test_ridgeline_tint_reuse_and_restore(self):
+        self.install()
+        lock = self.home/'.config/hypr/hyprlock.conf'
+        image = self.home/'.local/state/minimal-shell/ridgeline.png'
+        for accent in ('9cb8d3', 'd3b69c', '9cb8d3', 'add7c7'):
+            colors = palette.SAGE if accent == 'add7c7' else palette.dynamic(accent)
+            palette.install(self.home, colors)
+            self.assertIn('path = ~/.local/state/minimal-shell/ridgeline.png', lock.read_text())
+            self.assertIn('color = rgb(000000)', lock.read_text())
+            self.assertIn('placeholder_text = Type to unlock', lock.read_text())
+            pixels = subprocess.check_output(['magick', str(image), '-depth', '8', 'rgb:-'])
+            self.assertEqual(pixels[:3], bytes(3))
+            self.assertEqual(bytes(max(pixels[i::3]) for i in range(3)).hex(), accent)
+            modified = image.stat().st_mtime_ns
+            palette.install(self.home, colors)
+            self.assertEqual(image.stat().st_mtime_ns, modified)
+
+    def test_lock_cache_respects_installer_ownership_and_links(self):
+        self.install()
+        image = self.home/'.local/state/minimal-shell/ridgeline.png'
+        receipt = self.home/palette.RECEIPT
+        palette.write(receipt, b'{"files":{}}')
+        palette.install(self.home, palette.SAGE)
+        self.assertFalse(image.exists())
+        receipt.unlink()
+        image.symlink_to(self.image)
+        palette.install(self.home, palette.SAGE)
+        self.assertTrue(image.is_symlink())
+        self.assertEqual(self.image.read_bytes(), b'image')
+
+    def test_skip_non_regular_lock_background(self):
+        image = self.home/'.local/state/minimal-shell/ridgeline.png'
+        image.mkdir(parents=True)
+        with patch.object(Path, 'read_bytes', side_effect=AssertionError('Not a regular file')):
+            palette.cache_lock(self.home, palette.SAGE)
+
+    def test_lock_art_failure_preserves_unlock_and_palette(self):
+        self.install()
+        colors = palette.dynamic('9cb8d3')
+        with patch.object(subprocess, 'run', side_effect=FileNotFoundError):
+            palette.install(self.home, colors)
+        self.assertEqual(palette.current(self.home), colors)
+        lock = (self.home/'.config/hypr/hyprlock.conf').read_text()
+        self.assertIn('color = rgb(000000)', lock)
+        self.assertIn('input-field {', lock)
+
+    def test_exact_dotted_clock_migrates_and_edits_are_preserved(self):
+        path = self.home/'.config/hypr/hyprlock.conf'
+        for colors, digest in ((palette.SAGE, '6afc331cf6b783ba4e56'),
+                               (palette.dynamic('d3b69c'), 'b98aba470b3b81a5df35')):
+            palette.write(self.home/palette.STATE, json.dumps(colors).encode())
+            old = palette.previous_ember_file('.config/hypr/hyprlock.conf',
+                                              palette.render('hypr/hyprlock.conf', colors), colors)
+            dotted = old.replace(b'$TIME12', '●  $TIME12'.encode())
+            self.assertTrue(hashlib.sha256(dotted).hexdigest().startswith(digest))
+            palette.write(path, dotted + b'\n')
+            with self.assertRaisesRegex(RuntimeError, 'Preserving local edits'):
+                palette.install(self.home, colors)
+            self.assertEqual(path.read_bytes(), dotted + b'\n')
+            path.write_bytes(dotted)
+            palette.install(self.home, colors)
+            self.assertIn('text = $TIME12', path.read_text())
 
     def test_launcher_and_file_selection_contrast(self):
         self.install()

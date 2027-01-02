@@ -109,7 +109,15 @@ def main(home, argv):
         if rel not in owned:
             return False
         digest = restore.fingerprint(target(home, rel))
-        return digest is not None and digest in (owned[rel]['after'], rendered.get(rel))
+        if digest is None:
+            return False
+        if digest in (owned[rel]['after'], rendered.get(rel)):
+            return True
+        if rel == palette.LOCK:
+            colors = palette.current(home)
+            previous = (palette.ember_lock(colors), palette.previous_ember_file(rel, None, colors))
+            return digest in {hashlib.sha256(data).hexdigest() for data in previous}
+        return False
 
     apps = set() if full else (set(state['apps']) | expand(getattr(args, 'add', []))) - drop
     needed = set(install.REQUIRED)

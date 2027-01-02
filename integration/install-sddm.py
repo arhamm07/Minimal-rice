@@ -12,7 +12,7 @@ if os.geteuid() != 0:
 source = Path('/home/arhamm/.config/quickshell/minimal/integration')
 theme = Path('/usr/share/sddm/themes/minimal-slate')
 config = Path('/etc/sddm.conf.d/90-minimal-slate.conf')
-allowed = ['Main.qml', 'metadata.desktop', 'theme.conf']
+allowed = ['ridgeline.png', 'Main.qml', 'metadata.desktop', 'theme.conf']
 assert all((source/'sddm-minimal-slate'/name).is_file() and not (source/'sddm-minimal-slate'/name).is_symlink() for name in allowed)
 backup = Path('/var/lib/minimal-slate-backups')/time.strftime('%Y%m%d-%H%M%S')
 backup.mkdir(parents=True, mode=0o700)
@@ -26,6 +26,8 @@ for extra in ['/etc/sddm.conf']:
 theme.mkdir(parents=True,exist_ok=True)
 for name in allowed:
     target=theme/name
+    if target.is_symlink():
+        raise SystemExit(f"Preserving symlink: {target}")
     shutil.copyfile(source/'sddm-minimal-slate'/name,target)
     target.chmod(0o644)
     os.chown(target,0,0)

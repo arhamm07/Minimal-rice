@@ -7,6 +7,10 @@ from datetime import datetime
 from pathlib import Path
 import shutil
 import subprocess
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from scripts import palette as theme_colors
 
 HOME=Path.home()
 PROJECT=HOME/'.config/quickshell/minimal'
@@ -59,9 +63,15 @@ for version in ['qt5ct','qt6ct']:
 for relative in ['.local/share/icons/default/index.theme','.icons/default/index.theme']:
     path=HOME/relative;preserve(path);path.parent.mkdir(parents=True,exist_ok=True)
     path.write_text('[Icon Theme]\nInherits=Bibata-Modern-Ice\n')
-for source,destination in [('integration/hyprlock.conf','.config/hypr/hyprlock.conf'),('integration/fastfetch.jsonc','.config/fastfetch/config.jsonc')]:
-    target=HOME/destination;preserve(target);target.parent.mkdir(parents=True,exist_ok=True)
-    shutil.copy2(PROJECT/source,target)
+colors = theme_colors.current(HOME)
+lock = HOME / theme_colors.LOCK
+preserve(lock)
+theme_colors.cache_lock(HOME, colors)
+theme_colors.write(lock, theme_colors.render('hypr/hyprlock.conf', colors))
+target = HOME/'.config/fastfetch/config.jsonc'
+preserve(target)
+target.parent.mkdir(parents=True, exist_ok=True)
+shutil.copy2(PROJECT/'integration/fastfetch.jsonc', target)
 settings={'XCURSOR_THEME':'Bibata-Modern-Ice','XCURSOR_SIZE':'24','QT_QPA_PLATFORMTHEME':'gtk3'}
 for relative,prefix in [('.config/environment.d/60-minimal-appearance.conf',''),('.config/uwsm/env','export ')]:
     path=HOME/relative;preserve(path);path.parent.mkdir(parents=True,exist_ok=True)

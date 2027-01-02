@@ -3,6 +3,9 @@
 import configparser
 import importlib.util
 import json
+import os
+import shutil
+import subprocess
 from pathlib import Path
 import tempfile
 import unittest
@@ -48,12 +51,68 @@ class AppThemeTests(unittest.TestCase):
             self.assertFalse((home/'.config/fuzzel').exists())
             self.assertFalse(list(home.glob('minimal-app-theme-backup-*')))
 
-    def test_greeter_matches_lock_clock_and_falls_back_to_sage(self):
+    def test_lock_uses_plain_twelve_hour_clock(self):
         lock = (ROOT/'config/hypr/hyprlock.conf').read_text()
-        greeter = (ROOT/'integration/sddm-minimal-slate/Main.qml').read_text()
-        self.assertIn('●  $TIME12', lock)
-        self.assertIn('"●  " + Qt.formatTime(root.now, "h:mm AP")', greeter)
-        self.assertIn('dynamicColors ? "#" + token : "#add7c7"', greeter)
+        self.assertIn('$TIME12', lock)
+        self.assertNotIn('●', lock)
+
+    @unittest.skipUnless(shutil.which('qml6'), 'requires Qt Quick')
+    def test_greeter_clock_and_accent_fallback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp)/'theme').symlink_to(ROOT/'integration/sddm-minimal-slate')
+            preview = Path(tmp)/'Preview.qml'
+            preview.write_text("""
+import QtQuick
+import "theme"
+Window {
+    visible: true
+    width: 1536
+    height: 864
+    property var config: ({stringValue: key => key === "MinimalAccent" ? token : ""})
+    property string token: "invalid"
+    property var userModel: ({lastUser: "demo"})
+    property var keyboard: ({capsLock: false})
+    ListModel { id: sessionModel; property int lastIndex: 0; ListElement { name: "Hyprland" } }
+    QtObject {
+        id: sddm
+        property bool canReboot: true
+        property bool canPowerOff: true
+        signal loginFailed()
+        signal loginSucceeded()
+        signal informationMessage(string message)
+    }
+    Main { id: screenItem; anchors.fill: parent; now: new Date(2027, 0, 2, 22, 24) }
+    function labels(item) {
+        if (item instanceof Image && item.visible && item.status === Image.Ready)
+            return ['ready ' + item.source.toString()]
+        const visible = item.visible && item.text ? [item.text] : []
+        return visible.concat(...item.children.map(child => labels(child)))
+    }
+    Component.onCompleted: {
+        sddm.loginFailed()
+        console.log(JSON.stringify(labels(screenItem)))
+        console.log(screenItem.color, screenItem.accent)
+        token = "d3b69c"
+        console.log(screenItem.accent)
+        Qt.callLater(Qt.quit)
+    }
+}
+""")
+            result = subprocess.run(['qml6', str(preview)], capture_output=True, text=True,
+                                    env=dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QPA_PLATFORMTHEME='',
+                                             QT_FORCE_STDERR_LOGGING='1', LC_ALL='C.UTF-8', QT_QUICK_BACKEND='software'),
+                                    timeout=10)
+            output = result.stdout + result.stderr
+            self.assertEqual(result.returncode, 0, output)
+            self.assertRegex(output, r'ready [^"]*ridgeline\.png')
+            for label in ('Saturday, 2 January', 'demo', 'Login failed', 'Hyprland', 'Restart', 'Shut down'):
+                self.assertIn(label, output)
+            self.assertIn('"10:24"', output)
+            self.assertIn('"PM"', output)
+            self.assertNotIn('●', output)
+            self.assertIn('#000000 #add7c7', output)
+            self.assertIn('#d3b69c', output)
+            self.assertNotIn('Error:', output)
 
     def test_palette_and_motion_contract(self):
         config = configparser.ConfigParser(interpolation=None)

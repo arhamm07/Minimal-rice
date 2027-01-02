@@ -71,7 +71,13 @@ class InstallerTests(unittest.TestCase):
             run('install')
         packages.side_effect = [base] + [base | {'kooha', 'gst-plugins-ugly'}] * 6
         run('install', '--with', 'kooha,mpv', '--replace')
+        lock = self.home/'.config/hypr/hyprlock.conf'
+        self.assertTrue((self.home/'.local/state/minimal-shell/ridgeline.png').is_file())
+        colors = palette.dynamic('9cb8d3')
+        palette.install(self.home, colors)
+        lock.write_bytes(palette.ember_lock(colors))
         run('install')
+        self.assertIn('Type to unlock', lock.read_text())
         run('uninstall', '--apps', 'kooha,mpv', '--remove-packages')
         command.assert_any_call('sudo', 'pacman', '-R', '--', 'gst-plugins-ugly', 'kooha')
         self.assertNotIn('kooha', (self.home/life.KEYS).read_text())

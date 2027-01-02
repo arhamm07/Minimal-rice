@@ -1,5 +1,13 @@
 # Minimal slate/sage desktop integration
 
+## Ridgeline
+
+The lock and login screens keep the same mountain outline when you change wallpapers. The picker takes the accent from your wallpaper. Choose Sage for a fixed green tint, or use Undo to restore the previous colors.
+
+Hyprlock reads a local copy of the tinted artwork from `~/.local/state/minimal-shell/ridgeline.png`. SDDM uses its own copy of the black mask and the accent in `theme.conf.user`. The greeter doesn't need access to your home directory. Both screens use black behind the clock if the artwork is unavailable.
+
+The portable installer leaves SDDM alone. The login theme on this machine uses a root-owned mask and QML file. Only the existing color setting needs to change when you switch wallpapers.
+
 ## Active files
 - `WifiView.qml`: on-demand NetworkManager list and bounded explicit scan. Normal connections stay native. Advanced enterprise/security configuration uses existing `nm-connection-editor`.
 - `PopupPanel.qml` and `PowerMenu.qml`: Compact keyboard menu with arrow navigation. Lock acts immediately. Log out, restart and shut down require confirmation with Cancel focused. Actual power execution is not exposed through IPC.
@@ -24,6 +32,14 @@ SDDM installation needs actual administrator authentication in a normal terminal
 pkexec /usr/bin/python3 ~/.config/quickshell/minimal/integration/install-sddm.py
 ```
 The installer uses the reviewed local source at this machine's `/home/arhamm/.config/quickshell/minimal/integration`. The graphical polkit agent did not authenticate the agent-tool caller; a visible user-controlled terminal successfully authenticated installation. The installer only copies theme files and the theme/cursor selection override. It does not restart SDDM, log out the session, or alter PAM, accounts, autologin or session definitions.
+
+For the first setup of dynamic SDDM colors on this machine, run the following once after installing the theme. This backs up the theme and lets your desktop update the accent without changing the greeter code.
+
+```sh
+cd ~/.config/quickshell/minimal
+accent=$(python3 -c 'from pathlib import Path; from scripts import palette; p = palette.current(Path.home()); print("sage" if p == palette.SAGE else p["accent"])')
+pkexec /usr/bin/python3 integration/login-colors.py "$accent"
+```
 
 Preview without changing login state:
 ```sh

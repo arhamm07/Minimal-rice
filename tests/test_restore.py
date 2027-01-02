@@ -25,6 +25,9 @@ class RestoreTests(unittest.TestCase):
             foot.parent.mkdir()
             foot.write_text('old settings')
             backup = restore.restore(home, True)
+            image = home/'.local/state/minimal-shell/ridgeline.png'
+            self.assertTrue(image.is_file())
+            image.unlink()
             self.assertFalse(gtk.is_symlink())
             self.assertEqual(original.read_text(), 'old style')
             self.assertTrue((home/'.local/bin/minimal-lock').stat().st_mode & 0o100)
@@ -33,6 +36,7 @@ class RestoreTests(unittest.TestCase):
                 self.assertIn(str(directory/'colors/minimal-slate.conf'),
                               (directory/(qt+'.conf')).read_text())
             self.assertIsNone(restore.restore(home, True))
+            self.assertTrue(image.is_file())
             restore.undo(home, backup)
             self.assertEqual(gtk.readlink(), original)
             self.assertEqual(foot.read_text(), 'old settings')

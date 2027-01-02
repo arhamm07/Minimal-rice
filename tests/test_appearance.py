@@ -30,6 +30,7 @@ class AppearanceTest(unittest.TestCase):
             cursor=home/'.icons/default/index.theme';cursor.parent.mkdir(parents=True)
             cursor.write_text('[Icon Theme]\nInherits=Old\n')
             with patch.object(Path,'home',return_value=home),patch.object(subprocess,'check_output',return_value='[saved-dconf]\n'),patch.object(subprocess,'run') as run:
+                run.return_value.stdout = b""
                 for _ in range(2):runpy.run_path(str(PROJECT/'integration/apply-appearance.py'),run_name='__main__')
             self.assertEqual(system_css.read_text(),'original system theme')
             self.assertIn('--accent-bg-color: #add7c7',gtk4.read_text())
@@ -47,6 +48,7 @@ class AppearanceTest(unittest.TestCase):
             self.assertIn('gtk-theme-name=Old',(backups[0]/'.config/gtk-3.0/settings.ini').read_text())
             self.assertIn('Inherits=Old',(backups[0]/'.icons/default/index.theme').read_text())
             self.assertEqual((home/'.config/hypr/hyprlock.conf').read_bytes(),(integration/'hyprlock.conf').read_bytes())
+            self.assertTrue(any(call.args[0][0]=='magick' for call in run.call_args_list))
             self.assertTrue(any(call.args[0][0]=='gsettings' for call in run.call_args_list))
             self.assertFalse(any('pkexec' in call.args[0] for call in run.call_args_list))
 

@@ -61,11 +61,15 @@ I captured the widgets offscreen with sample data. Click an image to see it at f
 | **Clipboard · Super + H** | **Screenshot editor · Print** |
 | ![Clipboard history with image previews](docs/screenshots/ember-clipboard.png) | ![Crop, annotate, highlight or redact before saving](docs/screenshots/ember-editor.png) |
 
-### Ember login screen
+### Ridgeline lock and login screens
 
-I use this optional SDDM theme on my own machine. The installer leaves your login screen alone.
+When I change wallpapers, the mountains keep their shape and take on the new accent color. Hyprlock uses a cached image. The optional SDDM theme reads the same accent without needing access to my home directory.
 
-![Ember login screen with a 12-hour clock and wallpaper accent](docs/screenshots/ember-login.png)
+| Lock screen · Hyprlock | Login screen · SDDM |
+| --- | --- |
+| ![Ridgeline lock screen with a 12-hour clock and unlock prompt above the mountains](docs/screenshots/ridgeline-lock.png) | ![Ridgeline login screen with a password field and session selector](docs/screenshots/ridgeline-login.png) |
+
+The installer sets up Hyprlock and leaves your login screen alone. See the [theme guide](integration/APPEARANCE.md#ridgeline) for details.
 
 ## Software
 

@@ -201,15 +201,21 @@ class WallpaperTests(unittest.TestCase):
         extract.assert_called_once()
 
     @patch.object(wallpaper, 'wait_for_backend')
-    @patch.object(subprocess, 'run')
+    @patch.object(subprocess, 'run', side_effect=lambda args, _run=subprocess.run, **kwargs:
+                  _run(args, **kwargs) if args[0] == 'magick' else subprocess.CompletedProcess(args, 0))
     def test_undo_restores_exact_palette_and_fit(self, run, wait):
         from scripts import palette
+        palette.write(self.home/palette.LOCK, palette.render('hypr/hyprlock.conf', palette.SAGE))
+        image = self.home/'.local/state/minimal-shell/ridgeline.png'
         with patch.object(palette, 'extract', return_value='9cb8d3') as extract:
             wallpaper.apply(self.first, 'fit', 'wallpaper')
+            original = image.read_bytes()
             wallpaper.apply(self.second, 'fill', 'sage')
+            self.assertNotEqual(image.read_bytes(), original)
             wallpaper.apply(self.second, 'fill', 'sage')
             extract.return_value = 'ffaabc'
             result = wallpaper.undo()
+            self.assertEqual(image.read_bytes(), original)
             self.assertEqual((result['path'], result['mode']), (str(self.first), 'fit'))
             self.assertEqual(palette.current(self.home)['accent'], '9cb8d3')
             self.assertFalse(wallpaper.inventory()['canUndo'])

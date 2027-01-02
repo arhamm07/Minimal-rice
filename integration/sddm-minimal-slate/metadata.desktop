@@ -1,6 +1,6 @@
 [SddmGreeterTheme]
 Name=Minimal Slate
-Description=A quiet slate and sage login screen
+Description=Ridgeline login screen with a wallpaper accent
 Author=Local desktop configuration
 License=MIT
 Type=sddm-theme

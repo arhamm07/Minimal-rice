@@ -106,6 +106,8 @@ def apply_files(home, files, apply=False, *, replace_existing=True, before_write
     if icons:
         print('Papirus folder icons to install or update:', icons)
     if not changes:
+        if apply and palette.LOCK in files:
+            palette.cache_lock(home, palette.current(home))
         print('Snapshot matches.')
         return
     if not apply:
@@ -130,6 +132,8 @@ def apply_files(home, files, apply=False, *, replace_existing=True, before_write
         if fingerprint(home / rel) != before:
             raise RuntimeError(f'Changed during restore: {rel}')
         replace(home / rel, data, mode)
+    if palette.LOCK in files:
+        palette.cache_lock(home, palette.current(home))
     return backup
 
 
